@@ -13,6 +13,8 @@ export function main({ aaa = true, ...options } = {}) {
     if (!hg.LoadSceneFromAssets('car_engine/engine.scn', scene, resources, hg.GetForwardPipelineInfo())) {
       throw Error('Failed to load car_engine/engine.scn');
     }
+    const animation = scene.PlayAnim(scene.GetSceneAnim('Take 001'), hg.ALM_Loop);
+    if (!scene.IsPlaying(animation)) throw Error('Failed to play Take 001');
     const config = new hg.ForwardPipelineAAAConfig();
     const pipelineAAA = aaa ? hg.CreateForwardPipelineAAAFromAssets('core', config, hg.BR_Equal, hg.BR_Equal) : undefined;
     config.sample_count = 1;
@@ -22,7 +24,7 @@ export function main({ aaa = true, ...options } = {}) {
 
     return {
       draw(dt, width, height) {
-        // This scripted rotation remains active when animation playback is stubbed.
+        // Rotate the whole engine while its authored mechanical animation plays.
         transform.SetRot(transform.GetRot().add(new hg.Vec3(0, hg.Deg(15) * hg.time_to_sec_f(dt), 0)));
         scene.Update(dt);
         const args = [0, scene, new hg.IntRect(0, 0, width, height), true, pipeline, resources];
