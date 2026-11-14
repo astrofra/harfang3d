@@ -362,12 +362,14 @@ DearImguiContext *ImGuiInitContext(float font_size, bgfx::ProgramHandle imgui_pr
 	io.KeyMap[ImGuiKey_Enter] = K_Return;
 	io.KeyMap[ImGuiKey_KeypadEnter] = K_Enter;
 	io.KeyMap[ImGuiKey_Escape] = K_Escape;
-	io.KeyMap[ImGuiKey_A] = K_A;
-	io.KeyMap[ImGuiKey_C] = K_C;
-	io.KeyMap[ImGuiKey_V] = K_V;
-	io.KeyMap[ImGuiKey_X] = K_X;
-	io.KeyMap[ImGuiKey_Y] = K_Y;
-	io.KeyMap[ImGuiKey_Z] = K_Z;
+	// Named-key queries in ImGui 1.87 need a mapping for every shortcut key,
+	// not only the A/C/V/X/Y/Z keys used by the legacy text-editing API.
+	for (int i = 0; i < 26; ++i)
+		io.KeyMap[ImGuiKey_A + i] = K_A + i;
+	for (int i = 0; i < 10; ++i)
+		io.KeyMap[ImGuiKey_0 + i] = K_0 + i;
+	for (int i = 0; i < 12; ++i)
+		io.KeyMap[ImGuiKey_F1 + i] = K_F1 + i;
 
 #if USE_ENTRY
 	io.ConfigFlags |= 0 | ImGuiConfigFlags_NavEnableGamepad | ImGuiConfigFlags_NavEnableKeyboard;
