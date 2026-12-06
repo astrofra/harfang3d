@@ -67,6 +67,17 @@ static void SetInitialLocation(NSSavePanel *panel, const std::string &initial_di
 
 static bool CompletePanel(NSSavePanel *panel, std::string &output) {
 	NSWindow *owner = NSApp.keyWindow ?: NSApp.mainWindow;
+	// A Lua script can open a panel immediately after creating its window,
+	// before AppKit has assigned a key/main window. Keep that visible window
+	// as the owner so closing the panel does not strand keyboard focus.
+	if (!owner || owner == panel) {
+		for (NSWindow *candidate in NSApp.orderedWindows) {
+			if (candidate != panel && candidate.isVisible && candidate.canBecomeKeyWindow) {
+				owner = candidate;
+				break;
+			}
+		}
+	}
 	[NSApp activateIgnoringOtherApps:YES];
 	const NSModalResponse response = [panel runModal];
 	// GLFW polls keyboard state on the key window. Restore it after the native

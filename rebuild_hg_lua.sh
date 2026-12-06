@@ -2,6 +2,12 @@
 set -euo pipefail
 
 CONFIG="${1:-Release}"
+BUILD_JOBS="${BUILD_JOBS:-2}"
+
+if [[ ! "${BUILD_JOBS}" =~ ^[1-9][0-9]*$ ]]; then
+	echo "BUILD_JOBS doit etre un entier positif: \"${BUILD_JOBS}\""
+	exit 1
+fi
 
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 WORK_DIR="$(cd -- "${REPO_DIR}/.." && pwd)"
@@ -67,6 +73,7 @@ echo "[1/2] Configuration CMake..."
 cmake -S "${REPO_DIR}" -B "${BUILD_DIR}" -G "${CMAKE_GENERATOR}" \
 	-DCMAKE_BUILD_TYPE="${CONFIG}" \
 	-DCMAKE_INSTALL_PREFIX="${INSTALL_DIR}" \
+	-DHG_LUA_INSTALL_DIR=. \
 	-DHG_FABGEN_PATH="${FABGEN_DIR}" \
 	-DPython3_EXECUTABLE="${PYTHON_EXE}" \
 	-DHG_BUILD_HG_LUA=ON \
@@ -76,25 +83,50 @@ cmake -S "${REPO_DIR}" -B "${BUILD_DIR}" -G "${CMAKE_GENERATOR}" \
 	-DHG_BUILD_GLTF_IMPORTER=OFF \
 	-DHG_BUILD_GLTF_EXPORTER=OFF
 
-echo "[2/2] Build et install HG Lua + AssetC (${CONFIG})..."
-build_cmd=(cmake --build "${BUILD_DIR}" --target install)
-if grep -q '^CMAKE_CONFIGURATION_TYPES:' "${BUILD_DIR}/CMakeCache.txt"; then
-	build_cmd+=(--config "${CONFIG}")
-fi
-"${build_cmd[@]}"
+echo "[2/2] Build HG Lua + AssetC (${CONFIG}, ${BUILD_JOBS} jobs)..."
+cache_value() {
+	local key="$1"
+	grep -m1 "^${key}:" "${BUILD_DIR}/CMakeCache.txt" | cut -d= -f2- || true
+}
 
-assetc_install_script="${BUILD_DIR}/tools/assetc/cmake_install.cmake"
-if [[ ! -f "${assetc_install_script}" ]]; then
-	echo "Script d'installation AssetC introuvable: \"${assetc_install_script}\""
-	exit 1
+build_targets=(hg_lua lua launcher assetc)
+if [[ "$(cache_value HG_BUILD_LEGACY_ARCHIVE)" == "ON" ]]; then
+	build_targets+=(legacy_archive)
+fi
+if [[ "$(cache_value HG_ENABLE_RECAST_DETOUR_API)" == "ON" ]]; then
+	build_targets+=(recastc)
+fi
+if [[ "$(cache_value HG_ENABLE_BULLET3_SCENE_PHYSICS)" == "ON" ]]; then
+	build_targets+=(bulletc)
+fi
+if [[ "$(cache_value HG_ENABLE_XMP_AUDIO)" == "ON" ]]; then
+	build_targets+=(audio_xmp)
 fi
 
-cmake \
-	-DCMAKE_INSTALL_PREFIX="${INSTALL_DIR}/hg_lua/harfang" \
-	-DCMAKE_INSTALL_CONFIG_NAME="${CONFIG}" \
-	-DBUILD_TYPE="${CONFIG}" \
-	-P "${assetc_install_script}"
+cmake --build "${BUILD_DIR}" \
+	--config "${CONFIG}" \
+	--parallel "${BUILD_JOBS}" \
+	--target "${build_targets[@]}"
+
+echo "[2/2] Installation des composants lua et assetc..."
+cmake --install "${BUILD_DIR}" --config "${CONFIG}" --component lua
+cmake --install "${BUILD_DIR}" --config "${CONFIG}" --component assetc
+
+check_install() {
+	local path="$1"
+	if [[ ! -e "${path}" ]]; then
+		echo "Installation incomplete, fichier attendu manquant: \"${path}\""
+		exit 1
+	fi
+}
+
+check_install "${INSTALL_DIR}/lua"
+check_install "${INSTALL_DIR}/harfang.so"
+check_install "${INSTALL_DIR}/assetc/assetc"
 
 echo
 echo "HG Lua + AssetC rebuild ok."
-echo "Install: \"${INSTALL_DIR}/hg_lua\""
+echo "Install: \"${INSTALL_DIR}\""
+echo "  - ${INSTALL_DIR}/lua"
+echo "  - ${INSTALL_DIR}/harfang.so"
+echo "  - ${INSTALL_DIR}/assetc/assetc"
