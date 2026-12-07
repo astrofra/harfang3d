@@ -9,7 +9,7 @@
 <body class="static-doc" data-root="../">
 <div class="doc-layout">
 <aside class="doc-sidebar">
-<a class="doc-brand" href="../index.html">Harfang<span class="doc-version">3.3.1</span></a>
+<a class="doc-brand" href="../index.html">Harfang<span class="doc-version">3.3.2</span></a>
 <input id="doc-search" class="doc-search" type="search" placeholder="Search documentation">
 <div id="doc-search-results" class="doc-search-results"></div>
 <div class="doc-nav-title">Manual</div>
@@ -160,7 +160,7 @@
 <p>Native rendering requires compute support and a perspective camera. Orthographic editing is available through Points. Unsupported cameras/transforms, missing compiled shaders/assets and exceeded budgets produce diagnostics instead of an automatic approximation. Inspect <code>gaussians.result.ok</code>, <code>message</code>, <code>count</code>, <code>dispatches</code>, <code>draw_view</code> and <code>gpu_bytes</code>, and the context's retained/candidate/culled counters. C++ also exposes per-node <code>diagnostics</code>.</p>
 <p>The scene pipeline reserves views for its remaining passes before submitting Gaussians. Use the returned first-free view ID for subsequent drawing. Keep contexts independent across cameras and call <a href="../api/cpython/functions.html#frame">Frame</a> only after submitting all consumers.</p>
 <p>For direct rendering outside a scene, <a href="../api/cpython/functions.html#submitgaussiansplats">SubmitGaussianSplats</a> accepts model instances and retained renderer/render-data handles. Set <code>settings.environment.linear_output = true</code> only for a linear HDR destination; the AAA scene overload manages this automatically.</p>
-<div class="doc-footer">Harfang 3.3.1 static documentation.</div>
+<div class="doc-footer">Harfang 3.3.2 static documentation.</div>
 </main>
 </div>
 <script src="../search.js"></script>
