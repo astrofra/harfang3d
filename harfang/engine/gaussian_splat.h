@@ -41,6 +41,17 @@ struct GaussianSplatLoadResult {
 	GaussianSplatModel model;
 };
 
+// Draw-stage prototype: baked SH radiance plus isotropic point-light gain, then
+// forward-style fog at each Gaussian centre. Neither effect changes opacity.
+struct GaussianSplatEnvironment {
+	float fog_near{0.f}, fog_far{0.f}; // equal planes disable fog
+	Color fog_color{0.f, 0.f, 0.f, 1.f};
+	bool point_light_enabled{false};
+	Vec3 point_light_position{Vec3::Zero}; // world space
+	float point_light_radius{0.f}; // zero means unbounded, as in the forward pipeline
+	Color point_light_diffuse{0.f, 0.f, 0.f, 1.f}; // includes diffuse intensity
+};
+
 struct GaussianSplatRenderSettings {
 	uint32_t max_sh_degree{3};
 	uint32_t view_limit{256};
@@ -48,7 +59,13 @@ struct GaussianSplatRenderSettings {
 	bool depth_test{true};
 	bool compact_views{true};
 	float max_pixel_radius{256.f};
+	GaussianSplatEnvironment environment;
 };
+
+// Shared by the native draw and diagnostic point preview; validates active
+// effects before appending uniforms. Does not submit GPU commands.
+bool AppendGaussianSplatEnvironmentUniforms(const GaussianSplatEnvironment &environment, const Mat4 &view,
+	std::vector<UniformSetValue> &values, std::string &error);
 
 struct GaussianSplatSubmitResult {
 	bool ok{false};

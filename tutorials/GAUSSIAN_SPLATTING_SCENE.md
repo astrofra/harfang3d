@@ -6,6 +6,8 @@ The cube moves between the plants with `x = separation * sin(phase)` and `z = 0.
 
 Native depth testing uses Gaussian-center depth. Crossing the cloud exposes this approximation: the intersection can have soft or imperfect boundaries instead of a precise mesh-like cut.
 
+A warm point light follows the cube, while a cool point light stays near the right plant. Gaussians use the enabled point light with the highest numerical priority; **Switch main point light** swaps their priorities. Scene fog also affects the Gaussians. **GS fog**, **GS point light** and **Light gain** allow comparisons without changing mesh rendering. The light is an additive prototype over the captured appearance, without normals, shadows or specular response.
+
 For standalone rendering, Houseplant/Saari switching and spherical harmonics, keep using [gaussian_splatting.lua](GAUSSIAN_SPLATTING.md). Both examples reuse the existing C++ renderer. The scene tutorial needs the scene-component bindings introduced on `gsplat-editor`.
 
 ## Build and run
@@ -68,11 +70,16 @@ hg.DestroyForwardPipeline(pipeline)
 
 C++ gathers enabled components, applies their world transforms, culls entire clouds and submits all retained instances to a **common depth sort**. The Gaussian stage follows opaque meshes and precedes transparent meshes. It preserves color and opaque depth. The returned view ID is the first free view, suitable for ImGui; the submission does not call `Frame()` itself. Shared assets avoid duplicate model storage, but each retained instance contributes its full count to the rendering budget and sort workload.
 
+`context.scene_fog` and `context.scene_point_light` default to `true`; `context.point_light_strength` defaults to `1`. Fog reads `scene.environment.fog_near`, `fog_far` and `fog_color`, with the same linear view-depth ramp as forward materials. Equal near/far values disable it. Point-light selection considers all enabled point lights, including ones outside the regular forward light slots. Equal priorities choose the lowest node index. `context.main_point_light_name` reports the last selection. Fog and lighting run at draw time and leave the Gaussian projection/sort cache reusable when only these parameters change. See the [environment prototype report](../specifications/GSPLAT_ENVIRONMENT_PROTOTYPE.md) for formulas and limitations.
+
 ## Controls and statistics
 
 | Control | Effect |
 |---|---|
 | Display | Explicitly select native Gaussians or opaque points for debugging |
+| GS fog / GS point light | Enable scene fog / the highest-priority point light on Gaussians |
+| Light gain | Scale the additional point-light contribution; zero preserves the captured lighting |
+| Switch main point light | Choose the moving warm or stationary cool light by changing priority |
 | Bounding-box culling | Toggle conservative per-node frustum rejection |
 | Opaque occluder | Hide/show the blue mesh to inspect depth occlusion |
 | Animate occluder | Pause/resume the cube's sinusoidal movement through both plants |
@@ -102,6 +109,6 @@ cmake --build ../build/lua-cmake --config Release --target gsplat_scene_tutorial
 
 Validated on macOS/arm64 with Metal, including Retina rendering and a relocated package whose path contains spaces. The Windows/D3D11 launch path is provided but has not been run for this new scene example.
 
-The runner executes the actual Lua entry point for 184 frames with a fixed time step. It exercises shared asset references, parent transforms, culling, opacity/enabled changes, both display modes, deferred preview-budget application, resizing, framebuffer/input scaling and cleanup. It checks that the cube crosses both plants and travels in front and behind them, and that pausing holds its phase. Captures check visible plant/mesh pixels, identical foreground pixels with culling on/off while paused, and newly revealed plant pixels when the occluder is hidden. Images and logs stay in the build tree. `gsplat_tutorial_smoke` continues to validate the original Houseplant/Saari tutorial separately.
+The runner executes the actual Lua entry point for 184 frames with a fixed time step. It exercises shared asset references, parent transforms, culling, opacity/enabled changes, fog/light toggles, point-light priority changes, both display modes, deferred preview-budget application, resizing, framebuffer/input scaling and cleanup. It checks that the cube crosses both plants and travels in front and behind them, and that pausing holds its phase. Captures check visible plant/mesh pixels, identical foreground pixels with culling on/off while paused, and newly revealed plant pixels when the occluder is hidden. Images and logs stay in the build tree. `gsplat_tutorial_smoke` continues to validate the original Houseplant/Saari tutorial separately.
 
 Houseplant attribution and source checksums are recorded in [ATTRIBUTION.md](resources/gaussian_splatting/ATTRIBUTION.md).

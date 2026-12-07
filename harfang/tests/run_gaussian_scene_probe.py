@@ -19,19 +19,21 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    for name, position, color in [('red', (0, 0, 3), (1, 0, 0)), ('green', (0, 0, 2), (0, 1, 0))]:
+    for name, position, color in [('red', (0, 0, 3), (1, 0, 0)), ('green', (0, 0, 2), (0, 1, 0)), ('gray', (0,0,2), (.2,.3,.4))]:
         source = output / (name + '.ply')
         write_ply(source, [color_record(position, color)], degree=0)
         subprocess.run([str(args.gsplatc.resolve()), str(source), str(source.with_suffix('.hgs')),
                         '--sh-degree', '0', '--storage', 'float32'], check=True)
-    command = [str(args.lua.resolve()), str(Path(__file__).with_name('gaussian_scene_probe.lua').resolve()),
-               str(args.module.resolve()), str(args.assets.resolve()), str(output), str(output), args.renderer]
-    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
-    (output / 'probe.log').write_text(result.stdout, encoding='utf-8')
-    if result.returncode or 'PASS Gaussian scene probe:' not in result.stdout:
-        print(result.stdout, file=sys.stderr)
-        return result.returncode or 1
-    print(result.stdout.split('PASS Gaussian scene probe:', 1)[1].strip())
+    for name in ('scene', 'environment'):
+        command = [str(args.lua.resolve()), str(Path(__file__).with_name(f'gaussian_{name}_probe.lua').resolve()),
+                   str(args.module.resolve()), str(args.assets.resolve()), str(output), str(output), args.renderer]
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        (output / f'{name}-probe.log').write_text(result.stdout, encoding='utf-8')
+        marker = f'PASS Gaussian {name} probe:'
+        if result.returncode or marker not in result.stdout:
+            print(result.stdout, file=sys.stderr)
+            return result.returncode or 1
+        print(result.stdout.split(marker, 1)[1].strip())
     return 0
 
 

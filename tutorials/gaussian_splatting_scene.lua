@@ -21,6 +21,8 @@ local function main()
 	local scene = hg.Scene()
 	scene.canvas.color = hg.Color(0.025, 0.03, 0.04, 1)
 	scene.environment.ambient = hg.Color(0.35, 0.35, 0.35, 1)
+	scene.environment.fog_near, scene.environment.fog_far = 3.5, 9
+	scene.environment.fog_color = hg.Color(0.15, 0.2, 0.25, 1)
 	-- Light the mesh faces so the moving cube's depth is easy to read; no shadow pass is needed.
 	hg.CreateLinearLight(scene, hg.RotationMat4(hg.Deg3(35, -35, 0)), hg.Color(0.6, 0.6, 0.6), hg.Color(0, 0, 0))
 
@@ -59,6 +61,16 @@ local function main()
 		hg.Vec3(0.65, 0.65, 0.65), hg.Vec4(0.04, 0.2, 0.65, 1))
 	occluder:GetTransform():SetParent(parent)
 
+	-- The warm point light follows the cube; the cool alternative stays by the
+	-- right plant. Splats use only the enabled point light with highest priority.
+	local warm = hg.CreatePointLight(scene, hg.TranslationMat4(hg.Vec3(0, 0.65, -0.5)), 2.5,
+		hg.Color(1, 0.35, 0.08), 0.75, hg.Color(0, 0, 0), 0, 10)
+	warm:SetName("Moving warm point")
+	warm:GetTransform():SetParent(occluder)
+	local cool = hg.CreatePointLight(scene, hg.TranslationMat4(hg.Vec3(1.2, 0.4, -0.7)), 2.5,
+		hg.Color(0.1, 0.35, 1), 0.75, hg.Color(0, 0, 0), 0, 1)
+	cool:SetName("Stationary cool point")
+
 	hg.ImGuiInit(16, hg.LoadProgramFromAssets("core/shader/imgui"), hg.LoadProgramFromAssets("core/shader/imgui_image"))
 	imgui_initialized = true
 	local fov = math.pi / 3
@@ -87,11 +99,22 @@ local function main()
 			local mouse_scale = hg.Vec2(width / math.max(1, client_w), height / math.max(1, client_h))
 			hg.ImGuiBeginFrame(width, height, dt, mouse:GetState(), keyboard:GetState(), mouse_scale)
 			hg.ImGuiSetNextWindowPos(hg.Vec2(16, 16), hg.ImGuiCond_Once)
-			hg.ImGuiSetNextWindowSize(hg.Vec2(370, 490), hg.ImGuiCond_Once)
+			hg.ImGuiSetNextWindowSize(hg.Vec2(390, 650), hg.ImGuiCond_Once)
 			if hg.ImGuiBegin("Gaussian scene components") then
 				local changed, value = hg.ImGuiCombo("Display", display, {"Native Gaussians", "Points (debug)"})
 				display = value
 				context.mode = display == 0 and hg.GSDM_Native or hg.GSDM_Points
+				changed, value = hg.ImGuiCheckbox("GS fog", context.scene_fog)
+				context.scene_fog = value
+				changed, value = hg.ImGuiCheckbox("GS point light", context.scene_point_light)
+				context.scene_point_light = value
+				changed, value = hg.ImGuiSliderFloat("Light gain", context.point_light_strength, 0, 2, "%.2f")
+				context.point_light_strength = value
+				if hg.ImGuiButton("Switch main point light") then
+					warm:GetLight():SetPriority(warm:GetLight():GetPriority() > 1 and 0 or 10)
+				end
+				hg.ImGuiText("GS light: " .. context.main_point_light_name)
+				hg.ImGuiTextWrapped("Prototype: additive light over baked appearance, no shadows.")
 				changed, value = hg.ImGuiCheckbox("Bounding-box culling", context.frustum_culling)
 				context.frustum_culling = value
 				changed, show_occluder = hg.ImGuiCheckbox("Opaque occluder", show_occluder)

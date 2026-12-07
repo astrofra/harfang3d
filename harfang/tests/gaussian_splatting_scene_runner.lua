@@ -32,6 +32,8 @@ end
 hg.ImGuiCheckbox = function(label, selected, ...)
     original_check(label, selected, ...)
     local values = {
+        ['GS fog'] = not (frame >= 24 and frame < 32),
+        ['GS point light'] = not (frame >= 24 and frame < 32),
         ['Bounding-box culling'] = not (frame >= 16 and frame < 24),
         ['Opaque occluder'] = not (frame >= 8 and frame < 16),
         ['Animate occluder'] = frame >= 80 and not (frame >= 160 and frame < 168),
@@ -47,6 +49,7 @@ hg.ImGuiSliderFloat = function(label, selected, ...)
         ['Half separation'] = frame >= 24 and frame < 32 and 0.3 or 1.2,
         ['Right opacity'] = frame >= 32 and frame < 40 and 0 or 1,
         ['Point radius'] = 2,
+        ['Light gain'] = 1,
     }
     assert(values[label] ~= nil, label)
     return selected ~= values[label], values[label]
@@ -59,7 +62,7 @@ hg.ImGuiSliderInt = function(label, selected, ...)
 end
 hg.ImGuiButton = function(label, ...)
     original_button(label, ...)
-    return label == 'Apply point budget' and frame == 64
+    return (label == 'Apply point budget' and frame == 64) or (label == 'Switch main point light' and (frame == 32 or frame == 40))
 end
 local original_gui_begin, original_gui_end = hg.ImGuiBeginFrame, hg.ImGuiEndFrame
 hg.ImGuiBeginFrame = function(w, h, dt, mouse, keyboard, scale)
@@ -113,6 +116,9 @@ hg.SubmitSceneToPipeline = function(first, scene, rect, view, pipeline, resource
     end
     local next_view, passes = original_submit(first, scene, rect, view, pipeline, resources, context)
     assert(context.result.ok, context.result.message)
+    local expected_light = frame >= 24 and frame < 32 and '' or
+        (frame >= 32 and frame < 40 and 'Stationary cool point' or 'Moving warm point')
+    assert(context.main_point_light_name == expected_light, 'Point-light priority selection did not update')
     local candidates = frame >= 32 and frame < 48 and 2 or 3
     local culled = context.frustum_culling and 1 or 0
     assert(context.candidate_nodes == candidates and context.culled_nodes == culled)
@@ -129,7 +135,11 @@ hg.SubmitSceneToPipeline = function(first, scene, rect, view, pipeline, resource
     else
         assert(context.result.count == count, 'Unexpected native submitted count')
     end
-    assert(next_view == (points() and 3 or 4), 'Gaussian stage must precede the transparent pass')
+    local opaque = hg.GetSceneForwardPipelinePassViewId(passes, hg.SFPP_Opaque)
+    local transparent = hg.GetSceneForwardPipelinePassViewId(passes, hg.SFPP_Transparent)
+    assert(context.result.draw_view == opaque + (points() and 1 or 2), 'Unexpected Gaussian view allocation')
+    assert(transparent == context.result.draw_view + 1 and next_view == transparent + 1,
+        'Gaussian stage must precede the transparent pass')
     next_gui_view = next_view
     submissions = submissions + 1
     return next_view, passes
@@ -192,8 +202,9 @@ for y = 0, a:GetHeight() - 1, 4 do
         local p, q, r = a:GetPixelRGBA(x, y), b:GetPixelRGBA(x, y), uncovered:GetPixelRGBA(x, y)
         assert(math.abs(p.r-q.r) < 0.005 and math.abs(p.g-q.g) < 0.005 and math.abs(p.b-q.b) < 0.005,
             'Bounding-box culling changed foreground pixels')
-        if p.b > p.g * 1.3 and r.g > r.b * 1.1 and r.g > r.r * 1.1 then revealed = revealed + 1 end
+        -- The moving warm light can turn formerly green leaves yellow.
+        if p.b > p.g * 1.3 and r.g > r.b * 1.1 and r.g > 0.12 then revealed = revealed + 1 end
     end
 end
 assert(revealed > 20, 'Removing the opaque mesh must reveal plant pixels')
-print('PASS scene tutorial: shared asset, parent transforms, culling, opacity/enabled, mesh depth, animated cube/pause, native/points, explicit budget, resize, Retina and cleanup')
+print('PASS scene tutorial: shared asset, parent transforms, culling, opacity/enabled, mesh depth, animated cube/pause, fog/point toggles, light priority, native/points, explicit budget, resize, Retina and cleanup')

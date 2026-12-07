@@ -386,6 +386,7 @@ void SubmitSceneGaussianSplats(bgfx::ViewId &next_view, const Scene &scene, cons
 	c.candidate_nodes = c.retained_nodes = c.culled_nodes = 0;
 	c.retained_splats = 0;
 	c.diagnostics.clear();
+	c.main_point_light_name.clear();
 	c.result = {};
 	c.result.ok = true;
 	const auto nodes = scene.GetAllNodesWithComponent(NCI_GaussianSplat);
@@ -462,6 +463,44 @@ void SubmitSceneGaussianSplats(bgfx::ViewId &next_view, const Scene &scene, cons
 	}
 	if (visible.empty())
 		return;
+	GaussianSplatEnvironment environment;
+	if (c.scene_fog) {
+		environment.fog_near = scene.environment.fog_near;
+		environment.fog_far = scene.environment.fog_far;
+		environment.fog_color = scene.environment.fog_color;
+	}
+	if (c.scene_point_light) {
+		if (!std::isfinite(c.point_light_strength) || c.point_light_strength < 0.f) {
+			c.result.ok = false;
+			c.result.message = "Gaussian point-light strength must be finite and nonnegative";
+			return;
+		}
+		Node selected;
+		float priority = -std::numeric_limits<float>::infinity();
+		for (const auto &node : scene.GetLights()) {
+			const auto light = node.GetLight();
+			if (!node.IsEnabled() || light.GetType() != LT_Point || !std::isfinite(light.GetPriority()))
+				continue;
+			if (!selected.IsValid() || light.GetPriority() > priority || (light.GetPriority() == priority && node.ref.idx < selected.ref.idx)) {
+				selected = node;
+				priority = light.GetPriority();
+			}
+		}
+		if (selected.IsValid()) {
+			const auto light = selected.GetLight();
+			c.main_point_light_name = selected.GetName();
+			environment.point_light_enabled = c.point_light_strength > 0.f;
+			environment.point_light_position = GetT(selected.GetTransform().GetWorld());
+			environment.point_light_radius = light.GetRadius();
+			environment.point_light_diffuse = light.GetDiffuseColor() * (light.GetDiffuseIntensity() * c.point_light_strength);
+		}
+	}
+	std::vector<UniformSetValue> environment_values;
+	if (!AppendGaussianSplatEnvironmentUniforms(environment, view.view, environment_values, error)) {
+		c.result.ok = false;
+		c.result.message = error;
+		return;
+	}
 	if (native) {
 		if (c.retained_splats > c.settings.max_splats || c.retained_splats > GaussianSplatMaxCount) {
 			c.result.ok = false;
@@ -477,7 +516,9 @@ void SubmitSceneGaussianSplats(bgfx::ViewId &next_view, const Scene &scene, cons
 			// One Scene has unique node indices (including instantiated children). No cross-scene aggregation here.
 			instances.push_back(MakeGaussianSplatInstance(v.asset.storage->native, v.world, v.node.ref.idx, v.component.GetOpacity()));
 		}
-		c.result = SubmitGaussianSplats(next_view, rect, view, instances, c.renderer, c.render_data, c.settings, target);
+		auto settings = c.settings;
+		settings.environment = environment;
+		c.result = SubmitGaussianSplats(next_view, rect, view, instances, c.renderer, c.render_data, settings, target);
 	} else {
 		if (uint32_t(next_view) >= std::min(c.settings.view_limit, uint32_t(bgfx::getCaps()->limits.maxViews))) {
 			c.result.ok = false;
@@ -500,7 +541,9 @@ void SubmitSceneGaussianSplats(bgfx::ViewId &next_view, const Scene &scene, cons
 			}
 			const auto uniform = MakeUniformSetValue(
 				"u_pointParams", Vec4(2.f * c.point_size / GetWidth(rect), 2.f * c.point_size / GetHeight(rect), v.component.GetOpacity(), 0.f));
-			DrawModel(draw, v.asset.storage->preview, c.points_program, {uniform}, {}, &v.world, 1, state);
+			auto values = environment_values;
+			values.push_back(uniform);
+			DrawModel(draw, v.asset.storage->preview, c.points_program, values, {}, &v.world, 1, state);
 			c.result.count += v.asset.storage->preview_count;
 		}
 		c.result.draw_view = draw;

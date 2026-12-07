@@ -3225,9 +3225,16 @@ def bind_gaussian_splat(gen):
 	gen.bind_members(options, ['uint32_t max_file_bytes'])
 	gen.end_class(options)
 
+	environment = gen.begin_class('hg::GaussianSplatEnvironment')
+	gen.bind_constructor(environment, [])
+	gen.bind_members(environment, ['float fog_near', 'float fog_far', 'hg::Color fog_color', 'bool point_light_enabled',
+		'hg::Vec3 point_light_position', 'float point_light_radius', 'hg::Color point_light_diffuse'])
+	gen.end_class(environment)
+
 	settings = gen.begin_class('hg::GaussianSplatRenderSettings')
 	gen.bind_constructor(settings, [])
 	gen.bind_members(settings, ['uint32_t max_sh_degree', 'uint32_t view_limit', 'uint32_t max_splats', 'bool depth_test', 'bool compact_views', 'float max_pixel_radius'])
+	gen.bind_members(settings, ['hg::GaussianSplatEnvironment environment'], ['copy_obj'])
 	gen.end_class(settings)
 
 	instance = gen.begin_class('hg::GaussianSplatInstance')
@@ -3275,7 +3282,8 @@ static hg::GaussianSplatInstance *__ConstructGaussianSplatInstance(const hg::Gau
 	gen.bind_named_enum('hg::GaussianSplatDisplayMode', ['GSDM_Native', 'GSDM_Points'])
 	context = gen.begin_class('hg::SceneGaussianSplatRenderContext')
 	gen.bind_members(context, ['hg::GaussianSplatDisplayMode mode', 'bool frustum_culling', 'uint32_t preview_max_points', 'float point_size',
-		'uint32_t candidate_nodes', 'uint32_t retained_nodes', 'uint32_t culled_nodes', 'uint64_t retained_splats'])
+		'uint32_t candidate_nodes', 'uint32_t retained_nodes', 'uint32_t culled_nodes', 'uint64_t retained_splats',
+		'bool scene_fog', 'bool scene_point_light', 'float point_light_strength', 'std::string main_point_light_name'])
 	gen.bind_members(context, ['hg::GaussianSplatRenderSettings settings', 'hg::GaussianSplatSubmitResult result'], ['copy_obj'])
 	gen.end_class(context)
 	for suffix in ['Assets', 'File']:

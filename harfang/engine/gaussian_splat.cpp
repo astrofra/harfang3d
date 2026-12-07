@@ -450,6 +450,41 @@ bool ValidateGaussianSplatView(const ViewState &view, bool homogeneous_depth, st
  return ValidateTransform(view.view, transform, true, error) && ValidateProjection(view.proj, homogeneous_depth, error);
 }
 
+bool AppendGaussianSplatEnvironmentUniforms(const GaussianSplatEnvironment &e, const Mat4 &view,
+	std::vector<UniformSetValue> &values, std::string &error) {
+	const auto finite_color = [](const Color &c) { return std::isfinite(c.r) && std::isfinite(c.g) && std::isfinite(c.b); };
+	Vec4 fog_state{}, fog_color{}, light_position{}, light_diffuse{};
+	if (!std::isfinite(e.fog_near) || !std::isfinite(e.fog_far)) {
+		error = "Gaussian fog planes must be finite";
+		return false;
+	}
+	if (e.fog_near != e.fog_far) {
+		const float range = e.fog_far - e.fog_near, inverse = 1.f / range;
+		if (!std::isfinite(range) || !std::isfinite(inverse) || !finite_color(e.fog_color)) {
+			error = "Invalid Gaussian fog range/color";
+			return false;
+		}
+		fog_state = Vec4(e.fog_near, inverse, 0.f, 0.f);
+		fog_color = Vec4(e.fog_color.r, e.fog_color.g, e.fog_color.b, 0.f);
+	}
+	if (e.point_light_enabled) {
+		const Vec3 position = view * e.point_light_position;
+		const float inverse = e.point_light_radius ? 1.f / e.point_light_radius : 0.f;
+		if (!IsFinite(position) || !finite_color(e.point_light_diffuse) || !std::isfinite(e.point_light_radius) ||
+			e.point_light_radius < 0.f || !std::isfinite(inverse)) {
+			error = "Invalid Gaussian point-light position/radius/color";
+			return false;
+		}
+		light_position = Vec4(position, inverse);
+		light_diffuse = Vec4(e.point_light_diffuse.r, e.point_light_diffuse.g, e.point_light_diffuse.b, 1.f);
+	}
+	values.push_back(MakeUniformSetValue("u_gsFogState", fog_state));
+	values.push_back(MakeUniformSetValue("u_gsFogColor", fog_color));
+	values.push_back(MakeUniformSetValue("u_gsPointPosition", light_position));
+	values.push_back(MakeUniformSetValue("u_gsPointDiffuse", light_diffuse));
+	return true;
+}
+
 GaussianSplatSubmitResult SubmitGaussianSplats(bgfx::ViewId &next_view, const iRect &rect, const ViewState &view_state,
 	const std::vector<GaussianSplatInstance> &instances, GaussianSplatRenderer &renderer, GaussianSplatRenderData &render_data,
 	const GaussianSplatRenderSettings &settings, bgfx::FrameBufferHandle target) {
@@ -484,6 +519,9 @@ GaussianSplatSubmitResult SubmitGaussianSplats(bgfx::ViewId &next_view, const iR
 	const Vec3 eye = GetT(InverseFast(view_state.view));
 	if (!IsFinite(eye))
 		return SubmitError(initial_view, "Camera position is non-finite");
+	Values environment_values;
+	if (!AppendGaussianSplatEnvironmentUniforms(settings.environment, view_state.view, environment_values, validation_error))
+		return SubmitError(initial_view, validation_error);
 
 	std::vector<InstanceWork> work;
 	try {
@@ -671,6 +709,11 @@ GaussianSplatSubmitResult SubmitGaussianSplats(bgfx::ViewId &next_view, const iR
 	bgfx::setViewMode(draw_view, bgfx::ViewMode::Sequential);
 	bgfx::setViewClear(draw_view, BGFX_CLEAR_NONE);
 	Values draw_values{MakeUniformSetValue("u_counts", Vec4(float(count), float(padded), float(scratch->atlas_width), float(scratch->atlas_height)))};
+	// Effects are evaluated after cached projection/sorting. A moving light or
+	// animated fog therefore redraws without invalidating the compute cache.
+	draw_values.insert(draw_values.end(), environment_values.begin(), environment_values.end());
+	draw_values.push_back(MakeUniformSetValue("u_gsProjection", Vec4(1.f / view_state.proj.m[0][0], 1.f / view_state.proj.m[1][1],
+		view_state.proj.m[0][2], view_state.proj.m[1][2])));
 	std::vector<UniformSetTexture> draw_textures{MakeUniformSetTexture("s_center", scratch->center, 0), MakeUniformSetTexture("s_basis", scratch->basis, 1),
 		MakeUniformSetTexture("s_color", scratch->color, 2)};
 	RenderState state = ComputePremultipliedRenderState();
