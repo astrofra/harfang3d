@@ -141,8 +141,10 @@ hg.SubmitSceneToPipeline = function(first, scene, rect, view, pipeline, resource
     submissions = submissions + 1
     return next_view, passes
 end
+-- Capture the left crossing before the 960px resize: at that width the
+-- tutorial's fixed-width GUI covers the cube, so its pixels cannot be checked.
 local captures = {[7] = 'native', [15] = 'unoccluded', [23] = 'unculled', [55] = 'points', [71] = 'points-reduced',
-    [85] = 'cube-left', [130] = 'cube-right'}
+    [83] = 'cube-left', [130] = 'cube-right'}
 hg.Frame = function(...)
     if captures[frame] then hg.RequestScreenShot(hg.InvalidFrameBufferHandle, capture .. '-' .. captures[frame]) end
     frame = frame + 1

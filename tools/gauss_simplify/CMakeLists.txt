@@ -18,6 +18,11 @@ else()
 		GIT_TAG ba1d478439ba9d50cb910310373a0c34f3224889 UPDATE_DISCONNECTED TRUE)
 endif()
 set(_gs_build "${CMAKE_CURRENT_BINARY_DIR}/build")
+set(_gs_patch)
+if(MSVC)
+	set(_gs_patch PATCH_COMMAND "${CMAKE_COMMAND}" -DSOURCE=<SOURCE_DIR>
+		-P "${CMAKE_CURRENT_SOURCE_DIR}/patch_msvc.cmake")
+endif()
 set(_gs_bin "${_gs_build}/bin/gauss_simplify${CMAKE_EXECUTABLE_SUFFIX}")
 set(_gs_args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 	-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=${_gs_build}/bin
@@ -34,6 +39,7 @@ if(APPLE)
 endif()
 ExternalProject_Add(gauss_simplify_external
 	${_gs_source}
+	${_gs_patch}
 	BINARY_DIR "${_gs_build}"
 	CMAKE_ARGS ${_gs_args}
 	BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release --target gauss_simplify --parallel 8

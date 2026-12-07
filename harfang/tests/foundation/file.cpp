@@ -8,6 +8,8 @@
 #include "foundation/cext.h"
 
 #include "foundation/file.h"
+#include "foundation/log.h"
+#include "foundation/log_file.h"
 
 #include "foundation/path_tools.h"
 #include "foundation/data.h"
@@ -29,6 +31,27 @@ static const char g_dummy_data[37] = "abcdefghijklmnopqrstuvwxyz0123456789";
 }
 
 void test_file() {
+	{
+		const auto path = hg::test::CreateTempFilepath();
+		TEST_CHECK(DeclareLogFile("file-test", path));
+		TEST_CHECK(LogToFile("file-test", "first"));
+		TEST_CHECK(LogToFile("file-test", "second"));
+		const auto contents = FileToString(path.c_str());
+		TEST_CHECK(contents == "first\nsecond\n" || contents == "first\r\nsecond\r\n");
+		TEST_CHECK(!LogToFile("unregistered-file-test", "ignored"));
+		// A regular file cannot be the parent directory. Logging failures must
+		// return false without entering a warning hook that logs the failure.
+		int warnings = 0;
+		set_log_hook([](const char *msg, int, const char *, void *user) {
+			++*static_cast<int *>(user);
+			LogToFile("file-test-invalid", msg);
+		}, &warnings);
+		TEST_CHECK(!DeclareLogFile("file-test-invalid", path + "/child.log"));
+		TEST_CHECK(!LogToFile("file-test-invalid", "unwritable"));
+		set_log_hook(nullptr, nullptr);
+		TEST_CHECK(warnings == 0);
+		Unlink(path.c_str());
+	}
 	{
 		File f = Open("invalid.txt");
 		TEST_CHECK(f.ref == invalid_gen_ref);

@@ -38,7 +38,7 @@ The package target builds Lua, its native module and the host asset tools, check
 cmake --build ../build/lua-cmake --config Release --target gsplat_tutorial_smoke
 ```
 
-Assets and tool installations stay in the build tree. The package checks required outputs, writes `app/manifest.json` with input/output/runtime hashes and tool identities only after a successful build, and reuses unchanged assets. Changing the selected tool binaries invalidates this package's asset cache. Build/profile directories remain separate. The package helper currently supports native macOS/Metal and Windows/D3D11 configurations; the new package target has been executed on macOS only.
+Assets and tool installations stay in the build tree. The package checks required outputs, writes `app/manifest.json` with input/output/runtime hashes and tool identities only after a successful build, and reuses unchanged assets. Changing the selected tool binaries invalidates this package's asset cache. Build/profile directories remain separate. The package helper supports native macOS/Metal and Windows/D3D11 configurations. Both Windows standalone HARFANG builds and builds embedding HARFANG through Studio can build the package and run both smoke targets.
 
 For the local, uninstalled Windows build, from `tutorials/`:
 
@@ -80,7 +80,7 @@ The local Saari SPZ v3 source is 38,221,014 bytes, contains SH3 and has antialia
 
 Houseplant's metadata caps storage at SH0 and its `preview` profile selects 30,000 splats. Selected-profile fields override `default` fields, then built-in defaults. Files without `type: "gaussian-splat"` pass through unchanged. See the [Asset Compiler manual](../doc/doc/man.AssetCompiler.md#gaussian-ply-splat-and-spz-compilation) for the complete schema.
 
-Omitting `max-count` preserves every source splat. Use `assetc -profile preview resources` for the reduced Saari profile above, or provide an explicit positive cap. A profile inherits any explicit cap from `default`; `preview` is never selected automatically. Explicit zero is invalid.
+Omitting `max-count` or setting it to zero preserves every source splat and bypasses external reduction. Use `assetc -profile preview resources` for the reduced Saari profile above, or provide an explicit positive cap. A profile inherits any explicit cap from `default`; `preview` is never selected automatically.
 
 Conversion validates every source record, even when decimating. With an explicit cap, retained records are evenly spaced midpoint samples; this naive reduction can introduce holes and does not merge splats or compensate opacity. The supported maximum is 2,097,152 retained records, subject to a 512 MiB expanded-data budget per model. Exceeding either budget fails rather than silently decimating. `normalize: true` centers the full position bounds and scales their largest extent to two units.
 
