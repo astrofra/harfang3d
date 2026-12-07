@@ -370,6 +370,14 @@ DearImguiContext *ImGuiInitContext(float font_size, bgfx::ProgramHandle imgui_pr
 		io.KeyMap[ImGuiKey_0 + i] = K_0 + i;
 	for (int i = 0; i < 12; ++i)
 		io.KeyMap[ImGuiKey_F1 + i] = K_F1 + i;
+	io.KeyMap[ImGuiKey_LeftCtrl] = K_LCtrl;
+	io.KeyMap[ImGuiKey_RightCtrl] = K_RCtrl;
+	io.KeyMap[ImGuiKey_LeftShift] = K_LShift;
+	io.KeyMap[ImGuiKey_RightShift] = K_RShift;
+	io.KeyMap[ImGuiKey_LeftAlt] = K_LAlt;
+	io.KeyMap[ImGuiKey_RightAlt] = K_RAlt;
+	io.KeyMap[ImGuiKey_LeftSuper] = K_LWin;
+	io.KeyMap[ImGuiKey_RightSuper] = K_RWin;
 
 #if USE_ENTRY
 	io.ConfigFlags |= 0 | ImGuiConfigFlags_NavEnableGamepad | ImGuiConfigFlags_NavEnableKeyboard;

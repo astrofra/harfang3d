@@ -50,10 +50,17 @@ if(NOT FBXSDK_ROOT_DIR)
 endif()
 
 if(NOT FBXSDK_LIBRARY_PREFIX)
-    # If this fails try setting FBXSDK_LIBRARY_PREFIX beforehand.
-    file(GLOB FBXSDK_LIBRARY_PREFIX LIST_DIRECTORIES true "${FBXSDK_ROOT_DIR}/lib/*/${FBXSDK_PLATFORM}")
-    list(SORT FBXSDK_LIBRARY_PREFIX CASE INSENSITIVE ORDER DESCENDING)
-    list(GET FBXSDK_LIBRARY_PREFIX 0 FBXSDK_LIBRARY_PREFIX)
+    if(APPLE)
+        # The macOS SDK ships universal libraries without an architecture folder.
+        set(FBXSDK_LIBRARY_PREFIX "${FBXSDK_ROOT_DIR}/lib/clang")
+    else()
+        # If this fails try setting FBXSDK_LIBRARY_PREFIX beforehand.
+        file(GLOB FBXSDK_LIBRARY_PREFIX LIST_DIRECTORIES true "${FBXSDK_ROOT_DIR}/lib/*/${FBXSDK_PLATFORM}")
+        list(SORT FBXSDK_LIBRARY_PREFIX CASE INSENSITIVE ORDER DESCENDING)
+        if(FBXSDK_LIBRARY_PREFIX)
+            list(GET FBXSDK_LIBRARY_PREFIX 0 FBXSDK_LIBRARY_PREFIX)
+        endif()
+    endif()
 endif()
 
 find_path(FBXSDK_INCLUDE_DIRECTORY NAMES "fbxsdk.h" PATH_SUFFIXES "include" HINTS "${FBXSDK_ROOT_DIR}" NO_DEFAULT_PATH)
