@@ -113,10 +113,23 @@ class CookingTests(unittest.TestCase):
     def test_invalid_arguments_preserve_destination(self):
         for args in [('--pre-scale', '0'), ('--pre-scale','-1'), ('--pre-scale','nan'), ('--pre-scale','1e40'),
                      ('--pre-scale','1','--pre-scale','2'), ('--pre-rotate','0,0'), ('--pre-rotate','0,0,0,0'),
-                     ('--pre-translate','0,inf,0'), ('--pre-translate','a,b,c'), ('--gauss-simplify', str(REDUCER)),
+                     ('--pre-translate','0,inf,0'), ('--pre-translate','a,b,c'), ('--max-count', '-1'),
                      ('--max-count','3','--gauss-simplify',str(self.root/'missing'))]:
             with self.subTest(args=args): self.cook(*args, success=False)
         self.cook('--pre-scale', '3e38', success=False)  # finite input, overflowing output
+
+    def test_zero_and_omitted_count_keep_all_without_reducer(self):
+        for extension, payload in [('ply', self.input.read_bytes()), ('splat', native.splat_bytes()),
+                                   ('spz', native.spz_bytes(degree=3))]:
+            self.input = self.root / ('source.' + extension)
+            self.input.write_bytes(payload)
+            transform = ('--normalize', '--pre-scale', 2, '--pre-rotate', '23,-37,71', '--pre-translate', '1,2,3')
+            ref = self.cook(*transform)
+            self.assertEqual((ref['splat_count'], ref['source_count']), (7, 7))
+            for args in [('--max-count', 0), ('--gauss-simplify', self.root / 'missing'),
+                         ('--max-count', 0, '--gauss-simplify', self.root / 'missing')]:
+                with self.subTest(extension=extension, args=args):
+                    self.assertEqual(ref, self.cook(*transform, *args))
 
     def test_gpu_matches_node_transform(self):
         if not (ARGS.lua and ARGS.module and ARGS.assets):

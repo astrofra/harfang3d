@@ -812,7 +812,7 @@ static bool ValidateGaussianProfileValues(const json &profile_js, const std::str
 		return false;
 	}
 
-	return ValidateGaussianInteger(profile_js, "max-count", 1, int(hg::GaussianSplatMaxCount), profile_name, error_message) &&
+	return ValidateGaussianInteger(profile_js, "max-count", 0, int(hg::GaussianSplatMaxCount), profile_name, error_message) &&
 		ValidateGaussianInteger(profile_js, "sh-degree", 0, 3, profile_name, error_message);
 }
 
@@ -918,10 +918,6 @@ static bool LoadGaussianSplatConfig(const std::string &path, GaussianSplatConfig
 		GetGaussianProfileValue(p, "pre-translate", config.pre_translate);
 		GetGaussianProfileValue(p, "pre-rotate", config.pre_rotate);
 		GetGaussianProfileValue(p, "pre-scale", config.pre_scale);
-	}
-	if (config.enabled && config.reduction == "gauss-simplify" && config.max_count == 0) {
-		error_message = "GaussSimplify requires a positive max-count";
-		return false;
 	}
 	return true;
 }
@@ -1029,7 +1025,8 @@ static void GaussianSplatSource(std::map<std::string, Hash> &hashes, const std::
 	Hash converter_hash;
 	ComputeHash(converter_data.GetData(), converter_data.GetSize(), converter_hash);
 	Hash reducer_hash{};
-	if (config.reduction == "gauss-simplify") {
+	const bool use_reducer = config.reduction == "gauss-simplify" && config.max_count > 0;
+	if (use_reducer) {
 		Data reducer_data;
 		if (toolchain.gauss_simplify.empty() || !FileToData(toolchain.gauss_simplify.c_str(), reducer_data, true)) {
 			ReportFailedInput(FullInputPath(path));
@@ -1075,7 +1072,7 @@ static void GaussianSplatSource(std::map<std::string, Hash> &hashes, const std::
 			cmd += " --max-count " + std::to_string(config.max_count);
 		if (config.normalize)
 			cmd += " --normalize";
-		if (config.reduction == "gauss-simplify")
+		if (use_reducer)
 			cmd += " --gauss-simplify " + QuoteGaussianArgument(toolchain.gauss_simplify);
 		const auto vector_arg = [](const std::array<float, 3> &v) {
 			return GaussianFloatArgument(v[0]) + "," + GaussianFloatArgument(v[1]) + "," + GaussianFloatArgument(v[2]);

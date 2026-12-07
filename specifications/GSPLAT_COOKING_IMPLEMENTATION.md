@@ -21,7 +21,7 @@ See the [Asset Compiler manual](../doc/doc/man.AssetCompiler.md) for the complet
 | `pre-rotate` | `[0,0,0]` | Finite XYZ Euler angles in degrees, HARFANG default YXZ order |
 | `pre-scale` | `1` | Finite, positive uniform scalar; no reflections or XYZ scale |
 
-GaussSimplify requires a positive `max-count`. Each setting inherits individually from the default profile. Studio exposes the same settings for source PLY, SPLAT and SPZ files and edits the default profile, preserving other profiles. The inspector's `0 = all` removes `max-count` instead of writing an invalid zero. Compiled HGS assets remain read-only in this source import inspector.
+GaussSimplify runs for a positive `max-count`. Zero or omission keeps every source splat, skips external reduction and does not require the reducer executable. Normalization and baked transforms still apply. Each setting inherits individually from the default profile. Studio exposes the same settings for source PLY, SPLAT and SPZ files and edits the default profile, preserving other profiles. The inspector's `0 = all` removes `max-count` while preserving the selected reduction method. Explicit zero is also accepted in metadata and on the `gsplatc` command line, and can override an inherited profile budget. Compiled HGS assets remain read-only in this source import inspector.
 
 ## Cooking contract
 

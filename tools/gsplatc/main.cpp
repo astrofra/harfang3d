@@ -60,10 +60,10 @@ std::string InputExtension(const std::string &path) {
 void Usage() {
 	std::cout << "Usage: gsplatc INPUT.ply|INPUT.splat|INPUT.spz OUTPUT.hgs [--max-count N] [--sh-degree 0..3] [--normalize] [--storage quantized|float32]\n"
 				 "Supported inputs: strict binary_little_endian PLY, headerless 32-byte .splat, and gzip SPZ versions 2/3 (SH degree 0..3).\n"
-				 "Default storage: quantized HGS2 with compressed blocks. Omitted --max-count retains all source splats; explicit reduction requires 1.."
+				 "Default storage: quantized HGS2 with compressed blocks. Omitted or zero --max-count retains all source splats; explicit reduction requires 1.."
 			  << hg::GaussianSplatMaxCount
 			  << ". Reduction defaults to deterministic midpoint uniform selection.\n"
-				 "  --gauss-simplify PATH   External reducer; requires --max-count N.\n"
+				 "  --gauss-simplify PATH   External reducer; skipped when --max-count is omitted or zero.\n"
 				 "  --pre-translate X,Y,Z  Translation baked after normalization and rotation.\n"
 				 "  --pre-rotate X,Y,Z     Euler rotation in degrees (HARFANG default order), including covariance and SH.\n"
 				 "  --pre-scale S          Positive uniform scale, applied before rotation and translation.\n";
@@ -115,8 +115,8 @@ int main(int argc, char **argv) {
 				return 2;
 			}
 			if (arg == "--max-count") {
-				if (max_seen || !value || value > hg::GaussianSplatMaxCount) {
-					std::cerr << "--max-count must be unique and in 1.." << hg::GaussianSplatMaxCount << " (omit it to retain all source splats)\n";
+				if (max_seen || value > hg::GaussianSplatMaxCount) {
+					std::cerr << "--max-count must be unique and in 0.." << hg::GaussianSplatMaxCount << " (0 or omitted retains all source splats)\n";
 					return 2;
 				}
 				max_seen = true;
@@ -167,13 +167,10 @@ int main(int argc, char **argv) {
 		Usage();
 		return 2;
 	}
-	if (!reducer.empty() && !max_seen) {
-		std::cerr << "--gauss-simplify requires --max-count\n";
-		return 2;
-	}
 	const uint32_t target = options.max_count;
-	const bool normalize_after_reduction = !reducer.empty() && options.normalize;
-	if (!reducer.empty()) {
+	const bool use_reducer = !reducer.empty() && target > 0;
+	const bool normalize_after_reduction = use_reducer && options.normalize;
+	if (use_reducer) {
 		options.max_count = 0;
 		options.normalize = false;
 	}
@@ -195,7 +192,7 @@ int main(int argc, char **argv) {
 	}
 	std::string error;
 	const auto source_min = imported.data.bounds_min, source_max = imported.data.bounds_max;
-	if ((!reducer.empty() && !ReduceGaussianSplats(imported.data, reducer, target, error)) ||
+	if ((use_reducer && !ReduceGaussianSplats(imported.data, reducer, target, error)) ||
 		!BakeGaussianTransform(imported.data, transform, normalize_after_reduction, source_min, source_max, error)) {
 		std::cerr << "gsplatc: " << error << '\n';
 		return 1;

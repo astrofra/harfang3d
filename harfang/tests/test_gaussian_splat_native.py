@@ -248,6 +248,11 @@ def test_full_count_default(h):
             header = stream.read(128)
         require(header[:4] == b'HGS2' and struct.unpack_from('<II', header, 32) == (count, count),
                 extension + ': omitted max-count silently reduced the source')
+        h.convert('full_zero_' + extension, source, destination, '--max-count', '0')
+        with destination.open('rb') as stream:
+            header = stream.read(128)
+        require(struct.unpack_from('<II', header, 32) == (count, count),
+                extension + ': zero max-count silently reduced the source')
         h.convert('full_explicit_cap_' + extension, source, destination, '--max-count', '3')
         data = read_hgs(destination)
         require((data['splat_count'], data['source_count']) == (3, count),
@@ -269,6 +274,7 @@ def test_full_count_default(h):
     require(destination.read_bytes() == SENTINEL, 'Failed full import overwrote its destination')
     h.convert('full_count_limit_explicit_reduction', source, destination, '--max-count', '3')
     require(read_hgs(destination)['source_count'] == 2097153, 'Explicit reduction of a larger source failed')
+    # Zero keeps all, so this oversized source must still fail the native limit.
     for cap in ('0', '2097153'):
         destination.write_bytes(SENTINEL)
         h.convert('full_invalid_cap_' + cap, source, destination, '--max-count', cap, expected='nonzero')

@@ -247,7 +247,7 @@ loads this compiled asset through the native Gaussian model API.</p>
 <tr>
 <td><code>max-count</code></td>
 <td>All source splats</td>
-<td>Optional explicit reduction cap, integer 1–2097152. Omit it to retain every source splat. Explicit zero is invalid. Naive decimation can reduce opacity coverage.</td>
+<td>Optional explicit reduction cap, integer 0–2097152. Zero or omission retains every source splat and skips reduction. Naive decimation can reduce opacity coverage.</td>
 </tr>
 <tr>
 <td><code>sh-degree</code></td>
@@ -267,7 +267,7 @@ loads this compiled asset through the native Gaussian model API.</p>
 <tr>
 <td><code>reduction</code></td>
 <td><code>uniform</code></td>
-<td><code>uniform</code> retains the existing midpoint selection. <code>gauss-simplify</code> invokes the external merger and requires a positive <code>max-count</code>.</td>
+<td><code>uniform</code> retains the existing midpoint selection. <code>gauss-simplify</code> invokes the external merger for a positive <code>max-count</code>; zero or omission bypasses it without requiring the reducer executable.</td>
 </tr>
 <tr>
 <td><code>pre-translate</code></td>

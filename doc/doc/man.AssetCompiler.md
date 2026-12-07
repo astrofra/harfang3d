@@ -137,11 +137,11 @@ loads this compiled asset through the native Gaussian model API.
 
 Parameter | Default | Meaning
 ----------|---------|--------
-`max-count` | All source splats | Optional explicit reduction cap, integer 1–2097152. Omit it to retain every source splat. Explicit zero is invalid. Naive decimation can reduce opacity coverage.
+`max-count` | All source splats | Optional explicit reduction cap, integer 0–2097152. Zero or omission retains every source splat and skips reduction. Naive decimation can reduce opacity coverage.
 `sh-degree` | 3 | Maximum stored spherical-harmonics degree, integer 0–3. Missing source bands are not invented.
 `storage` | `quantized` | `quantized` for adaptive quantization and block compression; `float32` for lossless canonical attributes with block compression.
 `normalize` | false | Boolean. Center the full source position bounds and uniformly scale their largest extent to two units; otherwise preserve source coordinates.
-`reduction` | `uniform` | `uniform` retains the existing midpoint selection. `gauss-simplify` invokes the external merger and requires a positive `max-count`.
+`reduction` | `uniform` | `uniform` retains the existing midpoint selection. `gauss-simplify` invokes the external merger for a positive `max-count`; zero or omission bypasses it without requiring the reducer executable.
 `pre-translate` | `[0,0,0]` | Translation XYZ baked into the compiled asset, in output units.
 `pre-rotate` | `[0,0,0]` | Euler XYZ angles in degrees, using HARFANG's default YXZ rotation order. Rotates centres, covariance axes and SH0–3 appearance.
 `pre-scale` | `1` | Positive finite **uniform** scale baked into centres and Gaussian axis lengths. Reflections and nonuniform scales are unsupported.

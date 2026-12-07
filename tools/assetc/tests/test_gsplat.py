@@ -85,8 +85,35 @@ class GaussianAssetTests(unittest.TestCase):
                 self.metadata(**{field: value})
                 self.assertIn('InvalidGaussianSplatMetadata', self.invoke(success=False))
                 self.assertFalse(self.hgs.exists())
-        self.meta.write_text(json.dumps({'profiles': {'default': {'type': 'gaussian-splat', 'reduction': 'gauss-simplify'}}}))
-        self.assertIn('positive max-count', self.invoke(success=False))
+
+    def test_keep_all_bypasses_reducer_and_preserves_cooking(self):
+        missing = self.root / 'no reducer installed'
+        missing.mkdir()
+        copy_host_tool(GSPLATC, missing)
+        direct = self.root / 'all.hgs'
+        subprocess.run([str(GSPLATC), str(self.ply), str(direct), '--storage', 'float32',
+                        '--normalize', '--pre-rotate', '23,-37,71', '--pre-scale', '2',
+                        '--pre-translate', '1,2,3'], check=True, capture_output=True)
+        for reduction in ('uniform', 'gauss-simplify'):
+            for count in (0, None):
+                with self.subTest(reduction=reduction, count=count):
+                    settings = {'type': 'gaussian-splat', 'reduction': reduction, 'sh-degree': 3,
+                                'storage': 'float32', 'normalize': True, 'pre-rotate': [23,-37,71],
+                                'pre-scale': 2, 'pre-translate': [1,2,3]}
+                    if count is not None:
+                        settings['max-count'] = count
+                    self.meta.write_text(json.dumps({'profiles': {'default': settings}}))
+                    self.invoke(toolchain=missing)
+                    self.assertEqual(self.hgs.read_bytes(), direct.read_bytes())
+                    stamp = self.hgs.stat().st_mtime_ns
+                    self.invoke(toolchain=missing)
+                    self.assertEqual(self.hgs.stat().st_mtime_ns, stamp)
+        # A zero profile override must cancel an inherited reduction budget.
+        settings['max-count'] = 3
+        self.meta.write_text(json.dumps({'profiles': {'default': settings, 'full': {'max-count': 0}}}))
+        self.invoke('-profile', 'full', toolchain=missing)
+        self.assertEqual(self.hgs.read_bytes(), direct.read_bytes())
+        self.assertIn('MissingGaussianSplatReducer', self.invoke(toolchain=missing, success=False))
 
     def test_external_reduction_and_missing_reducer(self):
         if not REDUCER:
@@ -308,7 +335,7 @@ class GaussianAssetTests(unittest.TestCase):
     def test_invalid_metadata_fails_and_recovers(self):
         invalid = ['{', 'null', '[]', '{"profiles": []}', '{"profiles":{"default":[]}}',
                    '{"profiles":{"default":{"type":"gaussian-splat","max-count":1e999}}}']
-        for field, value in [('max-count', 0), ('max-count', 2097153), ('max-count', True),
+        for field, value in [('max-count', -1), ('max-count', 2097153), ('max-count', True),
                              ('max-count', 2.5), ('max-count', 18446744073709551616),
                              ('sh-degree', -1), ('sh-degree', 4), ('sh-degree', '3'),
                              ('normalize', 1), ('type', 42), ('max_count', 3)]:
