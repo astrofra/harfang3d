@@ -102,7 +102,7 @@ The programmatic context retains `scene_point_light` and `point_light_strength` 
 
 ## Studio and point preview
 
-Add **Gaussian Splat** in a node's component inspector or through **Scene / Add / Gaussian Splat…**. The **GSplat** viewport button opens its settings below the button, like **View Settings**. Both **Forward** and **Forward AAA** support Gaussian components.
+Add **Gaussian Splat** in a node's component inspector or through **Scene / Add / Gaussian Splat…**. The **GSplat settings** viewport button opens its settings below the button, like **View Settings**. Both **Forward** and **Forward AAA** support Gaussian components.
 
 The panel provides native/point display, per-node frustum culling, scene fog, bounding boxes, point size and an explicit preview budget. It reports retained/culled node counts, retained source splats and the selected point light. These viewport preferences are stored in `.editor`; old lighting-enable/gain preferences are ignored.
 
