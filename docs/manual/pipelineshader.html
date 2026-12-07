@@ -131,15 +131,15 @@
 <h2 id="writing-a-pipeline-shader">Writing a Pipeline Shader</h2>
 <p>A pipeline shader is a regular shader plus an extra definition file with the <code>.hps</code> extension.</p>
 <p>This file is a JSON file listing the supported features and additional uniforms.</p>
-<pre class="codehilite"><code class="language-json">{
-    &quot;features&quot;: [
-        &quot;OptionalDiffuseMap&quot;,
-        &quot;OptionalSpecularMap&quot;,
-        &quot;OptionalNormalMap&quot;,
-        &quot;OptionalLightMap&quot;
-    ]
-}
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;features&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">&quot;OptionalDiffuseMap&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;OptionalSpecularMap&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;OptionalNormalMap&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;OptionalLightMap&quot;</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <p>The following features are supported and have the following effect on the compilation process.</p>
 <table>
@@ -271,30 +271,30 @@
 <p><em>Note:</em> For backward compatibility reasons <code>AMBIENT_UV_CHANNEL=1</code> is always defined when compiling a pipeline shader without the AmbientUV1 feature.</p>
 <h3 id="user-uniforms">User Uniforms</h3>
 <p>Along features you can specify custom uniforms in the pipeline shader definition file. Three uniform types are supported: <code>Vec4</code>, <code>Color</code> and <code>Sampler</code>.</p>
-<pre class="codehilite"><code class="language-json">{
-    &quot;uniforms&quot;: [
-                    {&quot;name&quot;: &quot;uCutoff&quot;, &quot;type&quot;: &quot;Vec4&quot;}
-                ]
-}
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;uniforms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                    </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uCutoff&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Vec4&quot;</span><span class="p">}</span>
+<span class="w">                </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <p>Defining a custom uniform will not make it available in the scope of the pipeline shader, you still have to declare it in the shader source. Custom uniforms do not increase the amount of variants generated.</p>
 <p>When declaring a sampler uniform you need to specify the texture channel.</p>
-<pre class="codehilite"><code class="language-json">{
-    &quot;uniforms&quot;: [
-                    {&quot;name&quot;: &quot;uOcclusionMap&quot;, &quot;type&quot;: &quot;Sampler&quot;, &quot;channel&quot;: 10}
-                ]
-}
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;uniforms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                    </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uOcclusionMap&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Sampler&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;channel&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">}</span>
+<span class="w">                </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <p>You can also provide a default value for uniforms at this point.</p>
-<pre class="codehilite"><code class="language-json">{
-    &quot;uniforms&quot;: [
-                    {&quot;name&quot;: &quot;uCutoff&quot;, &quot;type&quot;: &quot;Vec4&quot;, &quot;value&quot;: [0.5, 0.5, 0.9, 1.0]},
-                    {&quot;name&quot;: &quot;uOcclusionMap&quot;, &quot;type&quot;: &quot;Sampler&quot;, &quot;channel&quot;: 10, &quot;value&quot;: &quot;texture.jpg&quot;}
-                ]
-}
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;uniforms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                    </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uCutoff&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Vec4&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">0.9</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">]},</span>
+<span class="w">                    </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uOcclusionMap&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Sampler&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;channel&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;texture.jpg&quot;</span><span class="p">}</span>
+<span class="w">                </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <h3 id="uniform-naming-convention">Uniform Naming Convention</h3>
 <p>Uniforms are named differently whether they originate from the Bgfx backend or not.</p>

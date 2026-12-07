@@ -102,41 +102,41 @@
 <li><code>example_varying.def</code>: Shader definition file.</li>
 </ul>
 <p>Both the vertex and fragment program must declare a main function.</p>
-<pre class="codehilite"><code class="language-glsl">void main() { ... }
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
 
 <p>The shader definition file must list all inputs and outputs of the shader programs and associate them with standard semantics like <code>POSITION</code> or <code>NORMAL</code> (see <a href="https://docs.microsoft.com/fr-fr/windows/win32/direct3dhlsl/dx-graphics-hlsl-semantics?redirectedfrom=MSDN">HLSL Semantics</a> for a complete list).</p>
-<pre class="codehilite"><code class="language-glsl">vec3 vNormal : NORMAL;
+<div class="codehilite"><pre><span></span><code><span class="kt">vec3</span><span class="w"> </span><span class="n">vNormal</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">NORMAL</span><span class="p">;</span>
 
-vec3 a_position  : POSITION;
-vec3 a_normal : NORMAL;
-</code></pre>
+<span class="kt">vec3</span><span class="w"> </span><span class="n">a_position</span><span class="w">  </span><span class="o">:</span><span class="w"> </span><span class="n">POSITION</span><span class="p">;</span>
+<span class="kt">vec3</span><span class="w"> </span><span class="n">a_normal</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">NORMAL</span><span class="p">;</span>
+</code></pre></div>
 
 <p>In the vertex program use <code>$input</code> to declare an attribute and <code>$output</code> to declare a varying. <code>$input/$output</code> tokens must appear at the begining of the program.</p>
 <p>By convention attributes must be named one of the following: <code>a_position</code>, <code>a_normal</code>, <code>a_tangent</code>, <code>a_bitangent</code>, <code>a_color0</code>, <code>a_color1</code>, <code>a_color2</code>, <code>a_color3</code>, <code>a_indices</code>, <code>a_weight</code>, <code>a_texcoord0</code>, <code>a_texcoord1</code>, <code>a_texcoord2</code>, <code>a_texcoord3</code>, <code>a_texcoord4</code>, <code>a_texcoord5</code>, <code>a_texcoord6</code>, <code>a_texcoord7</code>, <code>i_data0</code>, <code>i_data1</code>, <code>i_data2</code>, <code>i_data3</code> or <code>i_data4</code>.</p>
 <p>The following vertex program declares that it takes two attributes as input and outputs to a single varying.</p>
-<pre class="codehilite"><code class="language-glsl">$input a_position, a_normal
-$output vNormal
+<div class="codehilite"><pre><span></span><code><span class="err">$</span><span class="kr">input</span><span class="w"> </span><span class="n">a_position</span><span class="p">,</span><span class="w"> </span><span class="n">a_normal</span>
+<span class="err">$</span><span class="kr">output</span><span class="w"> </span><span class="n">vNormal</span>
 
-#include &lt;bgfx_shader.sh&gt;
+<span class="cp">#include &lt;bgfx_shader.sh&gt;</span>
 
-void main() {
-    vNormal = mul(u_model[0], vec4(a_normal * 2.0 - 1.0, 0.0)).xyz;
-    gl_Position = mul(u_modelViewProj, vec4(a_position, 1.0));
-}
-</code></pre>
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">vNormal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul</span><span class="p">(</span><span class="n">u_model</span><span class="p">[</span><span class="mo">0</span><span class="p">],</span><span class="w"> </span><span class="kt">vec4</span><span class="p">(</span><span class="n">a_normal</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)).</span><span class="n">xyz</span><span class="p">;</span>
+<span class="w">    </span><span class="nb">gl_Position</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mul</span><span class="p">(</span><span class="n">u_modelViewProj</span><span class="p">,</span><span class="w"> </span><span class="kt">vec4</span><span class="p">(</span><span class="n">a_position</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <p><strong>Note:</strong> Attributes and varyings can only be accessed from the shader main function.</p>
 <p>Outputs from the vertex program then become inputs to the fragment program. The fragment program outputs its result to standard GLSL variables such as <code>gl_FragColor</code> (see <a href="https://www.khronos.org/registry/OpenGL/specs/gl/GLSLangSpec.1.40.pdf">GLSL Language Specifications</a>).</p>
-<pre class="codehilite"><code class="language-glsl">$input vNormal
+<div class="codehilite"><pre><span></span><code><span class="err">$</span><span class="kr">input</span><span class="w"> </span><span class="n">vNormal</span>
 
-#include &lt;bgfx_shader.sh&gt;
+<span class="cp">#include &lt;bgfx_shader.sh&gt;</span>
 
-void main() {
-    vec3 normal = normalize(vNormal);
-    gl_FragColor = vec4(normal.x, normal.y, normal.z, 1.0);
-}
-</code></pre>
+<span class="kt">void</span><span class="w"> </span><span class="n">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">vec3</span><span class="w"> </span><span class="n">normal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">normalize</span><span class="p">(</span><span class="n">vNormal</span><span class="p">);</span>
+<span class="w">    </span><span class="nb">gl_FragColor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">vec4</span><span class="p">(</span><span class="n">normal</span><span class="p">.</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">normal</span><span class="p">.</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">normal</span><span class="p">.</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <h2 id="passing-constants-to-a-shader">Passing Constants to a Shader</h2>
 <p>Constant values can be passed to a shader programs by using <strong>uniforms</strong>. This is done using <a href="../api/cpython/classes.html#uniformsetvalue">UniformSetValue</a> and <a href="../api/cpython/classes.html#uniformsettexture">UniformSetTexture</a>.</p>

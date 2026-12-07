@@ -1945,12 +1945,12 @@ See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 </ul>
 <p>Examples:</p>
 <p>Get the node named <code>child</code> parented to the <code>root</code> node.</p>
-<pre class="codehilite"><code class="language-python">child = scene.GetNodeEx('root/child')
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="n">child</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">GetNodeEx</span><span class="p">(</span><span class="s1">&#39;root/child&#39;</span><span class="p">)</span>
+</code></pre></div>
 
 <p>Get the node named <code>dummy</code> instantiated by the <code>root</code> node.</p>
-<pre class="codehilite"><code class="language-python">dummy = my_scene.GetNodeEx('root:dummy')
-</code></pre></div></td></tr>
+<div class="codehilite"><pre><span></span><code><span class="n">dummy</span> <span class="o">=</span> <span class="n">my_scene</span><span class="o">.</span><span class="n">GetNodeEx</span><span class="p">(</span><span class="s1">&#39;root:dummy&#39;</span><span class="p">)</span>
+</code></pre></div></div></td></tr>
 <tr id="scene_getnodes"><td><code>GetNodes</code></td><td><div class="api-proto"><a href="#nodelist">NodeList</a> GetNodes()</div></td><td><div class="api-doc"><p>Return all nodes in scene.</p></div></td></tr>
 <tr id="scene_getnodeswithcomponent"><td><code>GetNodesWithComponent</code></td><td><div class="api-proto"><a href="#nodelist">NodeList</a> GetNodesWithComponent(<a href="constants.html#nodecomponentidx">NodeComponentIdx</a> idx)</div></td><td></td></tr>
 <tr id="scene_getplayinganimnames"><td><code>GetPlayingAnimNames</code></td><td><div class="api-proto"><a href="#stringlist">StringList</a> GetPlayingAnimNames()</div></td><td></td></tr>
@@ -2039,14 +2039,14 @@ See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 <p>Create a player with <code>scene:CreateInstanceAnimPlayer(node)</code> or
 <code>scene:CreateAnimPlayer(clips)</code>. Configure <code>SetCrossFadeDuration</code> and optionally
 <code>SetCrossFadeEasing</code>, then call <code>Play</code> when the desired animation changes.</p>
-<pre class="codehilite"><code class="language-lua">local player = scene:CreateInstanceAnimPlayer(actor)
-assert(player:IsValid())
-player:SetCrossFadeDuration(hg.time_from_sec_f(0.2))
-player:SetCrossFadeEasing(hg.E_SmoothStep)
-player:Play(&quot;idle&quot;, hg.ALM_Loop)
--- Later:
-player:Play(&quot;turn_left&quot;, hg.ALM_Once)
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="kd">local</span> <span class="n">player</span> <span class="o">=</span> <span class="n">scene</span><span class="p">:</span><span class="n">CreateInstanceAnimPlayer</span><span class="p">(</span><span class="n">actor</span><span class="p">)</span>
+<span class="nb">assert</span><span class="p">(</span><span class="n">player</span><span class="p">:</span><span class="n">IsValid</span><span class="p">())</span>
+<span class="n">player</span><span class="p">:</span><span class="n">SetCrossFadeDuration</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">time_from_sec_f</span><span class="p">(</span><span class="mf">0.2</span><span class="p">))</span>
+<span class="n">player</span><span class="p">:</span><span class="n">SetCrossFadeEasing</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">E_SmoothStep</span><span class="p">)</span>
+<span class="n">player</span><span class="p">:</span><span class="n">Play</span><span class="p">(</span><span class="s2">&quot;idle&quot;</span><span class="p">,</span> <span class="n">hg</span><span class="p">.</span><span class="n">ALM_Loop</span><span class="p">)</span>
+<span class="c1">-- Later:</span>
+<span class="n">player</span><span class="p">:</span><span class="n">Play</span><span class="p">(</span><span class="s2">&quot;turn_left&quot;</span><span class="p">,</span> <span class="n">hg</span><span class="p">.</span><span class="n">ALM_Once</span><span class="p">)</span>
+</code></pre></div>
 
 <p>The normal scene update advances both clips independently. Both can loop or play
 once. Interrupting a fade blends from its last displayed pose. Once-only clips
@@ -2595,18 +2595,18 @@ to invalidate the player. Releasing a scripting wrapper does not stop playback.<
 <p>The mouse overload reads <code>WheelDelta()</code> so fractional scroll moves the camera
 on every update. The explicit-input overload already accepts a floating-point
 <code>wheel</code> value. Legacy integer-only mouse readers remain supported.</p>
-<pre class="codehilite"><code class="language-lua">local camera = hg.TrackballController(hg.Vec3(0, 0, 0), 3.4)
-local fov = math.pi / 3
+<div class="codehilite"><pre><span></span><code><span class="kd">local</span> <span class="n">camera</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">TrackballController</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">Vec3</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mf">3.4</span><span class="p">)</span>
+<span class="kd">local</span> <span class="n">fov</span> <span class="o">=</span> <span class="nb">math.pi</span> <span class="o">/</span> <span class="mi">3</span>
 
--- inside the frame loop, after updating mouse and keyboard
-if focused then
-    if keyboard:Pressed(hg.K_R) then
-        camera:Reset()
-    end
-    camera:Update(mouse, client_width, client_height, fov, was_focused)
-end
-local camera_world = camera:ComputeWorld()
-</code></pre></div>
+<span class="c1">-- inside the frame loop, after updating mouse and keyboard</span>
+<span class="kr">if</span> <span class="n">focused</span> <span class="kr">then</span>
+    <span class="kr">if</span> <span class="n">keyboard</span><span class="p">:</span><span class="n">Pressed</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">K_R</span><span class="p">)</span> <span class="kr">then</span>
+        <span class="n">camera</span><span class="p">:</span><span class="n">Reset</span><span class="p">()</span>
+    <span class="kr">end</span>
+    <span class="n">camera</span><span class="p">:</span><span class="n">Update</span><span class="p">(</span><span class="n">mouse</span><span class="p">,</span> <span class="n">client_width</span><span class="p">,</span> <span class="n">client_height</span><span class="p">,</span> <span class="n">fov</span><span class="p">,</span> <span class="n">was_focused</span><span class="p">)</span>
+<span class="kr">end</span>
+<span class="kd">local</span> <span class="n">camera_world</span> <span class="o">=</span> <span class="n">camera</span><span class="p">:</span><span class="n">ComputeWorld</span><span class="p">()</span>
+</code></pre></div></div>
 
 <h3>Variables</h3>
 <table class="api-table"><tr><th>Name</th><th>Type</th></tr>

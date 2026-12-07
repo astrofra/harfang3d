@@ -98,22 +98,22 @@
 <h3 id="lua">Lua</h3>
 <p>In HARFANG Lua 3.2.5 and above, <code>assetc</code> is packaged along with the Lua extension and can be invoked as a function of harfang.bin.</p>
 <p>In this example, we will compile a folder called <code>resources</code> and target the <code>OpenGL</code> API:</p>
-<pre class="codehilite"><code class="language-lua">hg_bin = require &quot;harfang.bin&quot;
-hg_bin.assetc('resources', '-api', 'GL')
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="n">hg_bin</span> <span class="o">=</span> <span class="nb">require</span> <span class="s2">&quot;harfang.bin&quot;</span>
+<span class="n">hg_bin</span><span class="p">.</span><span class="n">assetc</span><span class="p">(</span><span class="s1">&#39;resources&#39;</span><span class="p">,</span> <span class="s1">&#39;-api&#39;</span><span class="p">,</span> <span class="s1">&#39;GL&#39;</span><span class="p">)</span>
+</code></pre></div>
 
 <h3 id="squirrel">Squirrel</h3>
 <p>In HARFANG Squirrel 3.2.7 and above, <code>assetc</code> is packaged with the public runtime under <code>harfang/assetc</code>.</p>
 <p>Invoke the packaged executable directly from the Squirrel package root:</p>
-<pre class="codehilite"><code class="language-text">harfang/assetc/assetc.exe resources -api GL
-</code></pre>
+<div class="codehilite"><pre><span></span><code>harfang/assetc/assetc.exe resources -api GL
+</code></pre></div>
 
 <p>At the moment <code>.nut</code> scripts are copied as source assets; there is no Squirrel bytecode compilation step in <code>assetc</code>.</p>
 <h2 id="usage-in-detail">Usage in detail</h2>
 <p>If you need more control over the compilation options, the command line gets the following parameters:</p>
-<pre class="codehilite"><code>assetc &lt;input&gt; [output PATH] [-daemon] [-platform PLATFORM] [-api API] [-defines DEFINES] [-job COUNT]
-       [-toolchain PATH] [-profile NAME] [-progress] [-log_to_std_out] [-debug] [-quiet] [-verbose]
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="n">assetc</span><span class="w"> </span><span class="o">&lt;</span><span class="n">input</span><span class="o">&gt;</span><span class="w"> </span><span class="p">[</span><span class="n">output</span><span class="w"> </span><span class="n">PATH</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">daemon</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">platform</span><span class="w"> </span><span class="n">PLATFORM</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">api</span><span class="w"> </span><span class="n">API</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">defines</span><span class="w"> </span><span class="n">DEFINES</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">job</span><span class="w"> </span><span class="n">COUNT</span><span class="p">]</span>
+<span class="w">       </span><span class="p">[</span><span class="o">-</span><span class="n">toolchain</span><span class="w"> </span><span class="n">PATH</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">profile</span><span class="w"> </span><span class="n">NAME</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">progress</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">log_to_std_out</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">debug</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">quiet</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="n">verbose</span><span class="p">]</span>
+</code></pre></div>
 
 <table>
 <thead>
@@ -212,20 +212,20 @@ compiler invalidates the texture's compilation cache automatically.</p>
 <p><code>assetc</code> delegates Gaussian PLY, <code>.splat</code> and <code>.spz</code> conversion to <code>gsplatc</code>, installed in the same
 toolchain directory as <code>texturec</code> and <code>shaderc</code>. For a resource named
 <code>island.ply</code>, create <code>island.ply.meta</code>:</p>
-<pre class="codehilite"><code class="language-json">{
-  &quot;profiles&quot;: {
-    &quot;default&quot;: {
-      &quot;type&quot;: &quot;gaussian-splat&quot;,
-      &quot;sh-degree&quot;: 3,
-      &quot;normalize&quot;: false
-    },
-    &quot;preview&quot;: {
-      &quot;max-count&quot;: 50000,
-      &quot;sh-degree&quot;: 1
-    }
-  }
-}
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;profiles&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;default&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gaussian-splat&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;sh-degree&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;normalize&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;preview&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;max-count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50000</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;sh-degree&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <p>Compiling the resources produces <code>island.hgs</code> in the corresponding output
 directory. Use <code>-profile preview</code> to select the example override. PLY, <code>.splat</code> and <code>.spz</code> resources
@@ -287,22 +287,22 @@ loads this compiled asset through the native Gaussian model API.</p>
 </tbody>
 </table>
 <p>For example, reduce an upside-down source and correct its orientation at cooking:</p>
-<pre class="codehilite"><code class="language-json">{
-  &quot;profiles&quot;: {
-    &quot;default&quot;: {
-      &quot;type&quot;: &quot;gaussian-splat&quot;,
-      &quot;reduction&quot;: &quot;gauss-simplify&quot;,
-      &quot;max-count&quot;: 250000,
-      &quot;sh-degree&quot;: 3,
-      &quot;storage&quot;: &quot;quantized&quot;,
-      &quot;normalize&quot;: true,
-      &quot;pre-translate&quot;: [0, 0, 0],
-      &quot;pre-rotate&quot;: [180, 0, 0],
-      &quot;pre-scale&quot;: 1
-    }
-  }
-}
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;profiles&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;default&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gaussian-splat&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;reduction&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gauss-simplify&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;max-count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">250000</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;sh-degree&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;storage&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;quantized&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;normalize&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;pre-translate&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;pre-rotate&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">180</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;pre-scale&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
 
 <p>Cooking applies <strong>reduction → optional normalization → uniform scale → rotation →
 translation</strong>. Normalization uses the original complete source position bounds,
@@ -323,10 +323,10 @@ the input count skips merging. Missing/failing reducers fail the build; there
 is no automatic fallback to uniform selection. Reducer executable contents,
 converter contents and all cooking fields participate in the incremental cache.</p>
 <p>Equivalent direct invocation:</p>
-<pre class="codehilite"><code class="language-sh">gsplatc plant.splat plant.hgs --max-count 250000 \
-  --gauss-simplify /path/to/toolchain/gauss_simplify \
-  --normalize --pre-rotate 180,0,0 --pre-scale 1 --pre-translate 0,0,0
-</code></pre>
+<div class="codehilite"><pre><span></span><code>gsplatc<span class="w"> </span>plant.splat<span class="w"> </span>plant.hgs<span class="w"> </span>--max-count<span class="w"> </span><span class="m">250000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--gauss-simplify<span class="w"> </span>/path/to/toolchain/gauss_simplify<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--normalize<span class="w"> </span>--pre-rotate<span class="w"> </span><span class="m">180</span>,0,0<span class="w"> </span>--pre-scale<span class="w"> </span><span class="m">1</span><span class="w"> </span>--pre-translate<span class="w"> </span><span class="m">0</span>,0,0
+</code></pre></div>
 
 <p>Building the reducer requires CMake 3.26+, C++17 and OpenMP; see
 <code>tools/gauss_simplify/README.md</code> in the source repository.

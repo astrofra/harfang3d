@@ -82,8 +82,8 @@
 </div>
 <h2 id="compile-a-capture">Compile a capture</h2>
 <p>Use the Asset Compiler to convert Gaussian <code>.ply</code>, <code>.splat</code> or <code>.spz</code> files to native <code>.hgs</code> resources. Include the canonical <code>core/gaussian_splatting</code> shaders in the project and compile them for the target graphics API. Runtime applications load <strong>compiled</strong> assets only.</p>
-<pre class="codehilite"><code class="language-sh">assetc -api MTL -platform osx resources resources_compiled
-</code></pre>
+<div class="codehilite"><pre><span></span><code>assetc<span class="w"> </span>-api<span class="w"> </span>MTL<span class="w"> </span>-platform<span class="w"> </span>osx<span class="w"> </span>resources<span class="w"> </span>resources_compiled
+</code></pre></div>
 
 <p>For Windows/D3D11, use <code>-api DX11 -platform windows</code>. Source formats, storage precision, SH degree, point-count limits and metadata are described in <a href="assetcompiler.html">Compiling to Assets</a>. Ordinary mesh PLY files are not Gaussian captures.</p>
 <p>The asset's <code>.meta</code> file can select uniform reduction or the external <code>gauss_simplify</code> tool. HARFANG uses the Astrofra fork with appearance ranking and projected coverage fitting enabled. Merge selection considers covariance shape and orientation, opacity, projected area and all retained SH coefficients. Merged opacity and scale are fitted to reduce changes in coverage. The tool runs offline beside <code>gsplatc</code>; it is not linked into the renderer.</p>
@@ -92,61 +92,61 @@
 <p><code>pre-translate</code> (XYZ), <code>pre-rotate</code> (XYZ degrees, YXZ Euler order) and positive uniform <code>pre-scale</code> bake a transform during cooking. Rotation updates the covariance and SH appearance as well as positions. Node transforms apply afterwards. For an upside-down capture, a pre-rotation of <code>[180, 0, 0]</code> may be appropriate; do not repeat that correction on the node. These fields are also available in Studio's Gaussian asset inspector.</p>
 <h2 id="add-a-scene-component">Add a scene component</h2>
 <p>Load the asset once into <a href="../api/cpython/classes.html#pipelineresources">PipelineResources</a>. Components can share that reference while retaining independent transforms, enabled states and opacity.</p>
-<pre class="codehilite"><code class="language-lua">hg.AddAssetsFolder(&quot;resources_compiled&quot;)
-local resources = hg.PipelineResources()
-local scene = hg.Scene()
-local asset = hg.LoadGaussianSplatAssetFromAssets(&quot;captures/plant.hgs&quot;, resources)
+<div class="codehilite"><pre><span></span><code><span class="n">hg</span><span class="p">.</span><span class="n">AddAssetsFolder</span><span class="p">(</span><span class="s2">&quot;resources_compiled&quot;</span><span class="p">)</span>
+<span class="kd">local</span> <span class="n">resources</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">PipelineResources</span><span class="p">()</span>
+<span class="kd">local</span> <span class="n">scene</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">Scene</span><span class="p">()</span>
+<span class="kd">local</span> <span class="n">asset</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">LoadGaussianSplatAssetFromAssets</span><span class="p">(</span><span class="s2">&quot;captures/plant.hgs&quot;</span><span class="p">,</span> <span class="n">resources</span><span class="p">)</span>
 
-local plant = scene:CreateNode(&quot;Plant&quot;)
-plant:SetTransform(scene:CreateTransform(hg.Vec3(0, 0, 0)))
-plant:SetGaussianSplat(scene:CreateGaussianSplat(asset))
-plant:GetGaussianSplat():SetOpacity(0.8)
-</code></pre>
+<span class="kd">local</span> <span class="n">plant</span> <span class="o">=</span> <span class="n">scene</span><span class="p">:</span><span class="n">CreateNode</span><span class="p">(</span><span class="s2">&quot;Plant&quot;</span><span class="p">)</span>
+<span class="n">plant</span><span class="p">:</span><span class="n">SetTransform</span><span class="p">(</span><span class="n">scene</span><span class="p">:</span><span class="n">CreateTransform</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">Vec3</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)))</span>
+<span class="n">plant</span><span class="p">:</span><span class="n">SetGaussianSplat</span><span class="p">(</span><span class="n">scene</span><span class="p">:</span><span class="n">CreateGaussianSplat</span><span class="p">(</span><span class="n">asset</span><span class="p">))</span>
+<span class="n">plant</span><span class="p">:</span><span class="n">GetGaussianSplat</span><span class="p">():</span><span class="n">SetOpacity</span><span class="p">(</span><span class="mf">0.8</span><span class="p">)</span>
+</code></pre></div>
 
 <p>The world transform includes the node's parents. Native Gaussians support translation, rotation and <strong>positive uniform world scale</strong>. Nonuniform scale, shear and reflections are rejected. Lua rotation angles are radians; serialized scene rotations and cooking metadata use degrees. Scenes store asset paths, not copies of the Gaussian data. Selection and framing use bounding boxes.</p>
 <h2 id="draw-with-forward-or-forward-aaa">Draw with Forward or Forward AAA</h2>
 <p>Keep one <a href="../api/cpython/classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> per camera/rendering consumer. Pass it to <a href="../api/cpython/functions.html#submitscenetopipeline">SubmitSceneToPipeline</a>; the overload without a Gaussian context does not draw the components.</p>
-<pre class="codehilite"><code class="language-lua">local pipeline = hg.CreateForwardPipeline()
-local gaussians = hg.CreateSceneGaussianSplatRenderContextFromAssets(&quot;core/gaussian_splatting&quot;)
+<div class="codehilite"><pre><span></span><code><span class="kd">local</span> <span class="n">pipeline</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">CreateForwardPipeline</span><span class="p">()</span>
+<span class="kd">local</span> <span class="n">gaussians</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">CreateSceneGaussianSplatRenderContextFromAssets</span><span class="p">(</span><span class="s2">&quot;core/gaussian_splatting&quot;</span><span class="p">)</span>
 
--- Each frame, after editing transforms:
-scene:Update(dt)
-local next_view, passes = hg.SubmitSceneToPipeline(0, scene, viewport, view_state,
-    pipeline, resources, gaussians)
-hg.ImGuiEndFrame(next_view) -- if ImGui is in use
-hg.Frame()
-</code></pre>
+<span class="c1">-- Each frame, after editing transforms:</span>
+<span class="n">scene</span><span class="p">:</span><span class="n">Update</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
+<span class="kd">local</span> <span class="n">next_view</span><span class="p">,</span> <span class="n">passes</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">SubmitSceneToPipeline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">viewport</span><span class="p">,</span> <span class="n">view_state</span><span class="p">,</span>
+    <span class="n">pipeline</span><span class="p">,</span> <span class="n">resources</span><span class="p">,</span> <span class="n">gaussians</span><span class="p">)</span>
+<span class="n">hg</span><span class="p">.</span><span class="n">ImGuiEndFrame</span><span class="p">(</span><span class="n">next_view</span><span class="p">)</span> <span class="c1">-- if ImGui is in use</span>
+<span class="n">hg</span><span class="p">.</span><span class="n">Frame</span><span class="p">()</span>
+</code></pre></div>
 
 <p>For AAA, create and retain the AAA pipeline too, then use its Gaussian overload:</p>
-<pre class="codehilite"><code class="language-lua">local aaa_config = hg.ForwardPipelineAAAConfig()
-local aaa = hg.CreateForwardPipelineAAAFromAssets(&quot;core&quot;, aaa_config, hg.BR_Half, hg.BR_Half)
-local frame_index = 0
+<div class="codehilite"><pre><span></span><code><span class="kd">local</span> <span class="n">aaa_config</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">ForwardPipelineAAAConfig</span><span class="p">()</span>
+<span class="kd">local</span> <span class="n">aaa</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">CreateForwardPipelineAAAFromAssets</span><span class="p">(</span><span class="s2">&quot;core&quot;</span><span class="p">,</span> <span class="n">aaa_config</span><span class="p">,</span> <span class="n">hg</span><span class="p">.</span><span class="n">BR_Half</span><span class="p">,</span> <span class="n">hg</span><span class="p">.</span><span class="n">BR_Half</span><span class="p">)</span>
+<span class="kd">local</span> <span class="n">frame_index</span> <span class="o">=</span> <span class="mi">0</span>
 
--- Each frame:
-scene:Update(dt)
-local next_view, passes = hg.SubmitSceneToPipeline(0, scene, viewport, view_state,
-    pipeline, resources, aaa, aaa_config, frame_index, gaussians)
-frame_index = frame_index + 1
-hg.Frame()
-</code></pre>
+<span class="c1">-- Each frame:</span>
+<span class="n">scene</span><span class="p">:</span><span class="n">Update</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
+<span class="kd">local</span> <span class="n">next_view</span><span class="p">,</span> <span class="n">passes</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">SubmitSceneToPipeline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">viewport</span><span class="p">,</span> <span class="n">view_state</span><span class="p">,</span>
+    <span class="n">pipeline</span><span class="p">,</span> <span class="n">resources</span><span class="p">,</span> <span class="n">aaa</span><span class="p">,</span> <span class="n">aaa_config</span><span class="p">,</span> <span class="n">frame_index</span><span class="p">,</span> <span class="n">gaussians</span><span class="p">)</span>
+<span class="n">frame_index</span> <span class="o">=</span> <span class="n">frame_index</span> <span class="o">+</span> <span class="mi">1</span>
+<span class="n">hg</span><span class="p">.</span><span class="n">Frame</span><span class="p">()</span>
+</code></pre></div>
 
 <p>AAA requires the complete compiled core package, including its post-processing shaders and noise textures. This high-level call flips the AAA history automatically. The C++/low-level <a href="../api/cpython/functions.html#submitscenetoforwardpipeline">SubmitSceneToForwardPipeline</a> overload instead expects prepared render data and an explicit <code>aaa.Flip(view_state)</code> after submission. C++ also provides an overload with explicit render-buffer width and height.</p>
 <p>Both pipelines draw <strong>opaque meshes → Gaussian stage → transparent meshes</strong>. All retained Gaussian nodes share one depth sort, so overlapping captures can blend together. Opaque meshes supply depth occlusion. Native splats test depth without writing it; transparent meshes are drawn afterwards and are not interleaved into the Gaussian sort.</p>
 <p>In AAA, splats draw into the same HDR/depth target as meshes using the same TAA jitter. Captured RGB appearance is decoded from sRGB before blending. Exposure, gamma, tone mapping and bloom then process the combined image. The finite Gaussian footprint tapers to zero in HDR, with a lower alpha cutoff to avoid edges exposed by gamma correction. Consequently, AAA need not reproduce classic Forward's brightness exactly.</p>
 <p>Gaussians do <strong>not</strong> fill the opaque normal, linear-depth or velocity attribute buffers. They have no surface normals, shadow casting/receiving or specular material response. SSR, SSGI, depth of field, motion blur and temporal reprojection therefore have no dedicated Gaussian geometry or motion data and can use the background mesh's attributes. For moving captures or troublesome temporal trails, reduce these effects; <code>temporal_aa_weight = 1</code> uses the current frame. The Points preview also does not supply these attributes.</p>
 <p>Before shutting down rendering, destroy the Gaussian context, the optional AAA pipeline, the resources and the forward pipeline:</p>
-<pre class="codehilite"><code class="language-lua">hg.DestroySceneGaussianSplatRenderContext(gaussians)
-hg.DestroyForwardPipelineAAA(aaa) -- if created
-resources:DestroyAll()
-hg.DestroyForwardPipeline(pipeline)
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="n">hg</span><span class="p">.</span><span class="n">DestroySceneGaussianSplatRenderContext</span><span class="p">(</span><span class="n">gaussians</span><span class="p">)</span>
+<span class="n">hg</span><span class="p">.</span><span class="n">DestroyForwardPipelineAAA</span><span class="p">(</span><span class="n">aaa</span><span class="p">)</span> <span class="c1">-- if created</span>
+<span class="n">resources</span><span class="p">:</span><span class="n">DestroyAll</span><span class="p">()</span>
+<span class="n">hg</span><span class="p">.</span><span class="n">DestroyForwardPipeline</span><span class="p">(</span><span class="n">pipeline</span><span class="p">)</span>
+</code></pre></div>
 
 <h2 id="fog-and-the-main-point-light">Fog and the main point light</h2>
 <p>Fog uses <code>scene.environment.fog_near</code>, <code>fog_far</code> and <code>fog_color</code>, evaluated at each Gaussian centre in view space. Equal near/far distances disable fog. Its linear ramp matches the forward convention and leaves opacity unchanged.</p>
 <p>The enabled point light with the <strong>highest numerical priority</strong> supplies additional lighting. Equal priorities choose the lowest node index. Selection includes lights outside the ordinary forward light slots. The contribution uses the light's world position, diffuse color, diffuse intensity and radius; radius zero means unlimited range. It adds distance-attenuated light tinted by the baked appearance. It does not remove captured lighting or implement physically based relighting. Fog is applied afterwards.</p>
 <p>The shader source has one manual lighting switch in <code>core/gaussian_splatting/environment.sh</code>:</p>
-<pre class="codehilite"><code class="language-c">#define HG_GSPLAT_POINT_LIGHT 1
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="cp">#define HG_GSPLAT_POINT_LIGHT 1</span>
+</code></pre></div>
 
 <p>Set it to <code>0</code> and recompile the project's assets to exclude point-light uniforms, attenuation and light contribution from both native and preview vertex shaders. The switch leaves fog and HDR conversion available. There is no lighting enable/gain control in Studio: edit the selected scene light's diffuse intensity instead. Rebuild/distribute the compiled shaders after changing the define; changing source alone cannot affect an already loaded shader.</p>
 <p>The programmatic context retains <code>scene_point_light</code> and <code>point_light_strength</code> for compatibility and custom renderers. They cannot enable shader code compiled out by the define. CPU light selection and uniform setup still exist when the define is zero; it removes the GPU lighting work, not the C++ scene code. Fog/light changes do not invalidate the projection/sort cache. AAA's projection jitter normally does.</p>

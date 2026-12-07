@@ -78,10 +78,10 @@
 </ul>
 </div>
 <h2 id="command-line">Command-Line</h2>
-<pre class="codehilite"><code class="language-text">gltf-import &lt;input&gt; [-out PATH] [-base-resource-path PATH] [-name SCENE_NAME] [-prefix PATH] [-shader PATH]
+<div class="codehilite"><pre><span></span><code>gltf-import &lt;input&gt; [-out PATH] [-base-resource-path PATH] [-name SCENE_NAME] [-prefix PATH] [-shader PATH]
             [-material-policy POLICY] [-geometry-policy POLICY] [-texture-policy POLICY] [-scene-policy POLICY]
             [-geometry-scale FLOAT] [-recalculate-normal] [-recalculate-tangent] [-quiet] [-help]
-</code></pre>
+</code></pre></div>
 
 <table>
 <thead>
@@ -179,12 +179,12 @@
 </ul>
 <h2 id="examples">Examples</h2>
 <p>Import <code>scene.gltf</code> to <code>./export</code>, overwrite existing geometry, skip everything else if it exists:</p>
-<pre class="codehilite"><code class="language-shell">gltf-import scene.gltf -o export -texture-policy overwrite
-</code></pre>
+<div class="codehilite"><pre><span></span><code>gltf-import<span class="w"> </span>scene.gltf<span class="w"> </span>-o<span class="w"> </span><span class="nb">export</span><span class="w"> </span>-texture-policy<span class="w"> </span>overwrite
+</code></pre></div>
 
 <p>Import <code>scene.gltf</code> to <code>./export</code>, only import scene, skip everything else:</p>
-<pre class="codehilite"><code class="language-shell">gltf-import scene.fbx -o export -material-policy skip_always -geometry-policy skip_always -texture-policy skip_always
-</code></pre>
+<div class="codehilite"><pre><span></span><code>gltf-import<span class="w"> </span>scene.fbx<span class="w"> </span>-o<span class="w"> </span><span class="nb">export</span><span class="w"> </span>-material-policy<span class="w"> </span>skip_always<span class="w"> </span>-geometry-policy<span class="w"> </span>skip_always<span class="w"> </span>-texture-policy<span class="w"> </span>skip_always
+</code></pre></div>
 <div class="doc-footer">Harfang 3.3.1 static documentation.</div>
 </main>
 </div>

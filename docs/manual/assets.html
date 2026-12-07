@@ -85,8 +85,8 @@
 <h2 id="resource-formats">Resource Formats</h2>
 <p>During development resources are stored in <em>production formats</em>, these formats are meant for editing. Before they can be loaded at runtime, resources must be compiled into their <em>runtime formats</em> as assets specific to the target platform.</p>
 <p>To compile a project resources use:</p>
-<pre class="codehilite"><code class="language-text">assetc &lt;project_resources_folder&gt; [&lt;optional_project_assets_folder&gt;]
-</code></pre>
+<div class="codehilite"><pre><span></span><code>assetc &lt;project_resources_folder&gt; [&lt;optional_project_assets_folder&gt;]
+</code></pre></div>
 
 <p>If no output folder is specified the input folder suffixed with <em>_compiled</em> is implied.</p>
 <p>Upon execution the assets compiler will scan the input folder and compile all supported resource types to assets. Unsupported resources are copied untransformed to the output folder.</p>

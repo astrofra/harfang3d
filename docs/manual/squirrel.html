@@ -81,34 +81,34 @@
 <p>On Windows, launching <code>hg_squirrel.exe</code> from that folder is the supported setup.</p>
 <h2 id="testing-your-installation">Testing your Installation</h2>
 <p>Create a file named <code>test.nut</code> and run it with <code>hg_squirrel.exe</code>.</p>
-<pre class="codehilite"><code class="language-nut">local hg = require(&quot;harfang&quot;);
-print(&quot;harfang loaded&quot;);
-</code></pre>
+<div class="codehilite"><pre><span></span><code><span class="n">local</span><span class="w"> </span><span class="n">hg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;harfang&quot;</span><span class="p">);</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;harfang loaded&quot;</span><span class="p">);</span>
+</code></pre></div>
 
 <h2 id="first-program">First Program</h2>
-<pre class="codehilite"><code class="language-nut">// Basic loop
-local hg = require(&quot;harfang&quot;);
+<div class="codehilite"><pre><span></span><code><span class="c1">// Basic loop</span>
+<span class="n">local</span><span class="w"> </span><span class="n">hg</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">require</span><span class="p">(</span><span class="s">&quot;harfang&quot;</span><span class="p">);</span>
 
-hg.InputInit();
-hg.WindowSystemInit();
+<span class="n">hg</span><span class="p">.</span><span class="n">InputInit</span><span class="p">();</span>
+<span class="n">hg</span><span class="p">.</span><span class="n">WindowSystemInit</span><span class="p">();</span>
 
-local width = 1280;
-local height = 720;
-local window = hg.RenderInit(&quot;Harfang - Basic Loop&quot;, width, height, hg.RF_VSync);
+<span class="n">local</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">1280</span><span class="p">;</span>
+<span class="n">local</span><span class="w"> </span><span class="n">height</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">720</span><span class="p">;</span>
+<span class="n">local</span><span class="w"> </span><span class="nb">window</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">hg</span><span class="p">.</span><span class="n">RenderInit</span><span class="p">(</span><span class="s">&quot;Harfang - Basic Loop&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">width</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">,</span><span class="w"> </span><span class="n">hg</span><span class="p">.</span><span class="n">RF_VSync</span><span class="p">);</span>
 
-while (!hg.ReadKeyboard().Key(hg.K_Escape) &amp;&amp; hg.IsWindowOpen(window)) {
-    hg.SetViewClear(0, hg.CF_Color | hg.CF_Depth, hg.Color.get_Green(), 1, 0);
-    hg.SetViewRect(0, 0, 0, width, height);
+<span class="k">while</span><span class="w"> </span><span class="p">(</span>!<span class="n">hg</span><span class="p">.</span><span class="n">ReadKeyboard</span><span class="p">().</span><span class="n">Key</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">K_Escape</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">hg</span><span class="p">.</span><span class="n">IsWindowOpen</span><span class="p">(</span><span class="nb">window</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">hg</span><span class="p">.</span><span class="n">SetViewClear</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">hg</span><span class="p">.</span><span class="n">CF_Color</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">hg</span><span class="p">.</span><span class="n">CF_Depth</span><span class="p">,</span><span class="w"> </span><span class="n">hg</span><span class="p">.</span><span class="n">Color</span><span class="p">.</span><span class="n">get_Green</span><span class="p">(),</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="n">hg</span><span class="p">.</span><span class="n">SetViewRect</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">width</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">);</span>
 
-    hg.Touch(0);
+<span class="w">    </span><span class="n">hg</span><span class="p">.</span><span class="n">Touch</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
 
-    hg.Frame();
-    hg.UpdateWindow(window);
-}
+<span class="w">    </span><span class="n">hg</span><span class="p">.</span><span class="n">Frame</span><span class="p">();</span>
+<span class="w">    </span><span class="n">hg</span><span class="p">.</span><span class="n">UpdateWindow</span><span class="p">(</span><span class="nb">window</span><span class="p">);</span>
+<span class="p">}</span>
 
-hg.RenderShutdown();
-hg.DestroyWindow(window);
-</code></pre>
+<span class="n">hg</span><span class="p">.</span><span class="n">RenderShutdown</span><span class="p">();</span>
+<span class="n">hg</span><span class="p">.</span><span class="n">DestroyWindow</span><span class="p">(</span><span class="nb">window</span><span class="p">);</span>
+</code></pre></div>
 
 <p><code>require("harfang")</code> loads the native Harfang module. <code>include("script.nut")</code> can be used to execute additional Squirrel source files from the current script search path.</p>
 <p>The public Squirrel package currently targets host-side scripting through <code>hg_squirrel.exe</code> and <code>launcher_squirrel.exe</code>. Embedded scene scripting remains Lua-only for now.</p>
