@@ -1,0 +1,16 @@
+# The pinned fork uses an unsigned OpenMP loop index, rejected by MSVC's
+# OpenMP 2.0 implementation (C3016). Keep 64-bit indexing and parallelism.
+set(_path "${SOURCE}/src/simplify_merge.cpp")
+file(READ "${_path}" _source)
+set(_old "for (size_t i = 0; i < edges.size(); ++i)")
+set(_new "for (int64_t i = 0; i < static_cast<int64_t>(edges.size()); ++i)")
+string(FIND "${_source}" "${_old}" _position)
+if(NOT _position EQUAL -1)
+	string(REPLACE "${_old}" "${_new}" _source "${_source}")
+	file(WRITE "${_path}" "${_source}")
+else()
+	string(FIND "${_source}" "${_new}" _position)
+	if(_position EQUAL -1)
+		message(FATAL_ERROR "GaussSimplify MSVC patch no longer matches; review the dependency revision")
+	endif()
+endif()

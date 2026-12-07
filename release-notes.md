@@ -1,3 +1,33 @@
+# [3.3.2] - 2026-12-07
+
+### Gaussian splatting
+
+* Added scene `GaussianSplat` components with shared resources, node hierarchy transforms, opacity, enabled state, queued loading, and JSON/binary serialization. Exposed scene integration through the scripting bindings.
+* Integrated Gaussian rendering into Forward and Forward AAA, with a global sort across retained instances, node frustum culling, and opaque-mesh depth occlusion. AAA renders splats into the HDR target with TAA projection jitter, before transparent meshes and post-processing.
+* Added scene fog, an additive contribution from the highest-priority point light, and an explicit reduced-point preview. Splats do not populate AAA normal, linear-depth or velocity buffers, and do not cast or receive shadows.
+* Added offline reduction through the Astrofra GaussSimplify fork, using appearance ranking and coverage fitting. AssetC tracks reducer changes in its cache; a zero or omitted `max-count` retains all source splats and bypasses reduction.
+* Added baked translation, rotation and positive uniform scale in `gsplatc` and AssetC metadata. Rotation also transforms covariance and spherical harmonics.
+* Added a Lua scene tutorial with animated mesh occlusion, scene round-trip checks and rendering probes. Fixed tutorial packaging when HARFANG is built from Studio.
+
+### glTF conversion and animation
+
+* Fixed exporter vertex sharing while preserving attribute seams. Added complete translation, rotation and scale track export, skeletal skins, joint palettes and inverse bind matrices.
+* Fixed importer skinning for instances, fallback materials and omitted inverse bind matrices. Added sparse-accessor handling and validation of accessor ranges and skin references.
+* Fixed animation channel targeting with reordered or shared samplers. Preserved LINEAR and STEP interpolation; CUBICSPLINE channels are adaptively sampled into linear/spherical tracks. Replaced quaternion Euler round-trips with direct coordinate-basis conversion.
+
+### Platform and build fixes
+
+* Implemented native macOS file and folder dialogs with filters, initial locations and keyboard-focus restoration. Added POSIX directory-entry sizes and nanosecond modification times.
+* Fixed picking depth readback on Metal and resource recreation at unchanged dimensions. Extended ImGui key mappings to letters, digits, function keys and modifiers.
+* Added macOS essentials and FBX converter build scripts; corrected Assimp/FBX build configuration and Lua runtime installation.
+* Fixed Windows file logging to allow concurrent readers and avoid recursive logging on write failures. Added an MSVC OpenMP loop-index fix for the pinned GaussSimplify source.
+* Validated C++ Gaussian rendering, Lua tutorials and Studio integration on Windows 11 / Direct3D 11 / RTX 4060, including full-count rendering and reduction to 50,000 splats.
+
+### Compatibility
+
+* Binary scenes now use format v12 for Gaussian components. The loader still accepts v10 and v11; older runtimes cannot read v12 scenes.
+* Newly imported glTF animations require the updated AssetC and runtime to preserve LINEAR/STEP transform interpolation. Existing unflagged native animations keep their previous behavior.
+
 # [3.3.1] - 2026-11-11
 
 This release adds native JavaScript bindings, a native Gaussian splatting pipeline, scene animation crossfades, portable texture compression, and LZMA archives. It also improves macOS rendering and input, refreshes the core asset package, and provides a single Windows rebuild entry point.

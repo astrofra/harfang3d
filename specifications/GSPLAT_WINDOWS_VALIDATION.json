@@ -1,0 +1,180 @@
+{
+  "date": "2026-12-07",
+  "status": "passed",
+  "scope": "Windows functional validation of gsplat-editor in HARFANG C++, Lua tutorials and Studio",
+  "platform": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "configuration": "Release x64",
+    "compiler": "MSVC 19.51.36260.0 / Visual Studio 18 2026",
+    "renderer": "Direct3D 11",
+    "gpu": "NVIDIA GeForce RTX 4060",
+    "vendor_id": "0x10de",
+    "device_id": "0x2882",
+    "driver": "32.0.16.1088",
+    "dpi_scale_tested": 1.0
+  },
+  "sources": {
+    "harfang3d": {
+      "branch": "gsplat-editor",
+      "base_revision": "31be1940affa7c93e5c2cddf547b3c3e3818f94f",
+      "working_tree_changes_tested": true
+    },
+    "harfang3d-studio": {
+      "branch": "gsplat-editor",
+      "base_revision": "d4197b869ef38c24e15135c6ca450537706f89cf",
+      "working_tree_changes_tested": true
+    }
+  },
+  "reducer": {
+    "repository": "https://github.com/astrofra/GaussSimplify",
+    "revision": "ba1d478439ba9d50cb910310373a0c34f3224889",
+    "msvc_patch": "tools/gauss_simplify/patch_msvc.cmake",
+    "algorithm": "appearance metric, coverage opacity, retained SH3"
+  },
+  "fixes": [
+    "MSVC C3016: use a signed 64-bit OpenMP edge index in the pinned reducer via an idempotent external-project patch.",
+    "File logging: allow Windows readers and avoid warning callbacks on log I/O failure; live trace reading reproduced process exit 0xc0000409 before the fix.",
+    "Use the HARFANG source root for tutorial packaging when embedded in Studio.",
+    "Capture the scene tutorial left cube before resizing to a width where the GUI covers it; keep motion and resize assertions.",
+    "Studio smoke tests: wait for renderer frames, tolerate transient trace sharing failures, exercise Windows viewport PNG export and Forward/AAA switching."
+  ],
+  "checks": {
+    "cpp_unit_tests": [
+      "engine.scene",
+      "engine.trackball_controller",
+      "engine.dear_imgui_mouse_scale",
+      "foundation.file"
+    ],
+    "studio_unit_tests": [
+      "studio.compatibility",
+      "studio.node_clipboard",
+      "studio.gaussian_source_info"
+    ],
+    "native_import_and_gpu": {
+      "groups_passed": 12,
+      "failures": [],
+      "report": "build/gsplat-windows-validation/native-gpu/summary.json"
+    },
+    "assetc": {
+      "passed": 17,
+      "skipped": 1,
+      "skip_reason": "POSIX executable-wrapper/shell-quoting regression",
+      "report": "build/gsplat-windows-validation/assetc/summary.json"
+    },
+    "compute_cpp_lua": {
+      "status": "passed",
+      "negative_controls": [
+        "skip-producer",
+        "skip-consumer"
+      ],
+      "report": "build/lua-cmake-bullet/compute_probe/dx11/report.json"
+    },
+    "gpu_sort": {
+      "maximum_slots": 2097152,
+      "reference": "CPU total order and gather output",
+      "cases": [
+        "float bits",
+        "ties",
+        "culling",
+        "padding",
+        "expanded/compact",
+        "reference/optimized"
+      ],
+      "log": "build/gsplat-sort.log"
+    },
+    "scene_gpu_probes": {
+      "scene": "global sort, shared assets, culling, hierarchy, opacity, validation, points, mesh depth",
+      "environment_image_comparisons": 41,
+      "aaa_captures": 22,
+      "log": "build/gsplat-scene-probes.log"
+    },
+    "lua_tutorials": {
+      "standalone": "60 frames each, GUI and Space switching, two full-count models, SH1/SH3, resize and cleanup",
+      "scene": "184 frames, shared assets, hierarchy, opacity, culling, moving opaque cube, pause, fog/light, preview budget and resize",
+      "log": "build/gsplat-packaged-smokes.log"
+    },
+    "studio": {
+      "houseplant": "two visible shared instances and distant culled instance",
+      "saari": [
+        "full-count native Forward",
+        "Forward AAA",
+        "native/AAA PNG export",
+        "return to Forward",
+        "point preview",
+        "50000-splat import and rendering"
+      ],
+      "full_count_import": {
+        "path": "build/gsplat-windows-validation/studio-saari/user profile/projects/2422216e-8b41-2049-8f9e-5b5879d59712/default/cloud.hgs",
+        "count": 1307339,
+        "source_count": 1307339,
+        "sh_degree": 3,
+        "antialiasing": true,
+        "storage": 1,
+        "bytes": 44374874,
+        "sha256": "66257288d65d24d56e8ffcd08b4919f081d771c103fe4196b6d85a3927b8fee1"
+      },
+      "reduced_import": {
+        "path": "build/gsplat-windows-validation/studio-saari-reduced/user profile/projects/b0afa22e-f8ef-e144-bc3a-2d82f0931f5b/default/cloud.hgs",
+        "count": 50000,
+        "source_count": 1307339,
+        "sh_degree": 3,
+        "antialiasing": true,
+        "storage": 1,
+        "bytes": 2582909,
+        "sha256": "e0d7cc36c86e1283b8b5938fd18b161a507ea33e3cfa7e2f4932843cb5b4c3f6"
+      },
+      "reduction_with_baked_rotation": {
+        "path": "build/gsplat-windows-validation/saari-reduced/saari-probe.hgs",
+        "count": 50000,
+        "source_count": 1307339,
+        "sh_degree": 3,
+        "antialiasing": true,
+        "storage": 1,
+        "bytes": 2673443,
+        "sha256": "ed187c52c5d49896fc31cbbc5112b320991fe06be0324559738d59cfdeef9123"
+      }
+    },
+    "log_regression": "Unwritable log test passes; debugger run with concurrent trace reader exits normally after the fix.",
+    "packaging": [
+      "standalone HARFANG Lua build",
+      "HARFANG embedded in Studio",
+      "installed Studio and external reducer runtime"
+    ]
+  },
+  "captures": {
+    "build/gsplat-windows-validation/tutorial-saari.png": {
+      "sha256": "f2c486f61d8b0741c907b71ccdd11ab6b886d74e8e6f3f91a9503b29f1db3def"
+    },
+    "build/gsplat-windows-validation/studio-plant/render.png": {
+      "sha256": "d49fbdd4a7300548fd32697936452bfd2a2cbed147d22e71d9fca3d81b7140e8"
+    },
+    "build/gsplat-windows-validation/studio-saari/viewport-forward.png": {
+      "sha256": "4440ebb762c87739433adcef715cb2e1d9c1efde8f826eb025d362891249c7ca"
+    },
+    "build/gsplat-windows-validation/studio-saari/viewport-aaa.png": {
+      "sha256": "61cf2b3cee85375d605f6a5e1506131be0324560c3501cebcebc45d1a8eaa4ef"
+    },
+    "build/gsplat-windows-validation/studio-saari/points.png": {
+      "sha256": "4b9f27d3f558a87621ab50b89c03f1903d42cb841dbeab61b81f0bfa1617a523"
+    },
+    "build/gsplat-windows-validation/studio-saari-reduced/studio.png": {
+      "sha256": "9dc41cf35c253fc64c51ca1ac6e9b61cd824198becb5c3663ec7e18f3603821b"
+    }
+  },
+  "reproduce_from_workspace": [
+    "cmake -S harfang3d-studio -B build/studio-cmake -DHG_BUILD_TESTS=ON",
+    "cmake --build build/studio-cmake --config Release --target studio studio_assetc tests studio_compat_tests studio_node_clipboard_tests studio_gaussian_source_info_tests --parallel 4",
+    "cmake --install build/studio-cmake --config Release --component studio",
+    "cmake --install build/studio-cmake --config Release --component core_plugins",
+    "cmake --build build/studio-cmake --config Release --target gsplat_tutorial_smoke gsplat_scene_tutorial_smoke --parallel 4",
+    "python harfang3d-studio/studio/tests/make_gaussian_fixture.py --output build/saari-fresh --core harfang3d/core-package/core --source harfang3d/tutorials/resources/gaussian_splatting/source/saari-probe.spz --preset saari",
+    "python harfang3d-studio/studio/tests/run_smoke.py --studio install/studio/studio.exe --work-dir build/saari-fresh-smoke --project build/saari-fresh/project.prj --scene native.scn --captures --timeout 240"
+  ],
+  "limits": [
+    "Single Windows 11 / RTX 4060 / D3D11 machine; no D3D12, Vulkan or AMD qualification.",
+    "Windows GUI capture driver uses a fresh English 1680x1050 layout at 100% DPI.",
+    "No cross-platform pixel equivalence, performance benchmark or new PSNR/SSIM quality study.",
+    "macOS and Linux were not rerun; GaussSimplify source patch is MSVC-only.",
+    "Logs, screenshots, executables and generated project data remain in the local build tree."
+  ]
+}

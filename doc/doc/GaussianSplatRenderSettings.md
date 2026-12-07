@@ -1,0 +1,3 @@
+Native rendering budgets and draw settings. `max_sh_degree` defaults to 3, `view_limit` to 256, `max_splats` to the native aggregate limit, `depth_test` and `compact_views` to true, and `max_pixel_radius` to 256. The scene pipeline temporarily reserves view IDs for subsequent passes.
+
+`environment` controls draw-stage fog, point light and HDR output; it does not affect the projection/sort cache. In bindings, copy, edit and reassign the nested environment value. Scene submission supplies its own scene-derived environment, retaining only the requested output color space. See [GaussianSplatEnvironment] and [man.GaussianSplatting].

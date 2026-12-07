@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import struct
 import subprocess
 import tempfile
@@ -18,6 +19,15 @@ sys.path.insert(0, str(FIXTURES.parent))
 spec = importlib.util.spec_from_file_location('native_fixtures', FIXTURES)
 native = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
+
+
+def copy_host_tool(executable, directory):
+    shutil.copy2(executable, directory / executable.name)
+    # Installed macOS tools use sibling @rpath libraries. Copy their runtime
+    # too when exercising relocated/literal toolchain paths (also Windows DLLs).
+    for pattern in ('*.dylib', '*.dll'):
+        for runtime in executable.parent.glob(pattern):
+            shutil.copy2(runtime, directory / runtime.name)
 
 
 class GaussianAssetTests(unittest.TestCase):
@@ -45,6 +55,115 @@ class GaussianAssetTests(unittest.TestCase):
         (self.root / f'run-{self.counter}.log').write_text(log, encoding='utf-8')
         self.assertEqual(result.returncode == 0, success, log)
         return log
+
+    def test_transform_profile_inheritance_and_cache(self):
+        self.metadata(**{'max-count': 7, 'sh-degree': 3, 'storage': 'float32',
+                         'pre-translate': [1e-10, 2, -3], 'pre-rotate': [23, -37, 71], 'pre-scale': 0.125})
+        meta = json.loads(self.meta.read_text())
+        meta['profiles']['preview'] = {'pre-scale': 2}
+        self.meta.write_text(json.dumps(meta))
+        self.invoke('-profile', 'preview')
+        direct = self.root / 'direct.hgs'
+        subprocess.run([str(GSPLATC), str(self.ply), str(direct), '--storage', 'float32',
+                        '--pre-translate', '1e-10,2,-3', '--pre-rotate', '23,-37,71', '--pre-scale', '2'],
+                       check=True, capture_output=True)
+        self.assertEqual(self.hgs.read_bytes(), direct.read_bytes())
+        stamp = self.hgs.stat().st_mtime_ns
+        self.invoke('-profile', 'preview')
+        self.assertEqual(stamp, self.hgs.stat().st_mtime_ns)
+        meta['profiles']['preview']['pre-rotate'] = [0, 0, 0]
+        self.meta.write_text(json.dumps(meta))
+        self.invoke('-profile', 'preview')
+        self.assertNotEqual(self.hgs.read_bytes(), direct.read_bytes())
+
+    def test_invalid_cooking_metadata(self):
+        for field, value in [('pre-scale', 0), ('pre-scale', -2), ('pre-scale', [1,1,1]),
+                             ('pre-scale', 1e100), ('pre-scale', 1e-100), ('pre-scale', True),
+                             ('pre-translate', [1,2]), ('pre-rotate', [1,2,'3']), ('pre-rotate', [1e100,0,0]),
+                             ('reduction', 'unknown')]:
+            with self.subTest(field=field, value=value):
+                self.metadata(**{field: value})
+                self.assertIn('InvalidGaussianSplatMetadata', self.invoke(success=False))
+                self.assertFalse(self.hgs.exists())
+
+    def test_keep_all_bypasses_reducer_and_preserves_cooking(self):
+        missing = self.root / 'no reducer installed'
+        missing.mkdir()
+        copy_host_tool(GSPLATC, missing)
+        direct = self.root / 'all.hgs'
+        subprocess.run([str(GSPLATC), str(self.ply), str(direct), '--storage', 'float32',
+                        '--normalize', '--pre-rotate', '23,-37,71', '--pre-scale', '2',
+                        '--pre-translate', '1,2,3'], check=True, capture_output=True)
+        for reduction in ('uniform', 'gauss-simplify'):
+            for count in (0, None):
+                with self.subTest(reduction=reduction, count=count):
+                    settings = {'type': 'gaussian-splat', 'reduction': reduction, 'sh-degree': 3,
+                                'storage': 'float32', 'normalize': True, 'pre-rotate': [23,-37,71],
+                                'pre-scale': 2, 'pre-translate': [1,2,3]}
+                    if count is not None:
+                        settings['max-count'] = count
+                    self.meta.write_text(json.dumps({'profiles': {'default': settings}}))
+                    self.invoke(toolchain=missing)
+                    self.assertEqual(self.hgs.read_bytes(), direct.read_bytes())
+                    stamp = self.hgs.stat().st_mtime_ns
+                    self.invoke(toolchain=missing)
+                    self.assertEqual(self.hgs.stat().st_mtime_ns, stamp)
+        # A zero profile override must cancel an inherited reduction budget.
+        settings['max-count'] = 3
+        self.meta.write_text(json.dumps({'profiles': {'default': settings, 'full': {'max-count': 0}}}))
+        self.invoke('-profile', 'full', toolchain=missing)
+        self.assertEqual(self.hgs.read_bytes(), direct.read_bytes())
+        self.assertIn('MissingGaussianSplatReducer', self.invoke(toolchain=missing, success=False))
+
+    def test_external_reduction_and_missing_reducer(self):
+        if not REDUCER:
+            self.skipTest('pass --gauss-simplify to exercise the external tool')
+        self.metadata(**{'reduction': 'gauss-simplify', 'sh-degree': 3})
+        self.invoke()
+        data = native.read_hgs(self.hgs)
+        self.assertEqual((data['splat_count'], data['source_count'], data['sh_degree']), (3,7,3))
+        stamp = self.hgs.stat().st_mtime_ns
+        self.invoke()
+        self.assertEqual(stamp, self.hgs.stat().st_mtime_ns)
+        missing = self.root / 'missing reducer'
+        missing.mkdir()
+        copy_host_tool(GSPLATC, missing)
+        self.assertIn('MissingGaussianSplatReducer', self.invoke(toolchain=missing, success=False))
+        self.metadata()
+        self.invoke(toolchain=missing)  # Legacy conversion never requires the reducer.
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX executable wrapper and shell quoting regression')
+    def test_reducer_identity_failure_and_literal_paths(self):
+        if not REDUCER:
+            self.skipTest('pass --gauss-simplify to exercise the external tool')
+        toolchain = self.root / "tools 'literal $x `echo nope`"
+        toolchain.mkdir()
+        copy_host_tool(GSPLATC, toolchain)
+        reducer = toolchain / 'gauss_simplify'
+        wrapper = '#!/bin/sh\nexec ' + shlex.quote(str(REDUCER)) + ' "$@"\n'
+        reducer.write_text(wrapper)
+        reducer.chmod(0o755)
+        self.ply = self.ply.rename(self.source / "cloud 'literal $x `echo nope`.ply")
+        self.meta = self.ply.with_suffix('.ply.meta')
+        self.hgs = self.compiled / self.ply.with_suffix('.hgs').name
+        self.metadata(**{'reduction': 'gauss-simplify'})
+        self.invoke(toolchain=toolchain)
+        stamp = self.hgs.stat().st_mtime_ns
+        reducer.write_text(wrapper + '# identity changed\n')
+        self.invoke(toolchain=toolchain)
+        self.assertNotEqual(stamp, self.hgs.stat().st_mtime_ns)
+        reducer.write_text('#!/bin/sh\nexit 42\n')
+        self.assertIn('exit status 42', self.invoke(toolchain=toolchain, success=False))
+        self.assertFalse(self.hgs.exists())
+        # A failed run must be retried after repairing the tool.
+        reducer.write_text(wrapper)
+        self.invoke(toolchain=toolchain)
+        self.metadata()
+        self.invoke(toolchain=toolchain)
+        stamp = self.hgs.stat().st_mtime_ns
+        reducer.write_text('#!/bin/sh\nexit 42\n')
+        self.invoke(toolchain=toolchain)
+        self.assertEqual(stamp, self.hgs.stat().st_mtime_ns)
 
     def test_two_gaussian_source_formats_cannot_share_output(self):
         self.metadata()
@@ -216,7 +335,7 @@ class GaussianAssetTests(unittest.TestCase):
     def test_invalid_metadata_fails_and_recovers(self):
         invalid = ['{', 'null', '[]', '{"profiles": []}', '{"profiles":{"default":[]}}',
                    '{"profiles":{"default":{"type":"gaussian-splat","max-count":1e999}}}']
-        for field, value in [('max-count', 0), ('max-count', 2097153), ('max-count', True),
+        for field, value in [('max-count', -1), ('max-count', 2097153), ('max-count', True),
                              ('max-count', 2.5), ('max-count', 18446744073709551616),
                              ('sh-degree', -1), ('sh-degree', 4), ('sh-degree', '3'),
                              ('normalize', 1), ('type', 42), ('max_count', 3)]:
@@ -321,13 +440,17 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--assetc', required=True, type=Path)
     parser.add_argument('--gsplatc', required=True, type=Path)
+    parser.add_argument('--gauss-simplify', type=Path)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     ASSETC, GSPLATC, OUTPUT = args.assetc.resolve(), args.gsplatc.resolve(), args.output.resolve()
+    REDUCER = args.gauss_simplify.resolve() if args.gauss_simplify else None
     OUTPUT.mkdir(parents=True, exist_ok=True)
     TOOLCHAIN = OUTPUT / 'toolchain with spaces'
     TOOLCHAIN.mkdir(exist_ok=True)
-    shutil.copy2(GSPLATC, TOOLCHAIN / ('gsplatc.exe' if os.name == 'nt' else 'gsplatc'))
+    copy_host_tool(GSPLATC, TOOLCHAIN)
+    if REDUCER:
+        copy_host_tool(REDUCER, TOOLCHAIN)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(GaussianAssetTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     (OUTPUT / 'summary.json').write_text(json.dumps({'passed': result.wasSuccessful(),

@@ -1,6 +1,12 @@
 // HARFANG(R) Copyright (C) 2021 Emmanuel Julien, NWNC HARFANG. Released under GPL/LGPL/Commercial Licence, see licence.txt for details.
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <sstream>
 #include <cstdint>
 #include <deque>
 #include <exception>
@@ -121,7 +127,7 @@ static std::string global_shader_defines;
 
 //
 struct Toolchain {
-	std::string shaderc, texturec, luac, cmft, recastc, texconv, bulletc, texc, gsplatc;
+	std::string shaderc, texturec, luac, cmft, recastc, texconv, bulletc, texc, gsplatc, gauss_simplify;
 };
 
 static Toolchain toolchain;
@@ -145,16 +151,18 @@ static void ToolchainExists() {
 		toolchain.texc.clear();
 	if (!IsFile(toolchain.gsplatc.c_str()))
 		toolchain.gsplatc.clear();
+	if (!IsFile(toolchain.gauss_simplify.c_str()))
+		toolchain.gauss_simplify.clear();
 }
 
 static void SetToolchain(const std::string &path) {
 #ifdef WIN32
 	toolchain = {PathJoin({path, "shaderc.exe"}), PathJoin({path, "texturec.exe"}), PathJoin({path, "luac.exe"}), PathJoin({path, "cmft.exe"}),
 		PathJoin({path, "recastc.exe"}), PathJoin({path, "texconv.exe"}), PathJoin({path, "bulletc.exe"}), PathJoin({path, "texc.exe"}),
-		PathJoin({path, "gsplatc.exe"})};
+		PathJoin({path, "gsplatc.exe"}), PathJoin({path, "gauss_simplify.exe"})};
 #else
 	toolchain = {PathJoin({path, "shaderc"}), PathJoin({path, "texturec"}), PathJoin({path, "luac"}), PathJoin({path, "cmft"}), PathJoin({path, "recastc"}),
-		PathJoin({path, "texconv"}), PathJoin({path, "bulletc"}), PathJoin({path, "texc"}), PathJoin({path, "gsplatc"})};
+		PathJoin({path, "texconv"}), PathJoin({path, "bulletc"}), PathJoin({path, "texc"}), PathJoin({path, "gsplatc"}), PathJoin({path, "gauss_simplify"})};
 #endif
 }
 
@@ -728,6 +736,9 @@ void Copy(std::map<std::string, Hash> &hashes, const std::string &path);
 
 struct GaussianSplatConfig {
 	std::string storage = "quantized";
+	std::string reduction = "uniform";
+	std::array<float, 3> pre_translate{}, pre_rotate{};
+	float pre_scale = 1.f;
 	bool enabled = false;
 	int max_count = int(hg::GaussianSplatDefaultImportCount);
 	int sh_degree = 3;
@@ -763,6 +774,26 @@ static bool ValidateGaussianInteger(const json &profile_js, const char *key, int
 }
 
 static bool ValidateGaussianProfileValues(const json &profile_js, const std::string &profile_name, std::string &error_message) {
+	const auto reduction = profile_js.find("reduction");
+	if (reduction != profile_js.end() && (!reduction->is_string() || (*reduction != "uniform" && *reduction != "gauss-simplify"))) {
+		error_message = "Profile '" + profile_name + "' field 'reduction' must be uniform or gauss-simplify";
+		return false;
+	}
+	const auto finite_float = [](const json &v) {
+		return v.is_number() && std::isfinite(v.get<double>()) && std::abs(v.get<double>()) <= std::numeric_limits<float>::max();
+	};
+	for (const char *key : {"pre-translate", "pre-rotate"}) {
+		const auto v = profile_js.find(key);
+		if (v != profile_js.end() && (!v->is_array() || v->size() != 3 || !std::all_of(v->begin(), v->end(), finite_float))) {
+			error_message = "Profile '" + profile_name + "' field '" + key + "' must contain three finite numbers";
+			return false;
+		}
+	}
+	const auto scale = profile_js.find("pre-scale");
+	if (scale != profile_js.end() && (!finite_float(*scale) || scale->get<float>() <= 0)) {
+		error_message = "Profile '" + profile_name + "' field 'pre-scale' must be a positive finite uniform scale";
+		return false;
+	}
 	const auto type = profile_js.find("type");
 	if (type != std::end(profile_js) && !type->is_string()) {
 		error_message = "Profile '" + profile_name + "' field 'type' must be a string";
@@ -781,12 +812,12 @@ static bool ValidateGaussianProfileValues(const json &profile_js, const std::str
 		return false;
 	}
 
-	return ValidateGaussianInteger(profile_js, "max-count", 1, int(hg::GaussianSplatMaxCount), profile_name, error_message) &&
+	return ValidateGaussianInteger(profile_js, "max-count", 0, int(hg::GaussianSplatMaxCount), profile_name, error_message) &&
 		ValidateGaussianInteger(profile_js, "sh-degree", 0, 3, profile_name, error_message);
 }
 
 static bool ValidateGaussianProfileKeys(const json &profile_js, const std::string &profile_name, std::string &error_message) {
-	static const std::set<std::string> allowed_keys = {"type", "max-count", "sh-degree", "normalize", "storage"};
+	static const std::set<std::string> allowed_keys = {"type", "max-count", "sh-degree", "normalize", "storage", "reduction", "pre-translate", "pre-rotate", "pre-scale"};
 	for (const auto &i : profile_js.items())
 		if (allowed_keys.find(i.key()) == std::end(allowed_keys)) {
 			error_message = "Unknown Gaussian splat field '" + i.key() + "' in profile '" + profile_name + "'";
@@ -882,7 +913,39 @@ static bool LoadGaussianSplatConfig(const std::string &path, GaussianSplatConfig
 	GetGaussianProfileValue(selected_profile, "sh-degree", config.sh_degree);
 	GetGaussianProfileValue(selected_profile, "normalize", config.normalize);
 	GetGaussianProfileValue(selected_profile, "storage", config.storage);
+	for (const auto *p : {default_profile, selected_profile}) {
+		GetGaussianProfileValue(p, "reduction", config.reduction);
+		GetGaussianProfileValue(p, "pre-translate", config.pre_translate);
+		GetGaussianProfileValue(p, "pre-rotate", config.pre_rotate);
+		GetGaussianProfileValue(p, "pre-scale", config.pre_scale);
+	}
 	return true;
+}
+
+static std::string QuoteGaussianArgument(const std::string &value) {
+#ifdef WIN32
+	std::string result = "\"";
+	unsigned slashes = 0;
+	for (char c : value) {
+		if (c == '\\') { ++slashes; continue; }
+		result.append(c == '"' ? slashes * 2 + 1 : slashes, '\\');
+		result += c;
+		slashes = 0;
+	}
+	result.append(slashes * 2, '\\');
+	return result + '"';
+#else
+	std::string result = "'";
+	for (char c : value) result += c == '\'' ? "'\\''" : std::string(1, c);
+	return result + '\'';
+#endif
+}
+
+static std::string GaussianFloatArgument(float value) {
+	std::ostringstream s;
+	s.imbue(std::locale::classic());
+	s << std::setprecision(std::numeric_limits<float>::max_digits10) << value;
+	return s.str();
 }
 
 static void CleanPreviousAlternateOutput(const std::string &source, const std::string &output) {
@@ -961,15 +1024,31 @@ static void GaussianSplatSource(std::map<std::string, Hash> &hashes, const std::
 
 	Hash converter_hash;
 	ComputeHash(converter_data.GetData(), converter_data.GetSize(), converter_hash);
+	Hash reducer_hash{};
+	const bool use_reducer = config.reduction == "gauss-simplify" && config.max_count > 0;
+	if (use_reducer) {
+		Data reducer_data;
+		if (toolchain.gauss_simplify.empty() || !FileToData(toolchain.gauss_simplify.c_str(), reducer_data, true)) {
+			ReportFailedInput(FullInputPath(path));
+			log_error(json{{"type", "MissingGaussianSplatReducer"}, {"path", path}});
+			return;
+		}
+		ComputeHash(reducer_data.GetData(), reducer_data.GetSize(), reducer_hash);
+	}
 
 	Data build_ctx;
 	Write(build_ctx, std::string("gsplatc"));
-	Write(build_ctx, uint32_t(3)); // HGS2 storage and all-source import semantics participate in incremental builds
+	Write(build_ctx, uint32_t(4)); // External reduction and baked transforms participate in incremental builds
 	Write(build_ctx, config.max_count);
 	Write(build_ctx, config.sh_degree);
 	Write(build_ctx, config.normalize);
 	Write(build_ctx, config.storage);
 	Write(build_ctx, converter_hash);
+	Write(build_ctx, config.reduction);
+	Write(build_ctx, reducer_hash);
+	for (float v : config.pre_translate) Write(build_ctx, v);
+	for (float v : config.pre_rotate) Write(build_ctx, v);
+	Write(build_ctx, config.pre_scale);
 
 	std::set<std::string> inputs = {path};
 	const auto meta_path = path + ".meta";
@@ -982,10 +1061,10 @@ static void GaussianSplatSource(std::map<std::string, Hash> &hashes, const std::
 		CleanOutputs({hgs_path});
 
 		const auto src = FullInputPath(path), dst = FullOutputPath(hgs_path);
-		auto cmd = format("\"%1\" \"%2\" \"%3\" --sh-degree %4 --storage %5")
-					   .arg(toolchain.gsplatc)
-					   .arg(src)
-					   .arg(dst)
+		auto cmd = format("%1 %2 %3 --sh-degree %4 --storage %5")
+					   .arg(QuoteGaussianArgument(toolchain.gsplatc))
+					   .arg(QuoteGaussianArgument(src))
+					   .arg(QuoteGaussianArgument(dst))
 					   .arg(config.sh_degree)
 					   .arg(config.storage)
 					   .str();
@@ -993,6 +1072,13 @@ static void GaussianSplatSource(std::map<std::string, Hash> &hashes, const std::
 			cmd += " --max-count " + std::to_string(config.max_count);
 		if (config.normalize)
 			cmd += " --normalize";
+		if (use_reducer)
+			cmd += " --gauss-simplify " + QuoteGaussianArgument(toolchain.gauss_simplify);
+		const auto vector_arg = [](const std::array<float, 3> &v) {
+			return GaussianFloatArgument(v[0]) + "," + GaussianFloatArgument(v[1]) + "," + GaussianFloatArgument(v[2]);
+		};
+		cmd += " --pre-translate " + vector_arg(config.pre_translate) + " --pre-rotate " + vector_arg(config.pre_rotate) +
+			" --pre-scale " + GaussianFloatArgument(config.pre_scale);
 		PushAsyncProcessTask(path + " (Gaussian Splat)", cmd, cwd, dst);
 	} else {
 		debug("    [O] Gaussian splat up to date");
@@ -2520,6 +2606,7 @@ int main(int narg, const char **args) {
 	log(format("  - Texture     %1").arg(exe_path_or_nothing(assetc::toolchain.texturec)));
 	log(format("  - Texture fast %1").arg(exe_path_or_nothing(assetc::toolchain.texc)));
 	log(format("  - Gaussian    %1").arg(exe_path_or_nothing(assetc::toolchain.gsplatc)));
+	log(format("  - GaussSimplify %1").arg(exe_path_or_nothing(assetc::toolchain.gauss_simplify)));
 	log(format("  - Probe       %1").arg(exe_path_or_nothing(assetc::toolchain.cmft)));
 	log(format("  - Lua         %1").arg(exe_path_or_nothing(assetc::toolchain.luac)));
 	log(format("  - Pathfinding %1").arg(exe_path_or_nothing(assetc::toolchain.recastc)));

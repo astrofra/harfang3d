@@ -159,7 +159,8 @@ void main() {
 
 	vec2 ndcScale = vec2(2.0 / u_screen.x, 2.0 / u_screen.y);
 	b_projected[index * 3u] = vec4(ndc.xy, major * ndcScale);
-	b_projected[index * 3u + 1u] = vec4(minor * ndcScale, ndc.z, 0.0);
+	// Keep centre view depth for draw-stage fog/lighting without another atlas.
+	b_projected[index * 3u + 1u] = vec4(minor * ndcScale, ndc.z, view.z);
 	b_projected[index * 3u + 2u] = vec4(color, opacity);
 	b_keys[index] = vec4(view.z, float(index), 0.0, 0.0);
 }

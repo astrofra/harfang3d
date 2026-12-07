@@ -20,6 +20,7 @@ man.Shader
 man.PipelineShader
 man.Views
 man.ForwardPipeline
+man.GaussianSplatting
 
 man.Ownership
 man.CoordinateAndUnitSystem

@@ -204,7 +204,7 @@ struct LoadSceneContext {
 	std::map<uint32_t, NodeRef> node_refs;
 };
 
-enum NodeComponentIdx { NCI_Transform, NCI_Camera, NCI_Object, NCI_Light, NCI_RigidBody, NCI_Count };
+enum NodeComponentIdx { NCI_Transform, NCI_Camera, NCI_Object, NCI_Light, NCI_RigidBody, NCI_GaussianSplat, NCI_Count };
 
 // serialized node flags
 static const uint32_t NF_SerializedMask = 0x0000ffff;
@@ -366,6 +366,22 @@ public:
 	void SetNodeCamera(NodeRef ref, ComponentRef cref);
 	Camera GetNodeCamera(NodeRef ref) const { return {scene_ref, GetNodeCameraRef(ref)}; }
 	void SetNodeCamera(NodeRef ref, const Camera &v) { SetNodeCamera(ref, v.ref); }
+
+	// Gaussian splat component
+	GaussianSplat CreateGaussianSplat(GaussianSplatModelRef model = {}, float opacity = 1.f);
+	void DestroyGaussianSplat(ComponentRef ref);
+	void DestroyGaussianSplat(const GaussianSplat &c) { DestroyGaussianSplat(c.ref); }
+	bool IsValidGaussianSplatRef(ComponentRef ref) const { return gaussian_splats.is_valid(ref); }
+	GaussianSplatModelRef GetGaussianSplatModel(ComponentRef ref) const;
+	void SetGaussianSplatModel(ComponentRef ref, GaussianSplatModelRef model);
+	float GetGaussianSplatOpacity(ComponentRef ref) const;
+	void SetGaussianSplatOpacity(ComponentRef ref, float opacity);
+	bool GetGaussianSplatEnabled(ComponentRef ref) const;
+	void SetGaussianSplatEnabled(ComponentRef ref, bool enabled);
+	ComponentRef GetNodeGaussianSplatRef(NodeRef ref) const { return GetNodeComponentRef_<NCI_GaussianSplat>(ref); }
+	void SetNodeGaussianSplat(NodeRef ref, ComponentRef component) { SetNodeComponentRef_<NCI_GaussianSplat>(ref, component); }
+	GaussianSplat GetNodeGaussianSplat(NodeRef ref) const { return {scene_ref, GetNodeGaussianSplatRef(ref)}; }
+	void SetNodeGaussianSplat(NodeRef ref, const GaussianSplat &c) { SetNodeGaussianSplat(ref, c.ref); }
 
 	// object component
 	Object CreateObject();
@@ -844,6 +860,12 @@ private:
 	generational_vector_list<Transform_> transforms;
 	generational_vector_list<Camera_> cameras;
 	generational_vector_list<Object_> objects;
+	struct GaussianSplat_ {
+		GaussianSplatModelRef model;
+		float opacity{1.f};
+		bool enabled{true};
+	};
+	generational_vector_list<GaussianSplat_> gaussian_splats;
 	generational_vector_list<Light_> lights;
 	generational_vector_list<RigidBody_> rigid_bodies;
 

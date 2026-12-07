@@ -7,6 +7,8 @@ For the thirty-two native JavaScript ports, launch commands and validation, see
 
 For the single-file Lua Gaussian tutorial with preloaded Houseplant/Saari models and an ImGui selector, see
 [Gaussian splatting](GAUSSIAN_SPLATTING.md).
+For Gaussian node components mixed with opaque meshes, shared assets, culling and point preview, see
+[Gaussian splats in the scene graph](GAUSSIAN_SPLATTING_SCENE.md).
 
 Shared rendering resources are maintained in [core-package](../core-package/README.md). The bundled `resources/core` directory is its synchronized copy; use `cmake -P tools/sync_core_package.cmake` from the repository root to check parity.
 
@@ -80,3 +82,5 @@ Alternatively, you can open the tutorial folder using [Visual Studio Code](https
 ## Gaussian splatting (Lua, native API)
 
 See [the Gaussian splatting tutorial](GAUSSIAN_SPLATTING.md) for the single-file Houseplant/Saari application, ImGui model selector, native trackball and RGB axis gizmo. Conversion and rendering are native; assetc reads `.meta` settings and invokes toolchain `gsplatc`. The unified tutorial is validated on Windows/D3D11.
+
+The companion [scene graph tutorial](GAUSSIAN_SPLATTING_SCENE.md) demonstrates `GaussianSplat` components through `SubmitSceneToPipeline`, including multiple instances, parent transforms, opaque depth, bounding-box culling and explicit point preview. Both tutorials ship in `gsplat_tutorial_package`.

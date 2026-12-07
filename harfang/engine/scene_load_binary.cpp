@@ -9,6 +9,7 @@
 #include "foundation/profiler.h"
 
 #include <set>
+#include <cmath>
 
 namespace hg {
 
@@ -239,7 +240,9 @@ static void SkipProbe(const Reader &ir, const Handle &h) {
 }
 
 //
-uint32_t GetSceneBinaryFormatVersion() { return 11; }
+uint32_t GetSceneBinaryFormatVersion() {
+	return 12;
+}
 
 bool Scene::Save_binary(
 	const Writer &iw, const Handle &h, const PipelineResources &resources, uint32_t save_flags, const std::vector<NodeRef> *nodes_to_save) const {
@@ -262,6 +265,7 @@ bool Scene::Save_binary(
 		version 9: save environment probe
 		version 10: save light shadow near/far
 		version 11: save rigid body continuous collision detection
+		version 12: Gaussian splat component table and node reference
 	*/
 	const auto version = GetSceneBinaryFormatVersion();
 	Write<uint32_t>(iw, h, version);
@@ -292,7 +296,7 @@ bool Scene::Save_binary(
 		std::end(node_refs));
 
 	//
-	std::array<std::set<ComponentRef>, 5> used_component_refs;
+	std::array<std::set<ComponentRef>, NCI_Count> used_component_refs;
 	std::set<ComponentRef> used_script_refs, used_instance_refs, used_collision_refs;
 
 	if (save_flags & LSSF_Nodes)
@@ -304,6 +308,8 @@ bool Scene::Save_binary(
 					used_component_refs[NCI_Camera].insert(node_->components[NCI_Camera]);
 				if (objects.is_valid(node_->components[NCI_Object]))
 					used_component_refs[NCI_Object].insert(node_->components[NCI_Object]);
+				if (gaussian_splats.is_valid(node_->components[NCI_GaussianSplat]))
+					used_component_refs[NCI_GaussianSplat].insert(node_->components[NCI_GaussianSplat]);
 				if (lights.is_valid(node_->components[NCI_Light]))
 					used_component_refs[NCI_Light].insert(node_->components[NCI_Light]);
 
@@ -353,6 +359,13 @@ bool Scene::Save_binary(
 		if (objects.is_valid(ref))
 			SaveComponent(&objects[ref.idx], iw, h, resources);
 
+	Write(iw, h, uint32_t(used_component_refs[NCI_GaussianSplat].size()));
+	for (const auto &ref : used_component_refs[NCI_GaussianSplat]) {
+		const auto &c = gaussian_splats[ref.idx];
+		Write(iw, h, resources.gaussian_splats.GetName(c.model));
+		Write(iw, h, c.opacity);
+		Write<uint8_t>(iw, h, c.enabled ? 1 : 0);
+	}
 	Write(iw, h, numeric_cast<uint32_t>(used_component_refs[NCI_Light].size()));
 	for (const auto &ref : used_component_refs[NCI_Light])
 		if (lights.is_valid(ref))
@@ -413,6 +426,12 @@ bool Scene::Save_binary(
 					Write<uint32_t>(iw, h, 0xffffffff);
 				}
 
+				if (gaussian_splats.is_valid(node_->components[NCI_GaussianSplat])) {
+					const auto i = used_component_refs[NCI_GaussianSplat].find(node_->components[NCI_GaussianSplat]);
+					Write(iw, h, uint32_t(std::distance(used_component_refs[NCI_GaussianSplat].begin(), i)));
+				} else {
+					Write<uint32_t>(iw, h, 0xffffffff);
+				}
 				if (lights.is_valid(node_->components[NCI_Light])) {
 					const auto &i = used_component_refs[NCI_Light].find(node_->components[NCI_Light]);
 					Write(iw, h, numeric_cast<uint32_t>(std::distance(std::begin(used_component_refs[NCI_Light]), i)));
@@ -578,7 +597,7 @@ bool Scene::Load_binary(const Reader &ir, const Handle &h, const char *name, con
 	}
 
 	const auto version = Read<uint32_t>(ir, h);
-	if (version != 10 && version != GetSceneBinaryFormatVersion()) {
+	if (version != 10 && version != 11 && version != GetSceneBinaryFormatVersion()) {
 		if (!silent)
 			warn(format("Cannot load scene '%1', unsupported binary version %2").arg(name).arg(version));
 		return false;
@@ -612,6 +631,32 @@ bool Scene::Load_binary(const Reader &ir, const Handle &h, const char *name, con
 			load_flags & LSSF_DoNotLoadResources, silent);
 	}
 
+	std::vector<ComponentRef> gaussian_refs;
+	if (version >= 12) {
+		const auto count = Read<uint32_t>(ir, h);
+		// Every entry requires at least a string length, opacity and enabled byte.
+		if (count > ir.size(h) / 7) {
+			warn("Invalid Gaussian component count");
+			return false;
+		}
+		gaussian_refs.reserve(count);
+		for (uint32_t i = 0; i < count; ++i) {
+			std::string path;
+			float opacity;
+			uint8_t enabled;
+			if (!Read(ir, h, path) || !Read(ir, h, opacity) || !Read(ir, h, enabled) || !std::isfinite(opacity) || opacity < 0.f || opacity > 1.f ||
+				enabled > 1) {
+				warn("Invalid or truncated Gaussian component");
+				return false;
+			}
+			const auto model = path.empty() ? GaussianSplatModelRef{}
+											: SkipLoadOrQueueGaussianSplatLoad(deps_ir, deps_ip, path.c_str(), resources, load_flags & LSSF_QueueModelLoads,
+																			   load_flags & LSSF_DoNotLoadResources, silent);
+			auto component = CreateGaussianSplat(model, opacity);
+			component.SetEnabled(enabled);
+			gaussian_refs.push_back(component.ref);
+		}
+	}
 	const auto light_count = Read<uint32_t>(ir, h);
 	std::vector<ComponentRef> light_refs(light_count);
 	for (size_t i = 0; i < light_count; ++i) {
@@ -689,6 +734,16 @@ bool Scene::Load_binary(const Reader &ir, const Handle &h, const char *name, con
 			if (object_idx != 0xffffffff)
 				node_.components[NCI_Object] = object_refs[object_idx];
 
+			if (version >= 12) {
+				const auto index = Read<uint32_t>(ir, h);
+				if (index != 0xffffffff) {
+					if (index >= gaussian_refs.size()) {
+						warn("Invalid Gaussian component index");
+						return false;
+					}
+					node_.components[NCI_GaussianSplat] = gaussian_refs[index];
+				}
+			}
 			const auto light_idx = Read<uint32_t>(ir, h);
 			if (light_idx != 0xffffffff)
 				node_.components[NCI_Light] = light_refs[light_idx];

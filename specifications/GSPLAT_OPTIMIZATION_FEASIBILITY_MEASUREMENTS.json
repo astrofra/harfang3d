@@ -1,0 +1,365 @@
+{
+  "date": "2026-12-07",
+  "engine_revision": "8af48ee3eaf0fbeb96119fbc9393135211f36772",
+  "source": {
+    "source": "tutorials/resources/gaussian_splatting/source/saari-probe.spz",
+    "sha256": "34b352905666508d92d19f5d97b7168588985177bb7992792c0d89f22bc77739",
+    "bytes": 38221014,
+    "decompressed_bytes": 84977051,
+    "version": 3,
+    "count": 1307339,
+    "sh_degree": 3,
+    "fractional_bits": 12,
+    "antialiased": true,
+    "bounds_by_axis": [
+      [
+        -165.893310546875,
+        161.313720703125
+      ],
+      [
+        -160.707275390625,
+        152.53271484375
+      ],
+      [
+        -26.013671875,
+        157.164794921875
+      ]
+    ],
+    "normalization_scale": 0.0061123380887005314,
+    "alpha_below": {
+      "0.01": 0,
+      "0.05": 22013,
+      "0.1": 70474,
+      "0.2": 159012
+    },
+    "alpha_quantiles": {
+      "0": 0.0196078431372549,
+      "0.01": 0.03529411764705882,
+      "0.1": 0.16470588235294117,
+      "0.5": 0.8823529411764706,
+      "0.9": 0.9921568627450981,
+      "0.99": 0.996078431372549,
+      "1": 1.0
+    },
+    "scale_quantiles_source_units": {
+      "0": 4.8327973667425135e-05,
+      "0.01": 0.002187491118182885,
+      "0.1": 0.013400007665140828,
+      "0.5": 0.0990134083638263,
+      "0.9": 0.4168620196785084,
+      "0.99": 0.8824969025845955,
+      "1": 4.4816890703380645
+    },
+    "memory_estimates_fresh_context_one_instance_sh3": [
+      {
+        "count": 1307339,
+        "ratio": 1.0,
+        "sort_capacity": 2097152,
+        "model_bytes_sh3": 397431056,
+        "scratch_bytes": 398458880,
+        "total_gpu_bytes": 795889936
+      },
+      {
+        "count": 1048576,
+        "ratio": 0.8020689354482655,
+        "sort_capacity": 1048576,
+        "model_bytes_sh3": 318767104,
+        "scratch_bytes": 199229440,
+        "total_gpu_bytes": 517996544
+      },
+      {
+        "count": 980504,
+        "ratio": 0.7499998087718641,
+        "sort_capacity": 1048576,
+        "model_bytes_sh3": 298073216,
+        "scratch_bytes": 199229440,
+        "total_gpu_bytes": 497302656
+      },
+      {
+        "count": 653670,
+        "ratio": 0.5000003824562719,
+        "sort_capacity": 1048576,
+        "model_bytes_sh3": 198715680,
+        "scratch_bytes": 199229440,
+        "total_gpu_bytes": 397945120
+      },
+      {
+        "count": 326835,
+        "ratio": 0.25000019122813594,
+        "sort_capacity": 524288,
+        "model_bytes_sh3": 99357840,
+        "scratch_bytes": 99614720,
+        "total_gpu_bytes": 198972560
+      },
+      {
+        "count": 250000,
+        "ratio": 0.19122813593107832,
+        "sort_capacity": 262144,
+        "model_bytes_sh3": 76000000,
+        "scratch_bytes": 49807360,
+        "total_gpu_bytes": 125807360
+      }
+    ]
+  },
+  "renderer": "Metal",
+  "device": "Apple M3 Pro",
+  "resolution": [
+    1280,
+    720
+  ],
+  "color_metric": "RGB8 screenshot values, not linear-light HDR or perceptual SSIM/LPIPS",
+  "source_transform": {
+    "center": [
+      -2.289794921875,
+      -4.0872802734375,
+      65.5755615234375
+    ],
+    "uniform_scale": 0.0061123380887005314,
+    "rotation_x_radians": -1.5707963267948966
+  },
+  "capture": {
+    "fov_radians": 1.0471975511965976,
+    "znear": 0.01,
+    "zfar": 100,
+    "target": [
+      0,
+      -0.35,
+      0
+    ],
+    "max_pixel_radius": 256,
+    "sh_degree": 3,
+    "antialiased": true,
+    "hgs_storage": "float32",
+    "views": [
+      [
+        0.5,
+        0.4,
+        0.85
+      ],
+      [
+        0.6460771446317293,
+        0.7133307638509934,
+        0.9165827873183361
+      ],
+      [
+        0.3692636341379618,
+        0.7452837466595496,
+        0.9233727961651542
+      ],
+      [
+        0.5877375789337642,
+        0.019359170444193552,
+        0.7691138237193911
+      ],
+      [
+        0.5,
+        0.4,
+        1.3
+      ],
+      [
+        0.35,
+        0.8,
+        0.65
+      ]
+    ]
+  },
+  "candidate": {
+    "name": "GaussSimplify",
+    "revision": "ef09e73907df959767902fd2d2b7a2e5a49c59a8",
+    "gaussforge_version": "0.5.5",
+    "gaussforge_revision": "2ad4a38557dd47d130fd8717971e230a18ff9a72",
+    "omp_threads": 8,
+    "prune_threshold": 0,
+    "sh_degree": 3,
+    "ply_fix": "Inserted comment postshot.anti_aliasing=1 in generated PLY files only; original source unchanged"
+  },
+  "measurements": {
+    "roundtrip": {
+      "views": [
+        {
+          "view": 1,
+          "psnr_db": 96.749604850499,
+          "mae_8bit": 1.3744212962962963e-05,
+          "rgb_mse_8bit": 1.3744212962962963e-05
+        },
+        {
+          "view": 2,
+          "psnr_db": 97.23265164624453,
+          "mae_8bit": 1.2297453703703704e-05,
+          "rgb_mse_8bit": 1.2297453703703704e-05
+        },
+        {
+          "view": 3,
+          "psnr_db": 101.40800729359873,
+          "mae_8bit": 4.701967592592593e-06,
+          "rgb_mse_8bit": 4.701967592592593e-06
+        },
+        {
+          "view": 4,
+          "psnr_db": 97.10676037316433,
+          "mae_8bit": 1.2659143518518518e-05,
+          "rgb_mse_8bit": 1.2659143518518518e-05
+        },
+        {
+          "view": 5,
+          "psnr_db": 98.93016245649116,
+          "mae_8bit": 8.318865740740741e-06,
+          "rgb_mse_8bit": 8.318865740740741e-06
+        },
+        {
+          "view": 6,
+          "psnr_db": 97.77622826947047,
+          "mae_8bit": 1.0850694444444445e-05,
+          "rgb_mse_8bit": 1.0850694444444445e-05
+        }
+      ],
+      "pooled_psnr_db": 97.94849228921558,
+      "min_psnr_db": 96.749604850499,
+      "hgs_float32_file_bytes": 82770357,
+      "single_run_cli_seconds": 1.09,
+      "max_rss_bytes": 1404616704
+    },
+    "1m": {
+      "views": [
+        {
+          "view": 1,
+          "psnr_db": 32.456573682340974,
+          "mae_8bit": 2.352140118634259,
+          "rgb_mse_8bit": 36.933714916087965
+        },
+        {
+          "view": 2,
+          "psnr_db": 33.980786971491256,
+          "mae_8bit": 1.8429756221064815,
+          "rgb_mse_8bit": 26.001695240162036
+        },
+        {
+          "view": 3,
+          "psnr_db": 46.55323484749195,
+          "mae_8bit": 0.7047764756944445,
+          "rgb_mse_8bit": 1.4379933449074074
+        },
+        {
+          "view": 4,
+          "psnr_db": 31.76286154315072,
+          "mae_8bit": 2.8891377314814815,
+          "rgb_mse_8bit": 43.33055049189815
+        },
+        {
+          "view": 5,
+          "psnr_db": 28.90820865542463,
+          "mae_8bit": 2.466767578125,
+          "rgb_mse_8bit": 83.61024486400463
+        },
+        {
+          "view": 6,
+          "psnr_db": 31.83331104268866,
+          "mae_8bit": 2.384870876736111,
+          "rgb_mse_8bit": 42.633330078125
+        }
+      ],
+      "pooled_psnr_db": 32.221131489235304,
+      "min_psnr_db": 28.90820865542463,
+      "hgs_float32_file_bytes": 75875892,
+      "single_run_cli_seconds": 3.56,
+      "max_rss_bytes": 1544421376
+    },
+    "half": {
+      "views": [
+        {
+          "view": 1,
+          "psnr_db": 29.76078466259191,
+          "mae_8bit": 4.270660807291667,
+          "rgb_mse_8bit": 68.70714373553241
+        },
+        {
+          "view": 2,
+          "psnr_db": 30.71968920448817,
+          "mae_8bit": 3.7903175636574074,
+          "rgb_mse_8bit": 55.09490523726852
+        },
+        {
+          "view": 3,
+          "psnr_db": 42.21320366392214,
+          "mae_8bit": 1.4533937355324074,
+          "rgb_mse_8bit": 3.906249638310185
+        },
+        {
+          "view": 4,
+          "psnr_db": 28.943323070563732,
+          "mae_8bit": 5.365311053240741,
+          "rgb_mse_8bit": 82.93694878472222
+        },
+        {
+          "view": 5,
+          "psnr_db": 23.149772674028632,
+          "mae_8bit": 6.113959418402778,
+          "rgb_mse_8bit": 314.84956199363427
+        },
+        {
+          "view": 6,
+          "psnr_db": 29.1072155190003,
+          "mae_8bit": 4.410560619212963,
+          "rgb_mse_8bit": 79.86542534722223
+        }
+      ],
+      "pooled_psnr_db": 28.092177218884,
+      "min_psnr_db": 23.149772674028632,
+      "hgs_float32_file_bytes": 64641739,
+      "single_run_cli_seconds": 4.83,
+      "max_rss_bytes": 1470955520
+    },
+    "midpoint": {
+      "views": [
+        {
+          "view": 1,
+          "psnr_db": 18.214313908432896,
+          "mae_8bit": 17.10070999710648,
+          "rgb_mse_8bit": 980.9547399450231
+        },
+        {
+          "view": 2,
+          "psnr_db": 18.390335948653608,
+          "mae_8bit": 16.764113136574075,
+          "rgb_mse_8bit": 941.9910271990741
+        },
+        {
+          "view": 3,
+          "psnr_db": 23.15053435858313,
+          "mae_8bit": 10.108365523726851,
+          "rgb_mse_8bit": 314.79434714988423
+        },
+        {
+          "view": 4,
+          "psnr_db": 17.873623502907982,
+          "mae_8bit": 18.913161168981482,
+          "rgb_mse_8bit": 1061.0064171006945
+        },
+        {
+          "view": 5,
+          "psnr_db": 18.03981233594945,
+          "mae_8bit": 16.31700267650463,
+          "rgb_mse_8bit": 1021.1725387008102
+        },
+        {
+          "view": 6,
+          "psnr_db": 19.35289454218178,
+          "mae_8bit": 13.57506691261574,
+          "rgb_mse_8bit": 754.7287720630787
+        }
+      ],
+      "pooled_psnr_db": 18.858257017133685,
+      "min_psnr_db": 17.873623502907982,
+      "hgs_float32_file_bytes": 41030271
+    }
+  },
+  "reference_float32_hgs_bytes": 82048991,
+  "limitations": [
+    "Six diagnostic poses only; no full trajectory or production visual acceptance.",
+    "No optimized-candidate GPU timings measured.",
+    "External tool single-run CPU wall times include import/export; not a controlled throughput benchmark.",
+    "Scene tutorial may have remained open; no frame-rate claims.",
+    "View 5 deliberately stresses the sky shell and may be outside the intended navigation envelope.",
+    "Current midpoint and merger methods are compared without lowering SH degree and without HGS quantization."
+  ]
+}

@@ -104,18 +104,22 @@ void Node::RemoveObject() {
 }
 
 bool Node::GetMinMax(const PipelineResources &resources, MinMax &minmax) const {
-	if (HasObject()) {
-		if (!GetObject().GetMinMax(resources, minmax))
-			return false;
-	} else if (HasInstance()) {
-		return scene_ref && scene_ref->scene ? GetNodesMinMax(GetInstanceSceneView().GetNodes(*scene_ref->scene), resources, minmax) : false;
-	} else {
-		return false;
+	bool found = false;
+	MinMax local;
+	if (HasObject() && GetObject().GetMinMax(resources, local)) {
+		minmax = GetWorld() * local;
+		found = true;
 	}
-
-	const auto world = GetTransform().GetWorld();
-	minmax = world * minmax;
-	return true;
+	if (HasGaussianSplat() && GetGaussianSplat().GetMinMax(resources, local)) {
+		const auto world = GetWorld() * local;
+		minmax = found ? Union(minmax, world) : world;
+		found = true;
+	}
+	if (HasInstance() && scene_ref && scene_ref->scene && GetNodesMinMax(GetInstanceSceneView().GetNodes(*scene_ref->scene), resources, local)) {
+		minmax = found ? Union(minmax, local) : local;
+		found = true;
+	}
+	return found;
 }
 
 //

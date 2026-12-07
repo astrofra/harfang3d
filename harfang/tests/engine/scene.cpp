@@ -4,6 +4,11 @@
 #include "acutest.h"
 
 #include <cstring>
+#include <limits>
+#include <json/json.hpp>
+#include "../utils.h"
+#include "foundation/file.h"
+#include "foundation/file_rw_interface.h"
 
 // somewhere along the line minwindef.h is included...
 #undef near
@@ -913,7 +918,196 @@ static void test_PhysicRaycastAllHitsOutOfReach() {
 }
 #endif // HG_ENABLE_BULLET3_SCENE_PHYSICS
 
+static void test_GaussianSceneComponent() {
+	PipelineResources resources;
+	const auto ref = SkipLoadOrQueueGaussianSplatLoad(g_assets_reader, g_assets_read_provider, "missing.hgs", resources, false, true);
+	TEST_CHECK(ref != InvalidGaussianSplatModelRef);
+	TEST_CHECK(resources.gaussian_splats.GetName(ref) == "missing.hgs");
+	Scene source;
+	auto parent = source.CreateNode("parent");
+	parent.SetTransform(source.CreateTransform({10, 0, 0}));
+	auto first = source.CreateNode("first");
+	first.SetTransform(source.CreateTransform());
+	first.GetTransform().SetParent(parent.ref);
+	auto component = source.CreateGaussianSplat(ref, .25f);
+	first.SetGaussianSplat(component);
+	auto second = source.CreateNode("second");
+	second.SetGaussianSplat(component);
+	TEST_CHECK(source.GetNodesWithComponent(NCI_GaussianSplat).size() == 2);
+	component.SetEnabled(false);
+	component.SetOpacity(std::numeric_limits<float>::quiet_NaN());
+	TEST_CHECK(component.GetOpacity() == .25f);
+	TEST_CHECK(!second.GetGaussianSplat().GetEnabled());
+	TEST_CHECK(source.GarbageCollect() == 0);
+	for (bool binary : {false, true}) {
+		Data bytes;
+		TEST_ASSERT(binary ? SaveSceneBinaryToData(bytes, source, resources) : SaveSceneJsonToData(bytes, source, resources));
+		bytes.Rewind();
+		Scene loaded;
+		PipelineResources loaded_resources;
+		LoadSceneContext ctx;
+		const uint32_t flags = LSSF_All | LSSF_DoNotLoadResources;
+		TEST_ASSERT(binary ? LoadSceneBinaryFromData(bytes, "gaussian", loaded, g_assets_reader, g_assets_read_provider, loaded_resources,
+													 GetForwardPipelineInfo(), ctx, flags)
+						   : LoadSceneJsonFromData(bytes, "gaussian", loaded, g_assets_reader, g_assets_read_provider, loaded_resources,
+												   GetForwardPipelineInfo(), ctx, flags));
+		const auto a = loaded.GetNode("first").GetGaussianSplat(), b = loaded.GetNode("second").GetGaussianSplat();
+		TEST_ASSERT(a.IsValid());
+		TEST_CHECK(a == b);
+		TEST_CHECK(a.GetOpacity() == .25f);
+		TEST_CHECK(!a.GetEnabled());
+		TEST_CHECK(loaded_resources.gaussian_splats.GetName(a.GetModelRef()) == "missing.hgs");
+		TEST_CHECK(loaded.GetNode("first").GetTransform().GetParent() == loaded.GetNode("parent").ref);
+		TEST_CHECK(loaded_resources.gaussian_splat_loads.empty());
+		loaded.Clear();
+		TEST_CHECK(!a.IsValid());
+	}
+	const auto copies = DuplicateNodes(source, {first.ref}, g_assets_reader, g_assets_read_provider, resources, GetForwardPipelineInfo());
+	TEST_ASSERT(copies.size() == 1);
+	TEST_CHECK(source.GetNode(copies[0]).HasGaussianSplat());
+	TEST_CHECK(source.GetNode(copies[0]).GetGaussianSplat().GetModelRef() == ref);
+	first.RemoveGaussianSplat();
+	source.GarbageCollect();
+	TEST_CHECK(component.IsValid());
+	second.RemoveGaussianSplat();
+	source.GarbageCollect();
+	TEST_CHECK(!component.IsValid());
+	source.DestroyNode(copies[0]);
+	source.GarbageCollect();
+	TEST_CHECK(source.GetAllNodesWithComponent(NCI_GaussianSplat).empty());
+	// A previously unloaded reference can be queued without duplicating requests.
+	SkipLoadOrQueueGaussianSplatLoad(g_assets_reader, g_assets_read_provider, "queued-missing.hgs", resources, true, false);
+	SkipLoadOrQueueGaussianSplatLoad(g_assets_reader, g_assets_read_provider, "queued-missing.hgs", resources, true, false);
+	TEST_CHECK(resources.gaussian_splat_loads.size() == 1);
+	TEST_CHECK(ProcessGaussianSplatLoadQueue(resources, time_from_ms(1), true) == 1);
+	TEST_CHECK(!IsValid(resources.gaussian_splats.Get(resources.gaussian_splats.Has("queued-missing.hgs"))));
+	TEST_CHECK(!GetGaussianSplatAssetError(resources.gaussian_splats.Get(resources.gaussian_splats.Has("queued-missing.hgs"))).empty());
+	resources.DestroyAll();
+	TEST_CHECK(resources.gaussian_splat_loads.empty());
+}
+
+static void test_GaussianMalformedScene() {
+	PipelineResources resources;
+	for (float opacity : {-.5f, 2.f, std::numeric_limits<float>::quiet_NaN()}) {
+		Data data;
+		Write(data, uint32_t(0x46464748));
+		Write(data, uint8_t(1));
+		Write(data, uint32_t(12));
+		Write(data, uint32_t(0));
+		for (int i = 0; i < 3; ++i)
+			Write(data, uint32_t(0));
+		Write(data, uint32_t(1));
+		Write(data, std::string("invalid.hgs"));
+		Write(data, opacity);
+		Write(data, uint8_t(1));
+		data.Rewind();
+		Scene rejected;
+		LoadSceneContext ctx;
+		TEST_CHECK(!LoadSceneBinaryFromData(data, "bad Gaussian", rejected, g_assets_reader, g_assets_read_provider, resources, GetForwardPipelineInfo(), ctx));
+		TEST_CHECK(resources.gaussian_splats.GetCount() == 0);
+	}
+	for (json value : {json(2.f), json("invalid")}) {
+		json data = {{"gaussian_splats", {{{"name", "invalid.hgs"}, {"opacity", value}}}}};
+		Scene rejected;
+		LoadSceneContext ctx;
+		TEST_CHECK(!rejected.Load_json(data, "bad Gaussian", g_assets_reader, g_assets_read_provider, resources, GetForwardPipelineInfo(), ctx));
+	}
+}
+
+static void test_GaussianBoundsCulling() {
+	ViewState view{};
+	view.view = Mat4::Identity;
+	view.proj = Mat44::Identity;
+	const iRect rect{0, 0, 100, 100};
+	const MinMax box{{-.1f, -.1f, .4f}, {.1f, .1f, .6f}};
+	for (bool homogeneous : {false, true}) {
+		TEST_CHECK(IsGaussianSplatBoundsVisible(box, Mat4::Identity, view, rect, 0, homogeneous));
+		TEST_CHECK(!IsGaussianSplatBoundsVisible(box, TranslationMat4({5, 0, 0}), view, rect, 0, homogeneous));
+		TEST_CHECK(!IsGaussianSplatBoundsVisible(box, TranslationMat4({0, 5, 0}), view, rect, 0, homogeneous));
+		TEST_CHECK(!IsGaussianSplatBoundsVisible(box, TranslationMat4({0, 0, 5}), view, rect, 0, homogeneous));
+		TEST_CHECK(!IsGaussianSplatBoundsVisible(box, TranslationMat4({0, 0, -5}), view, rect, 0, homogeneous));
+		TEST_CHECK(IsGaussianSplatBoundsVisible(box, TranslationMat4({1.2f, 0, 0}), view, rect, 20, homogeneous));
+		TEST_CHECK(!IsGaussianSplatBoundsVisible(box, TranslationMat4({1.2f, 0, 0}), view, rect, 0, homogeneous));
+		TEST_CHECK(IsGaussianSplatBoundsVisible(box, TranslationMat4({5, 0, 0}), view, rect, std::numeric_limits<float>::quiet_NaN(), homogeneous));
+	}
+	const MinMax negative_z{{0, 0, -.8f}, {.1f, .1f, -.5f}};
+	TEST_CHECK(IsGaussianSplatBoundsVisible(negative_z, Mat4::Identity, view, rect, 0, true));
+	TEST_CHECK(!IsGaussianSplatBoundsVisible(negative_z, Mat4::Identity, view, rect, 0, false));
+	std::string error;
+	TEST_CHECK(ValidateGaussianSplatTransform(TransformationMat4({0, 0, 0}, {.2f, .3f, 0}, {2, 2, 2}), error));
+	TEST_CHECK(!ValidateGaussianSplatTransform(ScaleMat4({1, 2, 1}), error));
+	TEST_CHECK(!ValidateGaussianSplatTransform(ScaleMat4({-1, -1, -1}), error));
+}
+
+static void test_LoadSceneBinaryVersion11() {
+	// Independent legacy layout: one empty named node, no optional blocks.
+	Data data;
+	Write(data, uint32_t(0x46464748));
+	Write(data, uint8_t(1));
+	Write(data, uint32_t(11));
+	Write(data, uint32_t(LSSF_Nodes));
+	for (int i = 0; i < 5; ++i)
+		Write(data, uint32_t(0)); // transform, camera, object, light, instance tables
+	Write(data, uint32_t(1));
+	Write(data, uint32_t(42));
+	Write(data, std::string("legacy11"));
+	Write(data, uint32_t(0));
+	for (int i = 0; i < 5; ++i)
+		Write(data, uint32_t(0xffffffff)); // four component refs and instance ref; no physics block
+	data.Rewind();
+	Scene scene;
+	PipelineResources resources;
+	LoadSceneContext ctx;
+	TEST_ASSERT(LoadSceneBinaryFromData(data, "v11", scene, g_assets_reader, g_assets_read_provider, resources, GetForwardPipelineInfo(), ctx));
+	TEST_CHECK(scene.GetNode("legacy11").IsValid());
+	TEST_CHECK(!scene.GetNode("legacy11").HasGaussianSplat());
+	TEST_CHECK(data.GetCursor() == data.GetSize());
+}
+
+static void test_GaussianSceneResource() {
+	const auto path = test::CreateTempFilepath();
+	struct Cleanup {
+		std::string path;
+		~Cleanup() { Unlink(path.c_str()); }
+	} cleanup{path};
+	GaussianSplatData data;
+	data.count = data.source_count = 2;
+	data.base = {1, 2, 3, 1, .1f, .2f, .3f, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 2, 3, 1, .1f, .2f, .3f, 0, 1, 0, 0, 0, 0, 0, 0, 0};
+	data.bounds_min = {1, 2, 3};
+	data.bounds_max = {2, 2, 3};
+	TEST_ASSERT(WriteGaussianSplatDataToFile(data, path.c_str()));
+	PipelineResources resources;
+	const auto ref = LoadGaussianSplatAssetFromFile(path.c_str(), resources);
+	TEST_ASSERT(IsValid(resources.gaussian_splats.Get(ref)));
+	TEST_CHECK(LoadGaussianSplatAssetFromFile(path.c_str(), resources) == ref);
+	TEST_CHECK(GetGaussianSplatCount(resources.gaussian_splats.Get(ref)) == 2);
+	MinMax bounds;
+	TEST_ASSERT(GetGaussianSplatAssetBounds(resources.gaussian_splats.Get(ref), bounds));
+	TEST_CHECK(bounds.mn.x < 1.f && bounds.mx.x > 2.f);
+	Scene scene;
+	auto node = scene.CreateNode();
+	node.SetTransform(scene.CreateTransform({10, 0, 0}));
+	node.SetGaussianSplat(scene.CreateGaussianSplat(ref));
+	scene.Update(0);
+	MinMax world;
+	TEST_ASSERT(node.GetMinMax(resources, world));
+	TEST_CHECK(AlmostEqual(world.mn.x, bounds.mn.x + 10.f, 1e-4f));
+	TEST_CHECK(scene.GetMinMax(resources, world));
+	const auto borrowed = resources.gaussian_splats.Get(ref);
+	// A failed reload keeps the last valid resource and reference.
+	TEST_ASSERT(Unlink(path.c_str()));
+	TEST_CHECK(!ReloadGaussianSplatAsset(g_file_reader, g_file_read_provider, path.c_str(), resources));
+	TEST_CHECK(GetGaussianSplatCount(resources.gaussian_splats.Get(ref)) == 2);
+	resources.DestroyAll();
+	TEST_CHECK(GetGaussianSplatCount(borrowed) == 2);
+}
+
 void test_scene() {
+	test_GaussianMalformedScene();
+	test_GaussianSceneResource();
+	test_GaussianSceneComponent();
+	test_GaussianBoundsCulling();
+	test_LoadSceneBinaryVersion11();
 #if HG_ENABLE_BULLET3_SCENE_PHYSICS || HG_ENABLE_TAU_SCENE_PHYSICS
 	test_ScenePhysicsBackendName();
 #endif

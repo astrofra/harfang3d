@@ -618,12 +618,13 @@ static void UpdateForwardPipelineProbe(ForwardPipeline &pipeline, const Probe &p
 	UpdateForwardPipelineProbe(pipeline, irradiance_map, radiance_map, brdf_map, probe.type, world, unpack_float(probe.parallax));
 }
 
-void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+static void SubmitAAAScene(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
 	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa,
-	const ForwardPipelineAAAConfig &aaa_config, int frame, uint16_t rb_width, uint16_t rb_height, bgfx::FrameBufferHandle fb, const char *debug_name) {
+	const ForwardPipelineAAAConfig &aaa_config, int frame, uint16_t rb_width, uint16_t rb_height, bgfx::FrameBufferHandle fb, const char *debug_name,
+	SceneGaussianSplatRenderContext *gaussians) {
 	__ASSERT__(bgfx::getCaps()->supported & BGFX_CAPS_TEXTURE_BLIT);
 
-	hg::iVec2 fb_size(rb_width, rb_width);
+	hg::iVec2 fb_size(rb_width, rb_height);
 
 	if (fb_size.x <= 0 || fb_size.y <= 0) {
 		const bgfx::Stats *stats = bgfx::getStats();
@@ -673,6 +674,10 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 	const Texture &noise = aaa.noise[frame % aaa.noise.size()];
 
 	UpdateForwardPipelineNoise(pipeline, noise);
+
+	// Gaussian-only scenes have no material draw to upload the shared AAA
+	// uniforms. Seed resolution/history parameters before the screen-space passes.
+	SetUniforms(pipeline.uniform_values, {});
 
 	// Downsample
 	if ((aaa.ssgi_ratio != bgfx::BackbufferRatio::Equal) || (aaa.ssr_ratio != bgfx::BackbufferRatio::Equal)) {
@@ -786,6 +791,24 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 		views[SFPP_Opaque] = view_id++;
 	}
 
+	if (gaussians) {
+		ViewState gaussian_view = view_state;
+		gaussian_view.proj.m[0][2] += jitter.x;
+		gaussian_view.proj.m[1][2] += jitter.y;
+		gaussian_view.frustum = TransformFrustum(MakeFrustum(gaussian_view.proj), InverseFast(view_state.view));
+		// Reserve transparent, TAA, motion blur, bloom, optional DoF and final compositing views.
+		const uint32_t bloom_levels = uint32_t(std::floor(std::log2(std::min(fb_size.x, fb_size.y)))) / 2;
+		const uint32_t remaining_views = 6 + 2 * bloom_levels + (aaa_config.dof_focus_length != 0.f ? 1 : 0);
+		const auto saved_limit = gaussians->settings.view_limit;
+		const auto total_limit = std::min(saved_limit, uint32_t(bgfx::getCaps()->limits.maxViews));
+		const bool saved_linear = gaussians->settings.environment.linear_output;
+		gaussians->settings.view_limit = total_limit > remaining_views ? total_limit - remaining_views : 0;
+		gaussians->settings.environment.linear_output = true;
+		SubmitSceneGaussianSplats(view_id, scene, rect, gaussian_view, resources, *gaussians, aaa.frame_hdr_fb);
+		gaussians->settings.environment.linear_output = saved_linear;
+		gaussians->settings.view_limit = saved_limit;
+	}
+
 	// setup environment for non AAA pipeline
 	// UpdateForwardPipelineProbe(pipeline, scene.environment.probe, scene.environment.brdf_map, resources);
 
@@ -815,6 +838,7 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 	}
 
 	// TAA
+	SetUniforms(pipeline.uniform_values, {});
 	ApplyTAA(
 		view_id, rect, aaa.frame_hdr, {attribute_texture_flags, bgfx::getTexture(aaa.prv_frame_hdr_fb)}, aaa.attr0, aaa.attr1, aaa.next_frame_hdr_fb, aaa.taa);
 
@@ -907,14 +931,35 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 
 void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
 	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa,
+	const ForwardPipelineAAAConfig &aaa_config, int frame, uint16_t rb_width, uint16_t rb_height, bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SubmitAAAScene(
+		view_id, scene, rect, view_state, pipeline, render_data, resources, views, aaa, aaa_config, frame, rb_width, rb_height, fb, debug_name, nullptr);
+}
+
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa,
+	const ForwardPipelineAAAConfig &aaa_config, int frame, SceneGaussianSplatRenderContext &gaussians, uint16_t rb_width, uint16_t rb_height,
+	bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SubmitAAAScene(
+		view_id, scene, rect, view_state, pipeline, render_data, resources, views, aaa, aaa_config, frame, rb_width, rb_height, fb, debug_name, &gaussians);
+}
+
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa,
+	const ForwardPipelineAAAConfig &aaa_config, int frame, SceneGaussianSplatRenderContext &gaussians, bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SubmitAAAScene(view_id, scene, rect, view_state, pipeline, render_data, resources, views, aaa, aaa_config, frame, 0, 0, fb, debug_name, &gaussians);
+}
+
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa,
 	const ForwardPipelineAAAConfig &aaa_config, int frame, bgfx::FrameBufferHandle fb, const char *debug_name) {
 	SubmitSceneToForwardPipeline(view_id, scene, rect, view_state, pipeline, render_data, resources, views, aaa, aaa_config, frame, 0, 0, fb, debug_name);
 }
 
 // basic rendering path
-void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
-	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, bgfx::FrameBufferHandle fb,
-	const char *debug_name) {
+static void SubmitClassicScene(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+							   const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views,
+							   bgfx::FrameBufferHandle fb, const char *debug_name, SceneGaussianSplatRenderContext *gaussians) {
 	std::fill(std::begin(views), std::end(views), 65535);
 
 	// update pipeline
@@ -951,6 +996,15 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 		views[SFPP_Opaque] = view_id++;
 	}
 
+	if (gaussians) {
+		// Leave the final view for transparent geometry, including on constrained backends.
+		const auto saved_limit = gaussians->settings.view_limit;
+		const auto total_limit = std::min(saved_limit, uint32_t(bgfx::getCaps()->limits.maxViews));
+		gaussians->settings.view_limit = total_limit ? total_limit - 1 : 0;
+		SubmitSceneGaussianSplats(view_id, scene, rect, view_state, resources, *gaussians, fb);
+		gaussians->settings.view_limit = saved_limit;
+	}
+
 	// transparent pass
 	{
 		bgfx::touch(view_id);
@@ -973,6 +1027,30 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 
 		views[SFPP_Transparent] = view_id++;
 	}
+}
+
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+								  const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views,
+								  bgfx::FrameBufferHandle fb, const char *debug_name) {
+	static bool warned = false;
+	if (!warned && !scene.GetAllNodesWithComponent(NCI_GaussianSplat).empty()) {
+		warn("Scene has Gaussian components; supply SceneGaussianSplatRenderContext to render them");
+		warned = true;
+	}
+	SubmitClassicScene(view_id, scene, rect, view_state, pipeline, render_data, resources, views, fb, debug_name, nullptr);
+}
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+								  const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views,
+								  SceneGaussianSplatRenderContext &gaussians, bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SubmitClassicScene(view_id, scene, rect, view_state, pipeline, render_data, resources, views, fb, debug_name, &gaussians);
+}
+void SubmitSceneToPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+						   const PipelineResources &resources, SceneForwardPipelinePassViewId &views, SceneGaussianSplatRenderContext &gaussians,
+						   bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SceneForwardPipelineRenderData data;
+	PrepareSceneForwardPipelineCommonRenderData(view_id, scene, data, pipeline, resources, views, debug_name);
+	PrepareSceneForwardPipelineViewDependentRenderData(view_id, view_state, scene, data, pipeline, resources, views, debug_name);
+	SubmitSceneToForwardPipeline(view_id, scene, rect, view_state, pipeline, data, resources, views, gaussians, fb, debug_name);
 }
 
 //
@@ -1012,6 +1090,16 @@ void SubmitSceneToPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect
 
 	const auto view_state = scene.ComputeCurrentCameraViewState(ar);
 	SubmitSceneToPipeline(view_id, scene, rect, view_state, pipeline, resources, views, aaa, aaa_config, frame, fb, debug_name);
+}
+
+void SubmitSceneToPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+	const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa, const ForwardPipelineAAAConfig &aaa_config, int frame,
+	SceneGaussianSplatRenderContext &gaussians, bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SceneForwardPipelineRenderData render_data;
+	PrepareSceneForwardPipelineCommonRenderData(view_id, scene, render_data, pipeline, resources, views, debug_name);
+	PrepareSceneForwardPipelineViewDependentRenderData(view_id, view_state, scene, render_data, pipeline, resources, views, debug_name);
+	SubmitSceneToForwardPipeline(view_id, scene, rect, view_state, pipeline, render_data, resources, views, aaa, aaa_config, frame, gaussians, fb, debug_name);
+	aaa.Flip(view_state);
 }
 
 } // namespace hg

@@ -1,0 +1,1 @@
+Set the per-component opacity multiplier in the range 0 to 1. Zero removes the component from the candidate set before culling and submission. Native rendering multiplies Gaussian opacity; Points preview uses opaque cutouts.

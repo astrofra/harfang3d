@@ -1,0 +1,1 @@
+Create a [GaussianSplat] component with an optional shared asset reference and opacity (default 1). Attach it with [Node_SetGaussianSplat]. Add a Transform to the node before rendering. See [man.GaussianSplatting].

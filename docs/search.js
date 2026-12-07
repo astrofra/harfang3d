@@ -102,6 +102,12 @@ window.HG_SEARCH_INDEX = [
     "text": "The forward pipeline implements multi-pass drawing of model batches. TOC ## Features - Separate opaque/transparent passes. - 8 light slots: 1 linear, 3 spot/point and 4 point lights. - PBR support. ## Pipeline Shaders This pipeline comes wi"
   },
   {
+    "title": "Gaussian Splatting",
+    "href": "manual/gaussiansplatting.html",
+    "kind": "manual",
+    "text": "Gaussian splats represent a captured scene as translucent, oriented 3D ellipsoids. HARFANG renders their projected footprints with a compute projection and global depth sort. Add a GaussianSplat component to a Node to position a capture alo"
+  },
+  {
     "title": "Ownership & References",
     "href": "manual/ownership.html",
     "kind": "manual",
@@ -390,6 +396,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplat",
+    "href": "api/cpython/classes.html#gaussiansplat",
+    "kind": "class",
+    "text": "A scene component referencing a shared compiled Gaussian asset in PipelineResources. Add it to a Node with a Transform. Its world transform includes parents; native rendering accepts rotation, translation and positive uniform scale. Opacity"
+  },
+  {
+    "title": "GaussianSplatEnvironment",
+    "href": "api/cpython/classes.html#gaussiansplatenvironment",
+    "kind": "class",
+    "text": "Draw-stage fog and point-light parameters for SubmitGaussianSplats. Equal `fog_near` / `fog_far` disable fog. The point-light position is in world space, radius zero is unbounded, and diffuse RGB includes intensity. `point_light_enabled` de"
+  },
+  {
     "title": "GaussianSplatInstance",
     "href": "api/cpython/classes.html#gaussiansplatinstance",
     "kind": "class",
@@ -420,6 +438,12 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplatModelRef",
+    "href": "api/cpython/classes.html#gaussiansplatmodelref",
+    "kind": "class",
+    "text": "Reference to a Gaussian asset owned by PipelineResources, obtained with LoadGaussianSplatAssetFromAssets or LoadGaussianSplatAssetFromFile. Multiple components can share it. A reference does not itself own the resource. See man.GaussianSpla"
+  },
+  {
     "title": "GaussianSplatRenderData",
     "href": "api/cpython/classes.html#gaussiansplatrenderdata",
     "kind": "class",
@@ -435,13 +459,13 @@ window.HG_SEARCH_INDEX = [
     "title": "GaussianSplatRenderSettings",
     "href": "api/cpython/classes.html#gaussiansplatrendersettings",
     "kind": "class",
-    "text": ""
+    "text": "Native rendering budgets and draw settings. `max_sh_degree` defaults to 3, `view_limit` to 256, `max_splats` to the native aggregate limit, `depth_test` and `compact_views` to true, and `max_pixel_radius` to 256. The scene pipeline temporar"
   },
   {
     "title": "GaussianSplatSubmitResult",
     "href": "api/cpython/classes.html#gaussiansplatsubmitresult",
     "kind": "class",
-    "text": ""
+    "text": "Result and statistics from a Gaussian submission. Check `ok` and `message` first. `draw_view` identifies the draw pass, `count` is the submitted splat count (or preview point count), `dispatches` counts compute work, and `gpu_bytes` reports"
   },
   {
     "title": "Geometry",
@@ -910,6 +934,12 @@ window.HG_SEARCH_INDEX = [
     "href": "api/cpython/classes.html#sceneforwardpipelinerenderdata",
     "kind": "class",
     "text": "Holds all data required to draw a scene with the forward pipeline. See man.ForwardPipeline."
+  },
+  {
+    "title": "SceneGaussianSplatRenderContext",
+    "href": "api/cpython/classes.html#scenegaussiansplatrendercontext",
+    "kind": "class",
+    "text": "Retained scene Gaussian renderer state. Create it with CreateSceneGaussianSplatRenderContextFromAssets or CreateSceneGaussianSplatRenderContextFromFile, reuse it for one camera/rendering consumer, then destroy it before render shutdown. | F"
   },
   {
     "title": "SceneLuaVM",
@@ -1722,6 +1752,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "CreateSceneGaussianSplatRenderContextFromAssets",
+    "href": "api/cpython/functions.html#createscenegaussiansplatrendercontextfromassets",
+    "kind": "function",
+    "text": "Create a retained scene Gaussian context using compiled shaders from the mounted asset namespace. Pass the Gaussian shader directory, typically `core/gaussian_splatting`. Native shader initialization is lazy; submission reports missing capa"
+  },
+  {
+    "title": "CreateSceneGaussianSplatRenderContextFromFile",
+    "href": "api/cpython/functions.html#createscenegaussiansplatrendercontextfromfile",
+    "kind": "function",
+    "text": "Create a retained scene Gaussian context using compiled shaders from the filesystem. Pass the Gaussian shader directory, typically `core/gaussian_splatting`. Native shader initialization is lazy; submission reports missing capabilities or r"
+  },
+  {
     "title": "CreateSceneRootNode",
     "href": "api/cpython/functions.html#createscenerootnode",
     "kind": "function",
@@ -1906,6 +1948,12 @@ window.HG_SEARCH_INDEX = [
     "href": "api/cpython/functions.html#destroysao",
     "kind": "function",
     "text": "Destroy an ambient occlusion post process object and its resources."
+  },
+  {
+    "title": "DestroySceneGaussianSplatRenderContext",
+    "href": "api/cpython/functions.html#destroyscenegaussiansplatrendercontext",
+    "kind": "function",
+    "text": "Release the Gaussian rendering context before render shutdown. Shared model assets remain owned by PipelineResources. Do not reuse the destroyed context."
   },
   {
     "title": "DestroyTexture",
@@ -4188,6 +4236,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "LoadGaussianSplatAssetFromAssets",
+    "href": "api/cpython/functions.html#loadgaussiansplatassetfromassets",
+    "kind": "function",
+    "text": "Load/cache a compiled `.hgs` Gaussian asset into PipelineResources from the mounted asset namespace. Return a shared GaussianSplatModelRef for scene components. Compile source PLY/splat/SPZ files with AssetC first. See man.GaussianSplatting"
+  },
+  {
+    "title": "LoadGaussianSplatAssetFromFile",
+    "href": "api/cpython/functions.html#loadgaussiansplatassetfromfile",
+    "kind": "function",
+    "text": "Load/cache a compiled `.hgs` Gaussian asset into PipelineResources from a filesystem path. Return a shared GaussianSplatModelRef for scene components. Compile source PLY/splat/SPZ files with AssetC first. See man.GaussianSplatting."
+  },
+  {
     "title": "LoadGaussianSplatModelFromAssets",
     "href": "api/cpython/functions.html#loadgaussiansplatmodelfromassets",
     "kind": "function",
@@ -5853,19 +5913,19 @@ window.HG_SEARCH_INDEX = [
     "title": "SubmitGaussianSplats",
     "href": "api/cpython/functions.html#submitgaussiansplats",
     "kind": "function",
-    "text": ""
+    "text": "Submit a set of Gaussian model instances with a common global depth sort. Retain the renderer and render data across frames. The function advances `next_view`, preserves target color/depth, and does not call Frame. Native splats use premult"
   },
   {
     "title": "SubmitSceneToForwardPipeline",
     "href": "api/cpython/functions.html#submitscenetoforwardpipeline",
     "kind": "function",
-    "text": "Submit a scene to a forward pipeline. See PrepareSceneForwardPipelineCommonRenderData and PrepareSceneForwardPipelineViewDependentRenderData if you need to render the same scene from different points of view."
+    "text": "Submit a scene to a forward pipeline. See PrepareSceneForwardPipelineCommonRenderData and PrepareSceneForwardPipelineViewDependentRenderData if you need to render the same scene from different points of view. Gaussian overloads accept a Sce"
   },
   {
     "title": "SubmitSceneToPipeline",
     "href": "api/cpython/functions.html#submitscenetopipeline",
     "kind": "function",
-    "text": "See SubmitSceneToForwardPipeline."
+    "text": "Submit a scene and return the next free view ID and pass mapping. See SubmitSceneToForwardPipeline. To render Gaussian components, use an overload with a SceneGaussianSplatRenderContext. Both classic Forward and Forward AAA support this con"
   },
   {
     "title": "SwapFileExtension",
@@ -6408,6 +6468,12 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplatDisplayMode",
+    "href": "api/cpython/constants.html#gaussiansplatdisplaymode",
+    "kind": "enumeration",
+    "text": ""
+  },
+  {
     "title": "HandsSide",
     "href": "api/cpython/constants.html#handsside",
     "kind": "enumeration",
@@ -6930,6 +6996,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplat",
+    "href": "api/lua/classes.html#gaussiansplat",
+    "kind": "class",
+    "text": "A scene component referencing a shared compiled Gaussian asset in PipelineResources. Add it to a Node with a Transform. Its world transform includes parents; native rendering accepts rotation, translation and positive uniform scale. Opacity"
+  },
+  {
+    "title": "GaussianSplatEnvironment",
+    "href": "api/lua/classes.html#gaussiansplatenvironment",
+    "kind": "class",
+    "text": "Draw-stage fog and point-light parameters for SubmitGaussianSplats. Equal `fog_near` / `fog_far` disable fog. The point-light position is in world space, radius zero is unbounded, and diffuse RGB includes intensity. `point_light_enabled` de"
+  },
+  {
     "title": "GaussianSplatInstance",
     "href": "api/lua/classes.html#gaussiansplatinstance",
     "kind": "class",
@@ -6960,6 +7038,12 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplatModelRef",
+    "href": "api/lua/classes.html#gaussiansplatmodelref",
+    "kind": "class",
+    "text": "Reference to a Gaussian asset owned by PipelineResources, obtained with LoadGaussianSplatAssetFromAssets or LoadGaussianSplatAssetFromFile. Multiple components can share it. A reference does not itself own the resource. See man.GaussianSpla"
+  },
+  {
     "title": "GaussianSplatRenderData",
     "href": "api/lua/classes.html#gaussiansplatrenderdata",
     "kind": "class",
@@ -6975,13 +7059,13 @@ window.HG_SEARCH_INDEX = [
     "title": "GaussianSplatRenderSettings",
     "href": "api/lua/classes.html#gaussiansplatrendersettings",
     "kind": "class",
-    "text": ""
+    "text": "Native rendering budgets and draw settings. `max_sh_degree` defaults to 3, `view_limit` to 256, `max_splats` to the native aggregate limit, `depth_test` and `compact_views` to true, and `max_pixel_radius` to 256. The scene pipeline temporar"
   },
   {
     "title": "GaussianSplatSubmitResult",
     "href": "api/lua/classes.html#gaussiansplatsubmitresult",
     "kind": "class",
-    "text": ""
+    "text": "Result and statistics from a Gaussian submission. Check `ok` and `message` first. `draw_view` identifies the draw pass, `count` is the submitted splat count (or preview point count), `dispatches` counts compute work, and `gpu_bytes` reports"
   },
   {
     "title": "Geometry",
@@ -7450,6 +7534,12 @@ window.HG_SEARCH_INDEX = [
     "href": "api/lua/classes.html#sceneforwardpipelinerenderdata",
     "kind": "class",
     "text": "Holds all data required to draw a scene with the forward pipeline. See man.ForwardPipeline."
+  },
+  {
+    "title": "SceneGaussianSplatRenderContext",
+    "href": "api/lua/classes.html#scenegaussiansplatrendercontext",
+    "kind": "class",
+    "text": "Retained scene Gaussian renderer state. Create it with CreateSceneGaussianSplatRenderContextFromAssets or CreateSceneGaussianSplatRenderContextFromFile, reuse it for one camera/rendering consumer, then destroy it before render shutdown. | F"
   },
   {
     "title": "SceneLuaVM",
@@ -8262,6 +8352,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "CreateSceneGaussianSplatRenderContextFromAssets",
+    "href": "api/lua/functions.html#createscenegaussiansplatrendercontextfromassets",
+    "kind": "function",
+    "text": "Create a retained scene Gaussian context using compiled shaders from the mounted asset namespace. Pass the Gaussian shader directory, typically `core/gaussian_splatting`. Native shader initialization is lazy; submission reports missing capa"
+  },
+  {
+    "title": "CreateSceneGaussianSplatRenderContextFromFile",
+    "href": "api/lua/functions.html#createscenegaussiansplatrendercontextfromfile",
+    "kind": "function",
+    "text": "Create a retained scene Gaussian context using compiled shaders from the filesystem. Pass the Gaussian shader directory, typically `core/gaussian_splatting`. Native shader initialization is lazy; submission reports missing capabilities or r"
+  },
+  {
     "title": "CreateSceneRootNode",
     "href": "api/lua/functions.html#createscenerootnode",
     "kind": "function",
@@ -8446,6 +8548,12 @@ window.HG_SEARCH_INDEX = [
     "href": "api/lua/functions.html#destroysao",
     "kind": "function",
     "text": "Destroy an ambient occlusion post process object and its resources."
+  },
+  {
+    "title": "DestroySceneGaussianSplatRenderContext",
+    "href": "api/lua/functions.html#destroyscenegaussiansplatrendercontext",
+    "kind": "function",
+    "text": "Release the Gaussian rendering context before render shutdown. Shared model assets remain owned by PipelineResources. Do not reuse the destroyed context."
   },
   {
     "title": "DestroyTexture",
@@ -10728,6 +10836,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "LoadGaussianSplatAssetFromAssets",
+    "href": "api/lua/functions.html#loadgaussiansplatassetfromassets",
+    "kind": "function",
+    "text": "Load/cache a compiled `.hgs` Gaussian asset into PipelineResources from the mounted asset namespace. Return a shared GaussianSplatModelRef for scene components. Compile source PLY/splat/SPZ files with AssetC first. See man.GaussianSplatting"
+  },
+  {
+    "title": "LoadGaussianSplatAssetFromFile",
+    "href": "api/lua/functions.html#loadgaussiansplatassetfromfile",
+    "kind": "function",
+    "text": "Load/cache a compiled `.hgs` Gaussian asset into PipelineResources from a filesystem path. Return a shared GaussianSplatModelRef for scene components. Compile source PLY/splat/SPZ files with AssetC first. See man.GaussianSplatting."
+  },
+  {
     "title": "LoadGaussianSplatModelFromAssets",
     "href": "api/lua/functions.html#loadgaussiansplatmodelfromassets",
     "kind": "function",
@@ -12393,19 +12513,19 @@ window.HG_SEARCH_INDEX = [
     "title": "SubmitGaussianSplats",
     "href": "api/lua/functions.html#submitgaussiansplats",
     "kind": "function",
-    "text": ""
+    "text": "Submit a set of Gaussian model instances with a common global depth sort. Retain the renderer and render data across frames. The function advances `next_view`, preserves target color/depth, and does not call Frame. Native splats use premult"
   },
   {
     "title": "SubmitSceneToForwardPipeline",
     "href": "api/lua/functions.html#submitscenetoforwardpipeline",
     "kind": "function",
-    "text": "Submit a scene to a forward pipeline. See PrepareSceneForwardPipelineCommonRenderData and PrepareSceneForwardPipelineViewDependentRenderData if you need to render the same scene from different points of view."
+    "text": "Submit a scene to a forward pipeline. See PrepareSceneForwardPipelineCommonRenderData and PrepareSceneForwardPipelineViewDependentRenderData if you need to render the same scene from different points of view. Gaussian overloads accept a Sce"
   },
   {
     "title": "SubmitSceneToPipeline",
     "href": "api/lua/functions.html#submitscenetopipeline",
     "kind": "function",
-    "text": "See SubmitSceneToForwardPipeline."
+    "text": "Submit a scene and return the next free view ID and pass mapping. See SubmitSceneToForwardPipeline. To render Gaussian components, use an overload with a SceneGaussianSplatRenderContext. Both classic Forward and Forward AAA support this con"
   },
   {
     "title": "SwapFileExtension",
@@ -12948,6 +13068,12 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplatDisplayMode",
+    "href": "api/lua/constants.html#gaussiansplatdisplaymode",
+    "kind": "enumeration",
+    "text": ""
+  },
+  {
     "title": "HandsSide",
     "href": "api/lua/constants.html#handsside",
     "kind": "enumeration",
@@ -13470,6 +13596,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplat",
+    "href": "api/squirrel/classes.html#gaussiansplat",
+    "kind": "class",
+    "text": "A scene component referencing a shared compiled Gaussian asset in PipelineResources. Add it to a Node with a Transform. Its world transform includes parents; native rendering accepts rotation, translation and positive uniform scale. Opacity"
+  },
+  {
+    "title": "GaussianSplatEnvironment",
+    "href": "api/squirrel/classes.html#gaussiansplatenvironment",
+    "kind": "class",
+    "text": "Draw-stage fog and point-light parameters for SubmitGaussianSplats. Equal `fog_near` / `fog_far` disable fog. The point-light position is in world space, radius zero is unbounded, and diffuse RGB includes intensity. `point_light_enabled` de"
+  },
+  {
     "title": "GaussianSplatInstance",
     "href": "api/squirrel/classes.html#gaussiansplatinstance",
     "kind": "class",
@@ -13500,6 +13638,12 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "GaussianSplatModelRef",
+    "href": "api/squirrel/classes.html#gaussiansplatmodelref",
+    "kind": "class",
+    "text": "Reference to a Gaussian asset owned by PipelineResources, obtained with LoadGaussianSplatAssetFromAssets or LoadGaussianSplatAssetFromFile. Multiple components can share it. A reference does not itself own the resource. See man.GaussianSpla"
+  },
+  {
     "title": "GaussianSplatRenderData",
     "href": "api/squirrel/classes.html#gaussiansplatrenderdata",
     "kind": "class",
@@ -13515,13 +13659,13 @@ window.HG_SEARCH_INDEX = [
     "title": "GaussianSplatRenderSettings",
     "href": "api/squirrel/classes.html#gaussiansplatrendersettings",
     "kind": "class",
-    "text": ""
+    "text": "Native rendering budgets and draw settings. `max_sh_degree` defaults to 3, `view_limit` to 256, `max_splats` to the native aggregate limit, `depth_test` and `compact_views` to true, and `max_pixel_radius` to 256. The scene pipeline temporar"
   },
   {
     "title": "GaussianSplatSubmitResult",
     "href": "api/squirrel/classes.html#gaussiansplatsubmitresult",
     "kind": "class",
-    "text": ""
+    "text": "Result and statistics from a Gaussian submission. Check `ok` and `message` first. `draw_view` identifies the draw pass, `count` is the submitted splat count (or preview point count), `dispatches` counts compute work, and `gpu_bytes` reports"
   },
   {
     "title": "Geometry",
@@ -13990,6 +14134,12 @@ window.HG_SEARCH_INDEX = [
     "href": "api/squirrel/classes.html#sceneforwardpipelinerenderdata",
     "kind": "class",
     "text": "Holds all data required to draw a scene with the forward pipeline. See man.ForwardPipeline."
+  },
+  {
+    "title": "SceneGaussianSplatRenderContext",
+    "href": "api/squirrel/classes.html#scenegaussiansplatrendercontext",
+    "kind": "class",
+    "text": "Retained scene Gaussian renderer state. Create it with CreateSceneGaussianSplatRenderContextFromAssets or CreateSceneGaussianSplatRenderContextFromFile, reuse it for one camera/rendering consumer, then destroy it before render shutdown. | F"
   },
   {
     "title": "SceneLuaVM",
@@ -14802,6 +14952,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "CreateSceneGaussianSplatRenderContextFromAssets",
+    "href": "api/squirrel/functions.html#createscenegaussiansplatrendercontextfromassets",
+    "kind": "function",
+    "text": "Create a retained scene Gaussian context using compiled shaders from the mounted asset namespace. Pass the Gaussian shader directory, typically `core/gaussian_splatting`. Native shader initialization is lazy; submission reports missing capa"
+  },
+  {
+    "title": "CreateSceneGaussianSplatRenderContextFromFile",
+    "href": "api/squirrel/functions.html#createscenegaussiansplatrendercontextfromfile",
+    "kind": "function",
+    "text": "Create a retained scene Gaussian context using compiled shaders from the filesystem. Pass the Gaussian shader directory, typically `core/gaussian_splatting`. Native shader initialization is lazy; submission reports missing capabilities or r"
+  },
+  {
     "title": "CreateSceneRootNode",
     "href": "api/squirrel/functions.html#createscenerootnode",
     "kind": "function",
@@ -14986,6 +15148,12 @@ window.HG_SEARCH_INDEX = [
     "href": "api/squirrel/functions.html#destroysao",
     "kind": "function",
     "text": "Destroy an ambient occlusion post process object and its resources."
+  },
+  {
+    "title": "DestroySceneGaussianSplatRenderContext",
+    "href": "api/squirrel/functions.html#destroyscenegaussiansplatrendercontext",
+    "kind": "function",
+    "text": "Release the Gaussian rendering context before render shutdown. Shared model assets remain owned by PipelineResources. Do not reuse the destroyed context."
   },
   {
     "title": "DestroyTexture",
@@ -17268,6 +17436,18 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "LoadGaussianSplatAssetFromAssets",
+    "href": "api/squirrel/functions.html#loadgaussiansplatassetfromassets",
+    "kind": "function",
+    "text": "Load/cache a compiled `.hgs` Gaussian asset into PipelineResources from the mounted asset namespace. Return a shared GaussianSplatModelRef for scene components. Compile source PLY/splat/SPZ files with AssetC first. See man.GaussianSplatting"
+  },
+  {
+    "title": "LoadGaussianSplatAssetFromFile",
+    "href": "api/squirrel/functions.html#loadgaussiansplatassetfromfile",
+    "kind": "function",
+    "text": "Load/cache a compiled `.hgs` Gaussian asset into PipelineResources from a filesystem path. Return a shared GaussianSplatModelRef for scene components. Compile source PLY/splat/SPZ files with AssetC first. See man.GaussianSplatting."
+  },
+  {
     "title": "LoadGaussianSplatModelFromAssets",
     "href": "api/squirrel/functions.html#loadgaussiansplatmodelfromassets",
     "kind": "function",
@@ -18933,19 +19113,19 @@ window.HG_SEARCH_INDEX = [
     "title": "SubmitGaussianSplats",
     "href": "api/squirrel/functions.html#submitgaussiansplats",
     "kind": "function",
-    "text": ""
+    "text": "Submit a set of Gaussian model instances with a common global depth sort. Retain the renderer and render data across frames. The function advances `next_view`, preserves target color/depth, and does not call Frame. Native splats use premult"
   },
   {
     "title": "SubmitSceneToForwardPipeline",
     "href": "api/squirrel/functions.html#submitscenetoforwardpipeline",
     "kind": "function",
-    "text": "Submit a scene to a forward pipeline. See PrepareSceneForwardPipelineCommonRenderData and PrepareSceneForwardPipelineViewDependentRenderData if you need to render the same scene from different points of view."
+    "text": "Submit a scene to a forward pipeline. See PrepareSceneForwardPipelineCommonRenderData and PrepareSceneForwardPipelineViewDependentRenderData if you need to render the same scene from different points of view. Gaussian overloads accept a Sce"
   },
   {
     "title": "SubmitSceneToPipeline",
     "href": "api/squirrel/functions.html#submitscenetopipeline",
     "kind": "function",
-    "text": "See SubmitSceneToForwardPipeline."
+    "text": "Submit a scene and return the next free view ID and pass mapping. See SubmitSceneToForwardPipeline. To render Gaussian components, use an overload with a SceneGaussianSplatRenderContext. Both classic Forward and Forward AAA support this con"
   },
   {
     "title": "SwapFileExtension",
@@ -19484,6 +19664,12 @@ window.HG_SEARCH_INDEX = [
   {
     "title": "GamepadButton",
     "href": "api/squirrel/constants.html#gamepadbutton",
+    "kind": "enumeration",
+    "text": ""
+  },
+  {
+    "title": "GaussianSplatDisplayMode",
+    "href": "api/squirrel/constants.html#gaussiansplatdisplaymode",
     "kind": "enumeration",
     "text": ""
   },
