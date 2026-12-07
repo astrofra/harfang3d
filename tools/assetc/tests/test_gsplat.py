@@ -21,6 +21,15 @@ native = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
 
 
+def copy_host_tool(executable, directory):
+    shutil.copy2(executable, directory / executable.name)
+    # Installed macOS tools use sibling @rpath libraries. Copy their runtime
+    # too when exercising relocated/literal toolchain paths (also Windows DLLs).
+    for pattern in ('*.dylib', '*.dll'):
+        for runtime in executable.parent.glob(pattern):
+            shutil.copy2(runtime, directory / runtime.name)
+
+
 class GaussianAssetTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix=self._testMethodName + ' ', dir=OUTPUT))
@@ -91,7 +100,7 @@ class GaussianAssetTests(unittest.TestCase):
         self.assertEqual(stamp, self.hgs.stat().st_mtime_ns)
         missing = self.root / 'missing reducer'
         missing.mkdir()
-        shutil.copy2(GSPLATC, missing / GSPLATC.name)
+        copy_host_tool(GSPLATC, missing)
         self.assertIn('MissingGaussianSplatReducer', self.invoke(toolchain=missing, success=False))
         self.metadata()
         self.invoke(toolchain=missing)  # Legacy conversion never requires the reducer.
@@ -102,7 +111,7 @@ class GaussianAssetTests(unittest.TestCase):
             self.skipTest('pass --gauss-simplify to exercise the external tool')
         toolchain = self.root / "tools 'literal $x `echo nope`"
         toolchain.mkdir()
-        shutil.copy2(GSPLATC, toolchain / GSPLATC.name)
+        copy_host_tool(GSPLATC, toolchain)
         reducer = toolchain / 'gauss_simplify'
         wrapper = '#!/bin/sh\nexec ' + shlex.quote(str(REDUCER)) + ' "$@"\n'
         reducer.write_text(wrapper)
@@ -412,11 +421,9 @@ if __name__ == '__main__':
     OUTPUT.mkdir(parents=True, exist_ok=True)
     TOOLCHAIN = OUTPUT / 'toolchain with spaces'
     TOOLCHAIN.mkdir(exist_ok=True)
-    shutil.copy2(GSPLATC, TOOLCHAIN / ('gsplatc.exe' if os.name == 'nt' else 'gsplatc'))
+    copy_host_tool(GSPLATC, TOOLCHAIN)
     if REDUCER:
-        shutil.copy2(REDUCER, TOOLCHAIN / REDUCER.name)
-        for runtime in REDUCER.parent.glob('libomp*.dylib'):
-            shutil.copy2(runtime, TOOLCHAIN / runtime.name)
+        copy_host_tool(REDUCER, TOOLCHAIN)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(GaussianAssetTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     (OUTPUT / 'summary.json').write_text(json.dumps({'passed': result.wasSuccessful(),

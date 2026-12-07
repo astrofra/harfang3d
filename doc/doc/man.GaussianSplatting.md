@@ -14,7 +14,9 @@ assetc -api MTL -platform osx resources resources_compiled
 
 For Windows/D3D11, use `-api DX11 -platform windows`. Source formats, storage precision, SH degree, point-count limits and metadata are described in [man.AssetCompiler]. Ordinary mesh PLY files are not Gaussian captures.
 
-The asset's `.meta` file can select uniform reduction or the external `gauss_simplify` tool. GaussSimplify merges Gaussians using their spatial extent, opacity and appearance, including SH coefficients. It runs offline beside `gsplatc`; it is not linked into the renderer. Reduction is lossy: compare silhouettes, thin details and view-dependent appearance at the intended viewing distances.
+The asset's `.meta` file can select uniform reduction or the external `gauss_simplify` tool. HARFANG uses the Astrofra fork with appearance ranking and projected coverage fitting enabled. Merge selection considers covariance shape and orientation, opacity, projected area and all retained SH coefficients. Merged opacity and scale are fitted to reduce changes in coverage. The tool runs offline beside `gsplatc`; it is not linked into the renderer.
+
+Reduction is lossy: compare silhouettes, thin details and view-dependent appearance at the intended viewing distances. A hard point budget can still remove visible detail; increasing it is preferable to accepting blurred silhouettes or holes. Keep the original SH degree while judging count reduction. Existing `gauss-simplify` metadata uses the new method automatically after updating the toolchain and recooking; AssetC tracks the reducer binary in its cache.
 
 `pre-translate` (XYZ), `pre-rotate` (XYZ degrees, YXZ Euler order) and positive uniform `pre-scale` bake a transform during cooking. Rotation updates the covariance and SH appearance as well as positions. Node transforms apply afterwards. For an upside-down capture, a pre-rotation of `[180, 0, 0]` may be appropriate; do not repeat that correction on the node. These fields are also available in Studio's Gaussian asset inspector.
 

@@ -7,6 +7,16 @@ if(CMAKE_VERSION VERSION_LESS 3.26)
 	message(FATAL_ERROR "GaussSimplify requires CMake 3.26+. Set HG_BUILD_GAUSS_SIMPLIFY=OFF to omit this optional tool.")
 endif()
 include(ExternalProject)
+set(HG_GAUSS_SIMPLIFY_SOURCE_DIR "" CACHE PATH "Optional local checkout of the Astrofra GaussSimplify fork")
+if(HG_GAUSS_SIMPLIFY_SOURCE_DIR)
+	if(NOT EXISTS "${HG_GAUSS_SIMPLIFY_SOURCE_DIR}/CMakeLists.txt")
+		message(FATAL_ERROR "HG_GAUSS_SIMPLIFY_SOURCE_DIR must point to a GaussSimplify checkout")
+	endif()
+	set(_gs_source SOURCE_DIR "${HG_GAUSS_SIMPLIFY_SOURCE_DIR}" DOWNLOAD_COMMAND "" UPDATE_COMMAND "" BUILD_ALWAYS TRUE)
+else()
+	set(_gs_source GIT_REPOSITORY https://github.com/astrofra/GaussSimplify.git
+		GIT_TAG ba1d478439ba9d50cb910310373a0c34f3224889 UPDATE_DISCONNECTED TRUE)
+endif()
 set(_gs_build "${CMAKE_CURRENT_BINARY_DIR}/build")
 set(_gs_bin "${_gs_build}/bin/gauss_simplify${CMAKE_EXECUTABLE_SUFFIX}")
 set(_gs_args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
@@ -23,10 +33,7 @@ if(APPLE)
 	list(APPEND _gs_args -DOpenMP_ROOT=${_gs_omp_root} -DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES})
 endif()
 ExternalProject_Add(gauss_simplify_external
-	GIT_REPOSITORY https://github.com/3dgscloud/GaussSimplify.git
-	GIT_TAG ef09e73907df959767902fd2d2b7a2e5a49c59a8
-	UPDATE_DISCONNECTED TRUE
-	PATCH_COMMAND "${CMAKE_COMMAND}" -DSOURCE=<SOURCE_DIR> -P "${CMAKE_CURRENT_SOURCE_DIR}/prepare_source.cmake"
+	${_gs_source}
 	BINARY_DIR "${_gs_build}"
 	CMAKE_ARGS ${_gs_args}
 	BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release --target gauss_simplify --parallel 8

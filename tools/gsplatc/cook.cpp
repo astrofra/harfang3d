@@ -171,7 +171,7 @@ bool ReduceGaussianSplats(hg::GaussianSplatData &data, const std::string &execut
 			return false;
 		}
 		const int status = RunReducer({fs::absolute(executable).string(), input.string(), output.string(), "--target", std::to_string(target),
-			"--prune-threshold", "0", "--sh-degree", std::to_string(data.sh_degree)});
+			"--prune-threshold", "0", "--sh-degree", std::to_string(data.sh_degree), "--metric", "appearance", "--opacity-mode", "coverage"});
 		if (status != 0) {
 			error = "GaussSimplify failed with exit status " + std::to_string(status);
 			return false;

@@ -6,9 +6,9 @@ Status: implemented on `gsplat-editor`, validated on macOS ARM64 / Metal, 2026-1
 
 AssetC delegates import to `gsplatc`. When explicitly selected, `gsplatc` invokes GaussSimplify as a separate executable in the AssetC host toolchain. The build integration lives in `tools/gauss_simplify`; no GaussSimplify library is linked into HARFANG, Studio, AssetC or `gsplatc`. Runtime rendering and scene components continue to consume ordinary HGS2 assets.
 
-GaussSimplify v0.1.3 is pinned to `ef09e73907df959767902fd2d2b7a2e5a49c59a8`, GaussForge v0.5.5 to `2ad4a38557dd47d130fd8717971e230a18ff9a72`. An isolated ExternalProject keeps their dependencies separate from the engine's dependencies. Build-only patches remove host-specific `-march=native` and the unused benchmark target. CMake 3.26+, C++17 and OpenMP are required; first build downloads the sources. `HG_BUILD_GAUSS_SIMPLIFY=OFF` retains the ordinary converter.
+The Astrofra GaussSimplify fork v0.2.0 is pinned to `ba1d478439ba9d50cb910310373a0c34f3224889`, GaussForge v0.5.5 to `2ad4a38557dd47d130fd8717971e230a18ff9a72`. An isolated ExternalProject keeps their dependencies separate from the engine's dependencies. The fork owns portable build defaults; HARFANG no longer patches reducer sources. CMake 3.26+, C++17 and OpenMP are required; first build downloads the sources. `HG_BUILD_GAUSS_SIMPLIFY=OFF` retains the ordinary converter. `HG_GAUSS_SIMPLIFY_SOURCE_DIR` optionally selects a persistent local fork checkout for development.
 
-On the validated machine the Release executable is 908,608 bytes and its OpenMP runtime is 737,680 bytes, approximately 1.57 MiB together. The macOS package uses a relative loader path and includes dependency license notices. The full Studio macOS packager checks that both files are installed and that the installed reducer can execute. Windows and Linux remain unvalidated.
+The original v0.1.3 integration's Release executable was 908,608 bytes and its OpenMP runtime 737,680 bytes, approximately 1.57 MiB together. Sizes change with the fork revision. The macOS package uses a relative loader path and includes dependency license notices. The full Studio macOS packager checks that both files are installed and that the installed reducer can execute. Windows and Linux remain unvalidated.
 
 ## Metadata and Studio
 
@@ -26,7 +26,7 @@ GaussSimplify requires a positive `max-count`. Each setting inherits individuall
 ## Cooking contract
 
 1. Import and validate source attributes, with the selected maximum SH degree.
-2. Reduce in source coordinates when requested, starting from the complete input rather than a midpoint subset. Exchange float32 Graphdeco PLY files in a separate temporary directory per job. Disable opacity threshold pruning.
+2. Reduce in source coordinates when requested, starting from the complete input rather than a midpoint subset. Exchange float32 Graphdeco PLY files in a separate temporary directory per job. Disable opacity threshold pruning. Select `--metric appearance --opacity-mode coverage` to rank by covariance/opacity/SH and fit projected alpha coverage; see the [fork quality report](GSPLAT_FORK_QUALITY.md).
 3. Restore source count and antialiasing metadata omitted by the external PLY writer.
 4. Optionally normalize using the **complete original source** position bounds.
 5. Bake uniform scale, then rotation, then translation.
@@ -69,7 +69,7 @@ python3 harfang3d/tools/gsplatc/test_cook.py \
 
 GPU arguments are optional for headless builders. `--renderer dx11` selects the corresponding GPU test backend on Windows; that run has not been performed.
 
-## Saari end-to-end check
+## Initial Saari end-to-end check (upstream v0.1.3)
 
 The tutorial's `saari-probe.spz` was copied into an isolated test source directory and cooked by the **installed** AssetC/gsplatc/GaussSimplify toolchain:
 
@@ -82,6 +82,6 @@ The tutorial's `saari-probe.spz` was copied into an isolated test source directo
 | Total wall time, single run | 8.88 s |
 | Runtime check | Six 1280×720 Metal views rendered successfully |
 
-This confirms the toolchain works; it is **not** a new visual-quality acceptance result. GaussSimplify merges covariance, opacity and SH but chooses pairs by spatial proximity. Reducing Saari changes detail and coverage, as measured in the [feasibility study](SPECS_GAUSSIAN_SPLATTING_OFFLINE_OPTIMIZATION.md). The original tutorial assets and their reduction settings remain unchanged.
+This historical check confirms the toolchain works; it is **not** a visual-quality acceptance result. Upstream GaussSimplify merges covariance, opacity and SH but chooses pairs by spatial proximity. The current fork changes this selection and the opacity fit; new measurements are recorded in [GSPLAT_FORK_QUALITY.md](GSPLAT_FORK_QUALITY.md). The original tutorial assets and their reduction settings remain unchanged by these tests.
 
 The external mode currently imports the full source within HARFANG's existing count/expanded-size limits. Smaller output targets do not bypass input limits. Parallel AssetC jobs can have substantial combined memory use; large batches should limit the number of simultaneous cooks. Quality-constrained merging, automated view-dependent acceptance and nonuniform baked scale are future work.

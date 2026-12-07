@@ -1,6 +1,6 @@
 # Native command-line Gaussian optimization: Saari feasibility study
 
-Implementation follow-up: the external GaussSimplify tool, AssetC cooking and Studio import transforms are now available; see [GSPLAT_COOKING_IMPLEMENTATION.md](GSPLAT_COOKING_IMPLEMENTATION.md). The quality measurements and limitations below still apply.
+Implementation follow-up: the external GaussSimplify tool, AssetC cooking and Studio import transforms are now available; see [GSPLAT_COOKING_IMPLEMENTATION.md](GSPLAT_COOKING_IMPLEMENTATION.md). The Astrofra fork now improves merge ranking and projected coverage: see [GSPLAT_FORK_QUALITY.md](GSPLAT_FORK_QUALITY.md) for newer measurements. The measurements below are the historical upstream baseline, not the current fork's results.
 
 Date: 2026-12-07. HARFANG baseline: `8af48ee` (`gsplat-editor`).
 
