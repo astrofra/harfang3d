@@ -1,5 +1,7 @@
 # Native command-line Gaussian optimization: Saari feasibility study
 
+Implementation follow-up: the external GaussSimplify tool, AssetC cooking and Studio import transforms are now available; see [GSPLAT_COOKING_IMPLEMENTATION.md](GSPLAT_COOKING_IMPLEMENTATION.md). The quality measurements and limitations below still apply.
+
 Date: 2026-12-07. HARFANG baseline: `8af48ee` (`gsplat-editor`).
 
 ## Decision

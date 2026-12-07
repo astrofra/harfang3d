@@ -1,16 +1,39 @@
 // HARFANG(R) Copyright (C) 2026 Emmanuel Julien, NWNC HARFANG. Released under GPL/LGPL/Commercial Licence, see licence.txt for details.
 
+#include "cook.h"
 #include "engine/gaussian_splat_data.h"
 
-#include <cerrno>
 #include <cctype>
+#include <cerrno>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <new>
+#include <set>
 #include <string>
 
 namespace {
+
+bool ParseFloat(const std::string &text, float &value) {
+	if (text.empty())
+		return false;
+	errno = 0;
+	char *end = nullptr;
+	value = std::strtof(text.c_str(), &end);
+	return (!errno || (errno == ERANGE && value != 0)) && end == text.c_str() + text.size() && std::isfinite(value);
+}
+
+bool ParseVector(const std::string &text, hg::Vec3 &value) {
+	size_t start = 0;
+	for (int a = 0; a < 3; ++a) {
+		const auto end = text.find(',', start);
+		if ((a < 2) != (end != std::string::npos) || !ParseFloat(text.substr(start, end - start), value[a]))
+			return false;
+		start = end + 1;
+	}
+	return true;
+}
 
 bool ParseCount(const std::string &text, uint32_t &value) {
 	if (text.empty() || text[0] == '-')
@@ -36,9 +59,14 @@ std::string InputExtension(const std::string &path) {
 
 void Usage() {
 	std::cout << "Usage: gsplatc INPUT.ply|INPUT.splat|INPUT.spz OUTPUT.hgs [--max-count N] [--sh-degree 0..3] [--normalize] [--storage quantized|float32]\n"
-		"Supported inputs: strict binary_little_endian PLY, headerless 32-byte .splat, and gzip SPZ versions 2/3 (SH degree 0..3).\n"
-		"Default storage: quantized HGS2 with compressed blocks. Omitted --max-count retains all source splats; explicit reduction requires 1.."
-		<< hg::GaussianSplatMaxCount << ". Reduction uses deterministic midpoint uniform selection.\n";
+				 "Supported inputs: strict binary_little_endian PLY, headerless 32-byte .splat, and gzip SPZ versions 2/3 (SH degree 0..3).\n"
+				 "Default storage: quantized HGS2 with compressed blocks. Omitted --max-count retains all source splats; explicit reduction requires 1.."
+			  << hg::GaussianSplatMaxCount
+			  << ". Reduction defaults to deterministic midpoint uniform selection.\n"
+				 "  --gauss-simplify PATH   External reducer; requires --max-count N.\n"
+				 "  --pre-translate X,Y,Z  Translation baked after normalization and rotation.\n"
+				 "  --pre-rotate X,Y,Z     Euler rotation in degrees (HARFANG default order), including covariance and SH.\n"
+				 "  --pre-scale S          Positive uniform scale, applied before rotation and translation.\n";
 }
 
 } // namespace
@@ -52,10 +80,31 @@ int main(int argc, char **argv) {
 	hg::GaussianSplatWriteOptions write_options;
 	hg::GaussianSplatWriteStats stats;
 	std::string input, output;
+	std::string reducer;
+	GaussianCookTransform transform;
+	std::set<std::string> cook_seen;
 	bool max_seen = false, degree_seen = false, normalize_seen = false, storage_seen = false;
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
-		if (arg == "--max-count" || arg == "--sh-degree") {
+		if (arg == "--gauss-simplify" || arg == "--pre-translate" || arg == "--pre-rotate" || arg == "--pre-scale") {
+			if (!cook_seen.insert(arg).second || i + 1 >= argc) {
+				std::cerr << arg << " must be unique and followed by a value\n";
+				return 2;
+			}
+			const std::string value = argv[++i];
+			bool valid = true;
+			if (arg == "--gauss-simplify") {
+				reducer = value;
+				valid = !value.empty();
+			} else if (arg == "--pre-scale")
+				valid = ParseFloat(value, transform.scale) && transform.scale > 0;
+			else
+				valid = ParseVector(value, arg == "--pre-translate" ? transform.translate : transform.rotate_degrees);
+			if (!valid) {
+				std::cerr << "Invalid value for " << arg << '\n';
+				return 2;
+			}
+		} else if (arg == "--max-count" || arg == "--sh-degree") {
 			if (i + 1 >= argc) {
 				std::cerr << "Missing value for " << arg << '\n';
 				return 2;
@@ -118,6 +167,16 @@ int main(int argc, char **argv) {
 		Usage();
 		return 2;
 	}
+	if (!reducer.empty() && !max_seen) {
+		std::cerr << "--gauss-simplify requires --max-count\n";
+		return 2;
+	}
+	const uint32_t target = options.max_count;
+	const bool normalize_after_reduction = !reducer.empty() && options.normalize;
+	if (!reducer.empty()) {
+		options.max_count = 0;
+		options.normalize = false;
+	}
 	const std::string extension = InputExtension(input);
 	hg::GaussianSplatDataResult imported;
 	if (extension == "ply")
@@ -135,19 +194,25 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 	std::string error;
+	const auto source_min = imported.data.bounds_min, source_max = imported.data.bounds_max;
+	if ((!reducer.empty() && !ReduceGaussianSplats(imported.data, reducer, target, error)) ||
+		!BakeGaussianTransform(imported.data, transform, normalize_after_reduction, source_min, source_max, error)) {
+		std::cerr << "gsplatc: " << error << '\n';
+		return 1;
+	}
 	if (!hg::WriteGaussianSplatDataToFile(imported.data, output.c_str(), &error, write_options, &stats)) {
 		std::cerr << "gsplatc: " << error << '\n';
 		return 1;
 	}
 	const auto &data = imported.data;
 	std::cout << "Source splats: " << data.source_count << "\nRetained splats: " << data.count << "\nSH degree: " << data.sh_degree
-		<< "\nBounds min: " << data.bounds_min.x << ' ' << data.bounds_min.y << ' ' << data.bounds_min.z << "\nBounds max: " << data.bounds_max.x << ' '
-		<< data.bounds_max.y << ' ' << data.bounds_max.z << "\nPostshot antialiasing: " << (data.antialiased ? 1 : 0) << "\nNormalized: "
-		<< (data.normalized ? 1 : 0) << "\nStorage: " << (write_options.storage == hg::GaussianSplatStorage::Quantized ? "quantized" : "float32")
-		<< "\nUncompressed block bytes: " << stats.uncompressed_bytes << "\nOutput bytes: " << stats.stored_bytes
-		<< "\nMaximum quantization errors: position(L2)=" << stats.max_position_error << " scale(relative)=" << stats.max_scale_relative_error
-		<< " opacity=" << stats.max_opacity_error << " DC=" << stats.max_dc_error << " SH=" << stats.max_sh_error
-		<< " quaternion(sign-equivalent L2)=" << stats.max_quaternion_error
-		<< "\nQuantization clipping: none (adaptive block ranges)\n";
+			  << "\nBounds min: " << data.bounds_min.x << ' ' << data.bounds_min.y << ' ' << data.bounds_min.z << "\nBounds max: " << data.bounds_max.x << ' '
+			  << data.bounds_max.y << ' ' << data.bounds_max.z << "\nPostshot antialiasing: " << (data.antialiased ? 1 : 0)
+			  << "\nNormalized: " << (data.normalized ? 1 : 0)
+			  << "\nStorage: " << (write_options.storage == hg::GaussianSplatStorage::Quantized ? "quantized" : "float32")
+			  << "\nUncompressed block bytes: " << stats.uncompressed_bytes << "\nOutput bytes: " << stats.stored_bytes
+			  << "\nMaximum quantization errors: position(L2)=" << stats.max_position_error << " scale(relative)=" << stats.max_scale_relative_error
+			  << " opacity=" << stats.max_opacity_error << " DC=" << stats.max_dc_error << " SH=" << stats.max_sh_error
+			  << " quaternion(sign-equivalent L2)=" << stats.max_quaternion_error << "\nQuantization clipping: none (adaptive block ranges)\n";
 	return 0;
 }

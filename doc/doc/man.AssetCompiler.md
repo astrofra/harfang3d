@@ -141,6 +141,63 @@ Parameter | Default | Meaning
 `sh-degree` | 3 | Maximum stored spherical-harmonics degree, integer 0–3. Missing source bands are not invented.
 `storage` | `quantized` | `quantized` for adaptive quantization and block compression; `float32` for lossless canonical attributes with block compression.
 `normalize` | false | Boolean. Center the full source position bounds and uniformly scale their largest extent to two units; otherwise preserve source coordinates.
+`reduction` | `uniform` | `uniform` retains the existing midpoint selection. `gauss-simplify` invokes the external merger and requires a positive `max-count`.
+`pre-translate` | `[0,0,0]` | Translation XYZ baked into the compiled asset, in output units.
+`pre-rotate` | `[0,0,0]` | Euler XYZ angles in degrees, using HARFANG's default YXZ rotation order. Rotates centres, covariance axes and SH0–3 appearance.
+`pre-scale` | `1` | Positive finite **uniform** scale baked into centres and Gaussian axis lengths. Reflections and nonuniform scales are unsupported.
+
+For example, reduce an upside-down source and correct its orientation at cooking:
+
+```json
+{
+  "profiles": {
+    "default": {
+      "type": "gaussian-splat",
+      "reduction": "gauss-simplify",
+      "max-count": 250000,
+      "sh-degree": 3,
+      "storage": "quantized",
+      "normalize": true,
+      "pre-translate": [0, 0, 0],
+      "pre-rotate": [180, 0, 0],
+      "pre-scale": 1
+    }
+  }
+}
+```
+
+Cooking applies **reduction → optional normalization → uniform scale → rotation →
+translation**. Normalization uses the original complete source position bounds,
+even when reduction changes the resulting bounds. Pre-rotation is about the
+origin after optional normalization. A node's Transform applies afterwards;
+remove an existing orientation correction from the node if the same correction
+is now baked into the asset. The source file itself is never rewritten.
+
+`gauss_simplify` is a standalone host executable, installed beside `gsplatc`,
+with no link into the engine or Studio. `gsplatc` imports the complete source,
+exchanges temporary float PLY data with it, restores the source count and
+antialiasing flag, then bakes transforms and writes HGS2. No opacity threshold
+pruning is requested. Covariance, opacity and SH participate in merging, but
+pair selection is spatial: this is a lossy operation whose visual quality must
+be reviewed. No renderer or compute-shader changes are needed.
+
+The external mode needs the complete imported model to fit the native importer
+limits; a lower target does not bypass that requirement. A target at or above
+the input count skips merging. Missing/failing reducers fail the build; there
+is no automatic fallback to uniform selection. Reducer executable contents,
+converter contents and all cooking fields participate in the incremental cache.
+
+Equivalent direct invocation:
+
+```sh
+gsplatc plant.splat plant.hgs --max-count 250000 \
+  --gauss-simplify /path/to/toolchain/gauss_simplify \
+  --normalize --pre-rotate 180,0,0 --pre-scale 1 --pre-translate 0,0,0
+```
+
+Building the reducer requires CMake 3.26+, C++17 and OpenMP; see
+[`tools/gauss_simplify/README.md`](../../tools/gauss_simplify/README.md).
+Set `HG_BUILD_GAUSS_SIMPLIFY=OFF` to build conversion tools without the reducer.
 
 Selected profiles inherit each missing field from `default`. An explicit cap in
 `default` therefore also applies to `reference` or another profile unless that
