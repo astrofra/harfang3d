@@ -1,4 +1,4 @@
-# Native, single-backend distribution of the unchanged Gaussian Lua tutorial.
+# Native, single-backend distribution of the standalone and scene Gaussian Lua tutorials.
 if(CMAKE_CROSSCOMPILING OR NOT (APPLE OR WIN32))
 	return()
 endif()
@@ -50,4 +50,15 @@ add_custom_target(gsplat_tutorial_smoke
 		"${_gsplat_root}/app/$<TARGET_FILE_NAME:lua>"
 		"${CMAKE_SOURCE_DIR}/harfang/tests/gaussian_splatting_runner.lua"
 		. gaussian_splatting.lua 60 "${_gsplat_root}/tutorial-space" space
+	DEPENDS gsplat_tutorial_package USES_TERMINAL VERBATIM)
+add_custom_target(gsplat_scene_tutorial_run
+	COMMAND "${CMAKE_COMMAND}" -E chdir "${_gsplat_root}/app"
+		"${CMAKE_COMMAND}" -E env "LUA_CPATH=./?.so;./?.dll;;"
+		"${_gsplat_root}/app/$<TARGET_FILE_NAME:lua>" gaussian_splatting_scene.lua
+	DEPENDS gsplat_tutorial_package USES_TERMINAL VERBATIM)
+add_custom_target(gsplat_scene_tutorial_smoke
+	COMMAND "${CMAKE_COMMAND}" -E chdir "${_gsplat_root}/app"
+		"${_gsplat_root}/app/$<TARGET_FILE_NAME:lua>"
+		"${CMAKE_SOURCE_DIR}/harfang/tests/gaussian_splatting_scene_runner.lua"
+		. gaussian_splatting_scene.lua "${_gsplat_root}/scene-tutorial"
 	DEPENDS gsplat_tutorial_package USES_TERMINAL VERBATIM)

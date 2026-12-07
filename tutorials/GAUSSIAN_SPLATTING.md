@@ -1,6 +1,8 @@
 # Gaussian splatting: Houseplant and Saari
 
-[gaussian_splatting.lua](gaussian_splatting.lua) is the single Lua Gaussian tutorial. It preloads Houseplant and Saari during setup, then switches between them through a small ImGui panel or the Space key. Each model keeps its own native trackball camera, SH setting and render data. Switching does not reload either file.
+[gaussian_splatting.lua](gaussian_splatting.lua) is the standalone Lua Gaussian tutorial. It preloads Houseplant and Saari during setup, then switches between them through a small ImGui panel or the Space key. Each model keeps its own native trackball camera, SH setting and render data. Switching does not reload either file.
+
+For node components, shared assets, parent transforms, opaque meshes, culling and explicit point preview, see the companion [scene graph tutorial](GAUSSIAN_SPLATTING_SCENE.md). The standalone example remains unchanged.
 
 C++ owns HGS2 loading, GPU resources, covariance projection, spherical harmonics, depth sorting and drawing. Lua owns the interface, window, model selection and RGB orientation gizmo. No companion Lua modules or Python preparation/launch tools are needed. The tutorial contains no assertions; developer checks live under `harfang/tests`.
 
@@ -28,7 +30,7 @@ cmake --build ../build/lua-cmake --config Release --target gsplat_tutorial_packa
 ../build/lua-cmake/gaussian_splatting/Release/app/run.command
 ```
 
-The package target builds Lua, its native module and the host asset tools, checks the tutorial core mirror, compiles the canonical Gaussian/ImGui shaders and tutorial gizmo for Metal, and converts both models through `assetc`. It stages the original Lua source and installed native dependencies under `../build/lua-cmake/gaussian_splatting/Release/app/`. `run.command` sets its own working directory and module path. This directory can be moved as a unit; no developer `DYLD_LIBRARY_PATH` or Python runtime is required.
+The package target builds Lua, its native module and the host asset tools, checks the tutorial core mirror, compiles the canonical Gaussian/ImGui/default forward shaders and tutorial gizmo for Metal, and converts both models through `assetc`. It stages both Lua tutorials and installed native dependencies under `../build/lua-cmake/gaussian_splatting/Release/app/`. `run.command` launches this standalone example; `run_scene.command` launches the scene graph example. Both set their working directory and module path. This directory can be moved as a unit; no developer `DYLD_LIBRARY_PATH` or Python runtime is required. Windows packages provide the corresponding `.bat` launchers.
 
 `gsplat_tutorial_run` builds and opens the application directly. `gsplat_tutorial_smoke` builds and runs two automated 60-frame tutorials (GUI and Space switching), saving Houseplant/Saari captures beside `app/`. Both runs require all 1,307,339 Saari splats. GPU targets require an interactive graphics session:
 

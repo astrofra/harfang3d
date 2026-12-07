@@ -4,6 +4,8 @@ Date: 2026-12-07. Branch: `gsplat-editor` in both `harfang3d` and the sibling `h
 
 This implements the classic-forward baseline of [the scene/Studio proposal](SPECS_GAUSSIAN_SPLATTING_STUDIO_SCENE_COMPONENT.md). It reuses the native C++ Gaussian renderer and adds a persistent scene component, shared resources, conservative node culling and an explicit point preview. AAA remains outside this delivery.
 
+The runnable [Lua scene tutorial](../tutorials/GAUSSIAN_SPLATTING_SCENE.md) demonstrates this API with shared Houseplant assets, hierarchy, opaque meshes, culling and point preview. It ships alongside the original standalone Gaussian tutorial.
+
 ## Runtime
 
 `Scene::CreateGaussianSplat` creates a component with an asset reference, opacity and enabled flag. `Node::SetGaussianSplat`, `GetGaussianSplat`, `HasGaussianSplat` and `RemoveGaussianSplat` follow the existing component API. Node transforms, including parent transforms, drive the instance. Positive uniform world scale is required by native rendering; unsupported transforms are reported per node. A node can carry both Object and GaussianSplat components.
