@@ -36,6 +36,7 @@
 <li><a class="" href="pipelineshader.html">Writing a Pipeline Shader</a></li>
 <li><a class="" href="views.html">Drawing to Views</a></li>
 <li><a class="" href="forwardpipeline.html">Using the Forward Pipeline</a></li>
+<li><a class="" href="gaussiansplatting.html">Gaussian Splatting</a></li>
 <li class="doc-nav-spacer"></li>
 <li><a class="" href="ownership.html">Ownership &amp; References</a></li>
 <li><a class="" href="coordinateandunitsystem.html">Coordinates and Units System</a></li>
@@ -102,29 +103,29 @@
 <li>Submit eye framebuffers to the device using <a href="../api/cpython/functions.html#openvrsubmitframe">OpenVRSubmitFrame</a>.</li>
 </ol>
 <p>The following Python code implements the complete render loop to efficiently display a scene in VR.</p>
-<div class="codehilite"><pre><span></span><code><span class="n">scene</span><span class="o">.</span><span class="n">Update</span><span class="p">(</span><span class="n">hg</span><span class="o">.</span><span class="n">TickClock</span><span class="p">())</span>
+<pre class="codehilite"><code class="language-python">scene.Update(hg.TickClock())
 
-<span class="n">vr_state</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">OpenVRGetState</span><span class="p">(</span><span class="n">cam</span><span class="o">.</span><span class="n">GetTransform</span><span class="p">()</span><span class="o">.</span><span class="n">GetWorld</span><span class="p">(),</span> <span class="n">cam</span><span class="o">.</span><span class="n">GetCamera</span><span class="p">()</span><span class="o">.</span><span class="n">GetZNear</span><span class="p">(),</span> <span class="n">cam</span><span class="o">.</span><span class="n">GetCamera</span><span class="p">()</span><span class="o">.</span><span class="n">GetZFar</span><span class="p">())</span>
-<span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">OpenVRStateToViewState</span><span class="p">(</span><span class="n">vr_state</span><span class="p">)</span>
-<span class="n">vr_eye_rect</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">IntRect</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">vr_state</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">vr_state</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
+vr_state = hg.OpenVRGetState(cam.GetTransform().GetWorld(), cam.GetCamera().GetZNear(), cam.GetCamera().GetZFar())
+left, right = hg.OpenVRStateToViewState(vr_state)
+vr_eye_rect = hg.IntRect(0, 0, vr_state.width, vr_state.height)
 
-<span class="c1"># common, view-independent render data</span>
-<span class="n">vid</span> <span class="o">=</span> <span class="mi">0</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">PrepareSceneForwardPipelineCommonRenderData</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
+# common, view-independent render data
+vid = 0
+vid, pass_ids = hg.PrepareSceneForwardPipelineCommonRenderData(vid, scene, render_data, pipeline, res)
 
-<span class="c1"># view-dependent render data and submit</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">PrepareSceneForwardPipelineViewDependentRenderData</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">left</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">SubmitSceneToForwardPipeline</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">vr_eye_rect</span><span class="p">,</span> <span class="n">left</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">res</span><span class="p">,</span> <span class="n">vr_left_fb</span><span class="o">.</span><span class="n">GetHandle</span><span class="p">())</span>
+# view-dependent render data and submit
+vid, pass_ids = hg.PrepareSceneForwardPipelineViewDependentRenderData(vid, left, scene, render_data, pipeline, res)
+vid, pass_ids = hg.SubmitSceneToForwardPipeline(vid, scene, vr_eye_rect, left, pipeline, render_data, res, vr_left_fb.GetHandle())
 
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">PrepareSceneForwardPipelineViewDependentRenderData</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">SubmitSceneToForwardPipeline</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">vr_eye_rect</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">res</span><span class="p">,</span> <span class="n">vr_right_fb</span><span class="o">.</span><span class="n">GetHandle</span><span class="p">())</span>
+vid, pass_ids = hg.PrepareSceneForwardPipelineViewDependentRenderData(vid, right, scene, render_data, pipeline, res)
+vid, pass_ids = hg.SubmitSceneToForwardPipeline(vid, scene, vr_eye_rect, right, pipeline, render_data, res, vr_right_fb.GetHandle())
 
-<span class="c1"># start rendering</span>
-<span class="n">hg</span><span class="o">.</span><span class="n">Frame</span><span class="p">()</span>
+# start rendering
+hg.Frame()
 
-<span class="c1"># submit to VR device</span>
-<span class="n">hg</span><span class="o">.</span><span class="n">OpenVRSubmitFrame</span><span class="p">(</span><span class="n">vr_left_fb</span><span class="p">,</span> <span class="n">vr_right_fb</span><span class="p">)</span>
-</code></pre></div>
+# submit to VR device
+hg.OpenVRSubmitFrame(vr_left_fb, vr_right_fb)
+</code></pre>
 
 <h3 id="reading-input">Reading Input</h3>
 <p>Reading input from the VR controllers or trackers is done using the <a href="../api/cpython/functions.html#readvrcontroller">ReadVRController</a> and <a href="../api/cpython/functions.html#readvrgenerictracker">ReadVRGenericTracker</a> functions. See <a href="input.html">Reading Input</a> for more information on reading inputs in general.</p>

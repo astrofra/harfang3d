@@ -1,5 +1,6 @@
 -- GPU contract checks for scene fog and the highest-priority point light.
 local module, assets, fixtures, output = assert(arg[1]), assert(arg[2]), assert(arg[3]), assert(arg[4])
+local point_light_compiled = arg[6] ~= 'no-point-light'
 package.cpath = module .. '/?.so;' .. module .. '/?.dll;' .. package.cpath
 local hg = require('harfang')
 hg.WindowSystemInit()
@@ -48,6 +49,7 @@ end
 local checks = 0
 local function compare(reference, actual, gain, fog, fogcolor)
     gain, fog, fogcolor = gain or {1,1,1}, fog or 0, fogcolor or {0,0,0}
+    if not point_light_compiled then gain = {1,1,1} end
     local energy = 0
     for y=0,63 do for x=0,63 do
         local p,q = reference:GetPixelRGBA(x,y),actual:GetPixelRGBA(x,y)

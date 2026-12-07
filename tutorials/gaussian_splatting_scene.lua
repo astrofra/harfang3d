@@ -106,15 +106,11 @@ local function main()
 				context.mode = display == 0 and hg.GSDM_Native or hg.GSDM_Points
 				changed, value = hg.ImGuiCheckbox("GS fog", context.scene_fog)
 				context.scene_fog = value
-				changed, value = hg.ImGuiCheckbox("GS point light", context.scene_point_light)
-				context.scene_point_light = value
-				changed, value = hg.ImGuiSliderFloat("Light gain", context.point_light_strength, 0, 2, "%.2f")
-				context.point_light_strength = value
 				if hg.ImGuiButton("Switch main point light") then
 					warm:GetLight():SetPriority(warm:GetLight():GetPriority() > 1 and 0 or 10)
 				end
 				hg.ImGuiText("GS light: " .. context.main_point_light_name)
-				hg.ImGuiTextWrapped("Prototype: additive light over baked appearance, no shadows.")
+				hg.ImGuiTextWrapped("Scene point light adds to the baked appearance; no shadows.")
 				changed, value = hg.ImGuiCheckbox("Bounding-box culling", context.frustum_culling)
 				context.frustum_culling = value
 				changed, show_occluder = hg.ImGuiCheckbox("Opaque occluder", show_occluder)

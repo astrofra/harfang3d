@@ -18,7 +18,8 @@ void main() {
 	v_color0 = texture2DLod(s_color, uv, 0.0);
 	// Reconstruct the centre, not each billboard corner. View depth in basis.w
 	// avoids the precision loss of unprojecting a depth-buffer value at distance.
-	if (u_gsPointDiffuse.w > 0.0 || u_gsFogState.y != 0.0) {
+	v_color0.rgb = GaussianOutputColor(v_color0.rgb);
+	if (GaussianHasEnvironment()) {
 		vec3 viewPosition = vec3((center.xy - u_gsProjection.zw) * u_gsProjection.xy * basis.w, basis.w);
 		v_color0.rgb = GaussianEnvironment(v_color0.rgb, viewPosition);
 	}

@@ -36,6 +36,7 @@
 <li><a class="" href="pipelineshader.html">Writing a Pipeline Shader</a></li>
 <li><a class="" href="views.html">Drawing to Views</a></li>
 <li><a class="" href="forwardpipeline.html">Using the Forward Pipeline</a></li>
+<li><a class="" href="gaussiansplatting.html">Gaussian Splatting</a></li>
 <li class="doc-nav-spacer"></li>
 <li><a class="" href="ownership.html">Ownership &amp; References</a></li>
 <li><a class="" href="coordinateandunitsystem.html">Coordinates and Units System</a></li>
@@ -157,20 +158,20 @@
 </tbody>
 </table>
 <p>Sending a value from a host CPython VM to an embedded Lua VM and back.</p>
-<div class="codehilite"><pre><span></span><code><span class="c1"># from host Python to embedded Lua</span>
-<span class="n">lua_vm</span><span class="o">.</span><span class="n">SetScriptValue</span><span class="p">(</span><span class="s1">&#39;target_node&#39;</span><span class="p">,</span> <span class="n">lua_vm</span><span class="o">.</span><span class="n">MakeLuaObject</span><span class="p">()</span><span class="o">.</span><span class="n">Pack</span><span class="p">(</span><span class="n">node</span><span class="p">))</span>
+<pre class="codehilite"><code class="language-python"># from host Python to embedded Lua
+lua_vm.SetScriptValue('target_node', lua_vm.MakeLuaObject().Pack(node))
 
-<span class="c1"># from embedded Lua to host Python</span>
-<span class="n">target_node</span> <span class="o">=</span> <span class="n">lua_vm</span><span class="o">.</span><span class="n">GetScriptValue</span><span class="p">(</span><span class="s1">&#39;target_node&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">Unpack</span><span class="p">()</span>
-</code></pre></div>
+# from embedded Lua to host Python
+target_node = lua_vm.GetScriptValue('target_node').Unpack()
+</code></pre>
 
 <p>Sending a value from a host Lua VM to an embedded Lua VM and back.</p>
-<div class="codehilite"><pre><span></span><code><span class="c1">-- from host Lua to embedded Lua</span>
-<span class="n">lua_vm</span><span class="p">.</span><span class="n">SetScriptValue</span><span class="p">(</span><span class="s1">&#39;target_node&#39;</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
+<pre class="codehilite"><code class="language-lua">-- from host Lua to embedded Lua
+lua_vm.SetScriptValue('target_node', node)
 
-<span class="c1">-- from embedded Lua to host Lua</span>
-<span class="n">node</span> <span class="o">=</span> <span class="n">lua_vm</span><span class="p">.</span><span class="n">GetScriptValue</span><span class="p">(</span><span class="s1">&#39;target_node&#39;</span><span class="p">)</span>
-</code></pre></div>
+-- from embedded Lua to host Lua
+node = lua_vm.GetScriptValue('target_node')
+</code></pre>
 
 <h2 id="keeping-the-system-synchronized">Keeping the System Synchronized</h2>
 <p>Call the script system garbage collect method (eg. <a href="../api/cpython/classes.html#sceneluavm_garbagecollect">SceneLuaVM.GarbageCollect</a>) on each update to ensure that destroyed nodes or components are properly removed. If you know that no node or component was destroyed during a particular update, not calling the garbage collector will save on performance.</p>

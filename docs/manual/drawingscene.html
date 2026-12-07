@@ -36,6 +36,7 @@
 <li><a class="" href="pipelineshader.html">Writing a Pipeline Shader</a></li>
 <li><a class="" href="views.html">Drawing to Views</a></li>
 <li><a class="" href="forwardpipeline.html">Using the Forward Pipeline</a></li>
+<li><a class="" href="gaussiansplatting.html">Gaussian Splatting</a></li>
 <li class="doc-nav-spacer"></li>
 <li><a class="" href="ownership.html">Ownership &amp; References</a></li>
 <li><a class="" href="coordinateandunitsystem.html">Coordinates and Units System</a></li>
@@ -85,21 +86,24 @@
 </ol>
 <p>Use the view id returned by a call as the starting view of the next call.</p>
 <p>Here is a Python example of the full procedure:</p>
-<div class="codehilite"><pre><span></span><code><span class="c1"># common, view-independent render data</span>
-<span class="n">vid</span> <span class="o">=</span> <span class="mi">0</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">PrepareSceneForwardPipelineCommonRenderData</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
+<pre class="codehilite"><code class="language-python"># common, view-independent render data
+vid = 0
+vid, pass_ids = hg.PrepareSceneForwardPipelineCommonRenderData(vid, scene, render_data, pipeline, res)
 
-<span class="c1"># view-dependent render data and submit for view 1</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">PrepareSceneForwardPipelineViewDependentRenderData</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">view_state_1</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">SubmitSceneToForwardPipeline</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">rect</span><span class="p">,</span> <span class="n">view_state_1</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
+# view-dependent render data and submit for view 1
+vid, pass_ids = hg.PrepareSceneForwardPipelineViewDependentRenderData(vid, view_state_1, scene, render_data, pipeline, res)
+vid, pass_ids = hg.SubmitSceneToForwardPipeline(vid, scene, rect, view_state_1, pipeline, render_data, res)
 
-<span class="c1"># view-dependent render data and submit for view 2</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">PrepareSceneForwardPipelineViewDependentRenderData</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">view_state_2</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
-<span class="n">vid</span><span class="p">,</span> <span class="n">pass_ids</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">SubmitSceneToForwardPipeline</span><span class="p">(</span><span class="n">vid</span><span class="p">,</span> <span class="n">scene</span><span class="p">,</span> <span class="n">rect</span><span class="p">,</span> <span class="n">view_state_2</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">,</span> <span class="n">render_data</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
+# view-dependent render data and submit for view 2
+vid, pass_ids = hg.PrepareSceneForwardPipelineViewDependentRenderData(vid, view_state_2, scene, render_data, pipeline, res)
+vid, pass_ids = hg.SubmitSceneToForwardPipeline(vid, scene, rect, view_state_2, pipeline, render_data, res)
 
-<span class="c1"># start rendering</span>
-<span class="n">hg</span><span class="o">.</span><span class="n">Frame</span><span class="p">()</span>
-</code></pre></div>
+# start rendering
+hg.Frame()
+</code></pre>
+
+<h2 id="gaussian-scene-components">Gaussian scene components</h2>
+<p>See <a href="gaussiansplatting.html">Gaussian Splatting</a> for cooking transforms, shared node components, Forward/AAA rendering, fog, point lighting and Studio controls.</p>
 <div class="doc-footer">Harfang 3.3.1 static documentation.</div>
 </main>
 </div>

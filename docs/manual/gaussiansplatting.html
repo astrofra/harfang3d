@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaussian Splatting - Harfang</title>
+<link rel="stylesheet" href="../doc.css">
+</head>
+<body class="static-doc" data-root="../">
+<div class="doc-layout">
+<aside class="doc-sidebar">
+<a class="doc-brand" href="../index.html">Harfang<span class="doc-version">3.3.1</span></a>
+<input id="doc-search" class="doc-search" type="search" placeholder="Search documentation">
+<div id="doc-search-results" class="doc-search-results"></div>
+<div class="doc-nav-title">Manual</div>
+<ul class="doc-nav">
+<li><a class="" href="overview.html">Overview</a></li>
+<li><a class="" href="requirements.html">Requirements</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="cpython.html">Harfang for CPython</a></li>
+<li><a class="" href="lua.html">Harfang for Lua</a></li>
+<li><a class="" href="squirrel.html">Harfang for Squirrel</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="quickstart.html">Quickstart</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="assets.html">Resources &amp; Assets</a></li>
+<li><a class="" href="assetcompiler.html">Compiling to Assets</a></li>
+<li><a class="" href="gltf.html">Importing from GLTF</a></li>
+<li><a class="" href="fbx.html">Importing from FBX</a></li>
+<li><a class="" href="assimp.html">Importing from Assimp</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="input.html">Reading Input</a></li>
+<li><a class="" href="audio.html">Playing Audio</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="shader.html">Writing a Shader</a></li>
+<li><a class="" href="pipelineshader.html">Writing a Pipeline Shader</a></li>
+<li><a class="" href="views.html">Drawing to Views</a></li>
+<li><a class="" href="forwardpipeline.html">Using the Forward Pipeline</a></li>
+<li><a class="active" href="gaussiansplatting.html">Gaussian Splatting</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="ownership.html">Ownership &amp; References</a></li>
+<li><a class="" href="coordinateandunitsystem.html">Coordinates and Units System</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="scene.html">Working with Scene</a></li>
+<li><a class="" href="drawingscene.html">Drawing a Scene</a></li>
+<li><a class="" href="physics.html">Physics</a></li>
+<li><a class="" href="scripting.html">Scripting</a></li>
+<li class="doc-nav-spacer"></li>
+<li><a class="" href="navigation.html">Navigation</a></li>
+<li><a class="" href="vr.html">Virtual Reality</a></li>
+</ul>
+<div class="doc-nav-title">API Python</div>
+<ul class="doc-nav">
+<li><a class="" href="../api/cpython/classes.html">Classes</a></li>
+<li><a class="" href="../api/cpython/functions.html">Functions</a></li>
+<li><a class="" href="../api/cpython/constants.html">Constants</a></li>
+</ul>
+<div class="doc-nav-title">API Lua</div>
+<ul class="doc-nav">
+<li><a class="" href="../api/lua/classes.html">Classes</a></li>
+<li><a class="" href="../api/lua/functions.html">Functions</a></li>
+<li><a class="" href="../api/lua/constants.html">Constants</a></li>
+</ul>
+<div class="doc-nav-title">API Squirrel</div>
+<ul class="doc-nav">
+<li><a class="" href="../api/squirrel/classes.html">Classes</a></li>
+<li><a class="" href="../api/squirrel/functions.html">Functions</a></li>
+<li><a class="" href="../api/squirrel/constants.html">Constants</a></li>
+</ul>
+</aside>
+<main class="doc-content">
+<p>Gaussian splats represent a captured scene as translucent, oriented 3D ellipsoids. HARFANG renders their projected footprints with a compute projection and global depth sort. Add a <a href="../api/cpython/classes.html#gaussiansplat">GaussianSplat</a> component to a <a href="../api/cpython/classes.html#node">Node</a> to position a capture alongside ordinary meshes, in either the Forward or Forward AAA pipeline.</p>
+<div class="toc">
+<ul>
+<li><a href="#compile-a-capture">Compile a capture</a></li>
+<li><a href="#add-a-scene-component">Add a scene component</a></li>
+<li><a href="#draw-with-forward-or-forward-aaa">Draw with Forward or Forward AAA</a></li>
+<li><a href="#fog-and-the-main-point-light">Fog and the main point light</a></li>
+<li><a href="#studio-and-point-preview">Studio and point preview</a></li>
+<li><a href="#culling-budgets-and-diagnostics">Culling, budgets and diagnostics</a></li>
+</ul>
+</div>
+<h2 id="compile-a-capture">Compile a capture</h2>
+<p>Use the Asset Compiler to convert Gaussian <code>.ply</code>, <code>.splat</code> or <code>.spz</code> files to native <code>.hgs</code> resources. Include the canonical <code>core/gaussian_splatting</code> shaders in the project and compile them for the target graphics API. Runtime applications load <strong>compiled</strong> assets only.</p>
+<pre class="codehilite"><code class="language-sh">assetc -api MTL -platform osx resources resources_compiled
+</code></pre>
+
+<p>For Windows/D3D11, use <code>-api DX11 -platform windows</code>. Source formats, storage precision, SH degree, point-count limits and metadata are described in <a href="assetcompiler.html">Compiling to Assets</a>. Ordinary mesh PLY files are not Gaussian captures.</p>
+<p>The asset's <code>.meta</code> file can select uniform reduction or the external <code>gauss_simplify</code> tool. GaussSimplify merges Gaussians using their spatial extent, opacity and appearance, including SH coefficients. It runs offline beside <code>gsplatc</code>; it is not linked into the renderer. Reduction is lossy: compare silhouettes, thin details and view-dependent appearance at the intended viewing distances.</p>
+<p><code>pre-translate</code> (XYZ), <code>pre-rotate</code> (XYZ degrees, YXZ Euler order) and positive uniform <code>pre-scale</code> bake a transform during cooking. Rotation updates the covariance and SH appearance as well as positions. Node transforms apply afterwards. For an upside-down capture, a pre-rotation of <code>[180, 0, 0]</code> may be appropriate; do not repeat that correction on the node. These fields are also available in Studio's Gaussian asset inspector.</p>
+<h2 id="add-a-scene-component">Add a scene component</h2>
+<p>Load the asset once into <a href="../api/cpython/classes.html#pipelineresources">PipelineResources</a>. Components can share that reference while retaining independent transforms, enabled states and opacity.</p>
+<pre class="codehilite"><code class="language-lua">hg.AddAssetsFolder(&quot;resources_compiled&quot;)
+local resources = hg.PipelineResources()
+local scene = hg.Scene()
+local asset = hg.LoadGaussianSplatAssetFromAssets(&quot;captures/plant.hgs&quot;, resources)
+
+local plant = scene:CreateNode(&quot;Plant&quot;)
+plant:SetTransform(scene:CreateTransform(hg.Vec3(0, 0, 0)))
+plant:SetGaussianSplat(scene:CreateGaussianSplat(asset))
+plant:GetGaussianSplat():SetOpacity(0.8)
+</code></pre>
+
+<p>The world transform includes the node's parents. Native Gaussians support translation, rotation and <strong>positive uniform world scale</strong>. Nonuniform scale, shear and reflections are rejected. Lua rotation angles are radians; serialized scene rotations and cooking metadata use degrees. Scenes store asset paths, not copies of the Gaussian data. Selection and framing use bounding boxes.</p>
+<h2 id="draw-with-forward-or-forward-aaa">Draw with Forward or Forward AAA</h2>
+<p>Keep one <a href="../api/cpython/classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> per camera/rendering consumer. Pass it to <a href="../api/cpython/functions.html#submitscenetopipeline">SubmitSceneToPipeline</a>; the overload without a Gaussian context does not draw the components.</p>
+<pre class="codehilite"><code class="language-lua">local pipeline = hg.CreateForwardPipeline()
+local gaussians = hg.CreateSceneGaussianSplatRenderContextFromAssets(&quot;core/gaussian_splatting&quot;)
+
+-- Each frame, after editing transforms:
+scene:Update(dt)
+local next_view, passes = hg.SubmitSceneToPipeline(0, scene, viewport, view_state,
+    pipeline, resources, gaussians)
+hg.ImGuiEndFrame(next_view) -- if ImGui is in use
+hg.Frame()
+</code></pre>
+
+<p>For AAA, create and retain the AAA pipeline too, then use its Gaussian overload:</p>
+<pre class="codehilite"><code class="language-lua">local aaa_config = hg.ForwardPipelineAAAConfig()
+local aaa = hg.CreateForwardPipelineAAAFromAssets(&quot;core&quot;, aaa_config, hg.BR_Half, hg.BR_Half)
+local frame_index = 0
+
+-- Each frame:
+scene:Update(dt)
+local next_view, passes = hg.SubmitSceneToPipeline(0, scene, viewport, view_state,
+    pipeline, resources, aaa, aaa_config, frame_index, gaussians)
+frame_index = frame_index + 1
+hg.Frame()
+</code></pre>
+
+<p>AAA requires the complete compiled core package, including its post-processing shaders and noise textures. This high-level call flips the AAA history automatically. The C++/low-level <a href="../api/cpython/functions.html#submitscenetoforwardpipeline">SubmitSceneToForwardPipeline</a> overload instead expects prepared render data and an explicit <code>aaa.Flip(view_state)</code> after submission. C++ also provides an overload with explicit render-buffer width and height.</p>
+<p>Both pipelines draw <strong>opaque meshes → Gaussian stage → transparent meshes</strong>. All retained Gaussian nodes share one depth sort, so overlapping captures can blend together. Opaque meshes supply depth occlusion. Native splats test depth without writing it; transparent meshes are drawn afterwards and are not interleaved into the Gaussian sort.</p>
+<p>In AAA, splats draw into the same HDR/depth target as meshes using the same TAA jitter. Captured RGB appearance is decoded from sRGB before blending. Exposure, gamma, tone mapping and bloom then process the combined image. The finite Gaussian footprint tapers to zero in HDR, with a lower alpha cutoff to avoid edges exposed by gamma correction. Consequently, AAA need not reproduce classic Forward's brightness exactly.</p>
+<p>Gaussians do <strong>not</strong> fill the opaque normal, linear-depth or velocity attribute buffers. They have no surface normals, shadow casting/receiving or specular material response. SSR, SSGI, depth of field, motion blur and temporal reprojection therefore have no dedicated Gaussian geometry or motion data and can use the background mesh's attributes. For moving captures or troublesome temporal trails, reduce these effects; <code>temporal_aa_weight = 1</code> uses the current frame. The Points preview also does not supply these attributes.</p>
+<p>Before shutting down rendering, destroy the Gaussian context, the optional AAA pipeline, the resources and the forward pipeline:</p>
+<pre class="codehilite"><code class="language-lua">hg.DestroySceneGaussianSplatRenderContext(gaussians)
+hg.DestroyForwardPipelineAAA(aaa) -- if created
+resources:DestroyAll()
+hg.DestroyForwardPipeline(pipeline)
+</code></pre>
+
+<h2 id="fog-and-the-main-point-light">Fog and the main point light</h2>
+<p>Fog uses <code>scene.environment.fog_near</code>, <code>fog_far</code> and <code>fog_color</code>, evaluated at each Gaussian centre in view space. Equal near/far distances disable fog. Its linear ramp matches the forward convention and leaves opacity unchanged.</p>
+<p>The enabled point light with the <strong>highest numerical priority</strong> supplies additional lighting. Equal priorities choose the lowest node index. Selection includes lights outside the ordinary forward light slots. The contribution uses the light's world position, diffuse color, diffuse intensity and radius; radius zero means unlimited range. It adds distance-attenuated light tinted by the baked appearance. It does not remove captured lighting or implement physically based relighting. Fog is applied afterwards.</p>
+<p>The shader source has one manual lighting switch in <code>core/gaussian_splatting/environment.sh</code>:</p>
+<pre class="codehilite"><code class="language-c">#define HG_GSPLAT_POINT_LIGHT 1
+</code></pre>
+
+<p>Set it to <code>0</code> and recompile the project's assets to exclude point-light uniforms, attenuation and light contribution from both native and preview vertex shaders. The switch leaves fog and HDR conversion available. There is no lighting enable/gain control in Studio: edit the selected scene light's diffuse intensity instead. Rebuild/distribute the compiled shaders after changing the define; changing source alone cannot affect an already loaded shader.</p>
+<p>The programmatic context retains <code>scene_point_light</code> and <code>point_light_strength</code> for compatibility and custom renderers. They cannot enable shader code compiled out by the define. CPU light selection and uniform setup still exist when the define is zero; it removes the GPU lighting work, not the C++ scene code. Fog/light changes do not invalidate the projection/sort cache. AAA's projection jitter normally does.</p>
+<h2 id="studio-and-point-preview">Studio and point preview</h2>
+<p>Add <strong>Gaussian Splat</strong> in a node's component inspector or through <strong>Scene / Add / Gaussian Splat…</strong>. The <strong>GSplat</strong> viewport button opens its settings below the button, like <strong>View Settings</strong>. Both <strong>Forward</strong> and <strong>Forward AAA</strong> support Gaussian components.</p>
+<p>The panel provides native/point display, per-node frustum culling, scene fog, bounding boxes, point size and an explicit preview budget. It reports retained/culled node counts, retained source splats and the selected point light. These viewport preferences are stored in <code>.editor</code>; old lighting-enable/gain preferences are ignored.</p>
+<p><strong>Points (debug)</strong> is an opt-in reduced point cloud built with meshoptimizer and static camera-facing colored quads. It shows DC color, opaque circular cutouts and depth writes. It does not reproduce Gaussian covariances, higher-order SH or translucent blending. The budget is an upper target per shared asset; apply it to rebuild the preview. Native rendering never falls back to points silently.</p>
+<p>Studio's grid stays in the opaque stage, so Gaussian opacity and transparent geometry cover it. In AAA its display color and fractional line coverage are decoded for the linear HDR target, with exposure compensation. This avoids gamma-brightened lines while preserving occlusion. Tone mapping, temporal filtering and other post-processing can still produce small differences from classic Forward.</p>
+<h2 id="culling-budgets-and-diagnostics">Culling, budgets and diagnostics</h2>
+<p>Frustum culling rejects whole nodes using conservative transformed bounds plus the projected footprint margin. It is not per-splat occlusion culling or native LOD. Shared assets save model storage, but every retained instance contributes its full count to projection, sorting and the aggregate splat budget.</p>
+<p>Native rendering requires compute support and a perspective camera. Orthographic editing is available through Points. Unsupported cameras/transforms, missing compiled shaders/assets and exceeded budgets produce diagnostics instead of an automatic approximation. Inspect <code>gaussians.result.ok</code>, <code>message</code>, <code>count</code>, <code>dispatches</code>, <code>draw_view</code> and <code>gpu_bytes</code>, and the context's retained/candidate/culled counters. C++ also exposes per-node <code>diagnostics</code>.</p>
+<p>The scene pipeline reserves views for its remaining passes before submitting Gaussians. Use the returned first-free view ID for subsequent drawing. Keep contexts independent across cameras and call <a href="../api/cpython/functions.html#frame">Frame</a> only after submitting all consumers.</p>
+<p>For direct rendering outside a scene, <a href="../api/cpython/functions.html#submitgaussiansplats">SubmitGaussianSplats</a> accepts model instances and retained renderer/render-data handles. Set <code>settings.environment.linear_output = true</code> only for a linear HDR destination; the AAA scene overload manages this automatically.</p>
+<div class="doc-footer">Harfang 3.3.1 static documentation.</div>
+</main>
+</div>
+<script src="../search.js"></script>
+</body>
+</html>

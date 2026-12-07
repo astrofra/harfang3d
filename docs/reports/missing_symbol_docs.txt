@@ -166,6 +166,8 @@ Gamepad_DtAxes
 Gamepad_Pressed
 Gamepad_Released
 Gamepad_Update
+GaussianSplatDisplayMode
+GaussianSplatEnvironment_Constructor
 GaussianSplatInstance
 GaussianSplatInstanceList
 GaussianSplatInstanceList_at
@@ -179,10 +181,9 @@ GaussianSplatLoadOptions_Constructor
 GaussianSplatLoadResult
 GaussianSplatModel
 GaussianSplatRenderData
-GaussianSplatRenderSettings
 GaussianSplatRenderSettings_Constructor
 GaussianSplatRenderer
-GaussianSplatSubmitResult
+GaussianSplat_IsValid
 GeometryBuilder_AddPolygon
 GeometryBuilder_AddQuad
 GeometryBuilder_AddTriangle
@@ -545,6 +546,7 @@ PipelineResources_AddModel
 PipelineResources_AddProgram
 PipelineResources_AddTexture
 PipelineResources_Constructor
+PipelineResources_DestroyAll
 PipelineResources_DestroyAllModels
 PipelineResources_DestroyAllPrograms
 PipelineResources_DestroyAllTextures
@@ -761,6 +763,7 @@ Scene_CreateTransform
 Scene_DestroyAnimPlayer
 Scene_DestroyCamera
 Scene_DestroyCollision
+Scene_DestroyGaussianSplat
 Scene_DestroyInstance
 Scene_DestroyLight
 Scene_DestroyObject
@@ -846,7 +849,6 @@ StringList_clear
 StringList_push_back
 StringList_reserve
 StringList_size
-SubmitGaussianSplats
 TextInputCallback
 TextInputCallbackConnection
 Texture

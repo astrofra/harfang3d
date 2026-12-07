@@ -39,3 +39,8 @@ vid, pass_ids = hg.SubmitSceneToForwardPipeline(vid, scene, rect, view_state_2, 
 # start rendering
 hg.Frame()
 ```
+
+
+## Gaussian scene components
+
+See [man.GaussianSplatting] for cooking transforms, shared node components, Forward/AAA rendering, fog, point lighting and Studio controls.

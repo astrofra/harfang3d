@@ -478,6 +478,7 @@ bool AppendGaussianSplatEnvironmentUniforms(const GaussianSplatEnvironment &e, c
 		light_position = Vec4(position, inverse);
 		light_diffuse = Vec4(e.point_light_diffuse.r, e.point_light_diffuse.g, e.point_light_diffuse.b, 1.f);
 	}
+	fog_state.z = e.linear_output ? 1.f : 0.f;
 	values.push_back(MakeUniformSetValue("u_gsFogState", fog_state));
 	values.push_back(MakeUniformSetValue("u_gsFogColor", fog_color));
 	values.push_back(MakeUniformSetValue("u_gsPointPosition", light_position));

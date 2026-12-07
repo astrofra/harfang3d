@@ -1,5 +1,11 @@
 # Gaussian scene component and Studio integration
 
+**Current implementation:** see the [Gaussian Splatting manual](../doc/doc/man.GaussianSplatting.md).
+Forward AAA is now supported; Studio lighting enable/gain controls have been replaced by
+a shader compile-time switch and ordinary scene light intensity. The report below records
+the earlier implementation stage.
+
+
 Date: 2026-12-07. Branch: `gsplat-editor` in both `harfang3d` and the sibling `harfang3d-studio` repository.
 
 This implements the classic-forward baseline of [the scene/Studio proposal](SPECS_GAUSSIAN_SPLATTING_STUDIO_SCENE_COMPONENT.md). It reuses the native C++ Gaussian renderer and adds a persistent scene component, shared resources, conservative node culling and an explicit point preview. AAA remains outside this delivery.

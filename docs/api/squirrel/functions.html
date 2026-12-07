@@ -36,6 +36,7 @@
 <li><a class="" href="../../manual/pipelineshader.html">Writing a Pipeline Shader</a></li>
 <li><a class="" href="../../manual/views.html">Drawing to Views</a></li>
 <li><a class="" href="../../manual/forwardpipeline.html">Using the Forward Pipeline</a></li>
+<li><a class="" href="../../manual/gaussiansplatting.html">Gaussian Splatting</a></li>
 <li class="doc-nav-spacer"></li>
 <li><a class="" href="../../manual/ownership.html">Ownership &amp; References</a></li>
 <li><a class="" href="../../manual/coordinateandunitsystem.html">Coordinates and Units System</a></li>
@@ -608,6 +609,16 @@
 <div class="api-proto"><a href="classes.html#sao">SAO</a> CreateSAOFromFile(<code>string</code> path, <a href="constants.html#backbufferratio">BackbufferRatio</a> ratio)</div>
 <div class="api-doc"></div>
 </section>
+<section class="api-entry" id="createscenegaussiansplatrendercontextfromassets">
+<h2>CreateSceneGaussianSplatRenderContextFromAssets <span class="api-kind">Function</span></h2>
+<div class="api-proto"><a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> CreateSceneGaussianSplatRenderContextFromAssets(<code>string</code> shader_root)</div>
+<div class="api-doc"><p>Create a retained scene Gaussian context using compiled shaders from the mounted asset namespace. Pass the Gaussian shader directory, typically <code>core/gaussian_splatting</code>. Native shader initialization is lazy; submission reports missing capabilities or resources. Keep one context per camera/rendering consumer and release it with <a href="#destroyscenegaussiansplatrendercontext">DestroySceneGaussianSplatRenderContext</a>. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
+</section>
+<section class="api-entry" id="createscenegaussiansplatrendercontextfromfile">
+<h2>CreateSceneGaussianSplatRenderContextFromFile <span class="api-kind">Function</span></h2>
+<div class="api-proto"><a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> CreateSceneGaussianSplatRenderContextFromFile(<code>string</code> shader_root)</div>
+<div class="api-doc"><p>Create a retained scene Gaussian context using compiled shaders from the filesystem. Pass the Gaussian shader directory, typically <code>core/gaussian_splatting</code>. Native shader initialization is lazy; submission reports missing capabilities or resources. Keep one context per camera/rendering consumer and release it with <a href="#destroyscenegaussiansplatrendercontext">DestroySceneGaussianSplatRenderContext</a>. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
+</section>
 <section class="api-entry" id="createscenerootnode">
 <h2>CreateSceneRootNode <span class="api-kind">Function</span></h2>
 <div class="api-proto"><a href="classes.html#node">Node</a> CreateSceneRootNode(<a href="classes.html#scene">Scene</a> scene, <code>string</code> name, <a href="classes.html#mat4">Mat4</a> mtx)</div>
@@ -795,6 +806,11 @@
 <h2>DestroySAO <span class="api-kind">Function</span></h2>
 <div class="api-proto"><code>null</code> DestroySAO(<a href="classes.html#sao">SAO</a> sao)</div>
 <div class="api-doc"><p>Destroy an ambient occlusion post process object and its resources.</p></div>
+</section>
+<section class="api-entry" id="destroyscenegaussiansplatrendercontext">
+<h2>DestroySceneGaussianSplatRenderContext <span class="api-kind">Function</span></h2>
+<div class="api-proto"><code>null</code> DestroySceneGaussianSplatRenderContext(<a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> context)</div>
+<div class="api-doc"><p>Release the Gaussian rendering context before render shutdown. Shared model assets remain owned by <a href="classes.html#pipelineresources">PipelineResources</a>. Do not reuse the destroyed context.</p></div>
 </section>
 <section class="api-entry" id="destroytexture">
 <h2>DestroyTexture <span class="api-kind">Function</span></h2>
@@ -1739,8 +1755,8 @@ existing overloads retain a scale of <code>(1, 1)</code>.</p>
 <h2>ImGuiCheckbox <span class="api-kind">Function</span></h2>
 <div class="api-proto"><code>bool</code>, <code>bool</code> ImGuiCheckbox(<code>string</code> label, <code>bool</code> value)</div>
 <div class="api-doc"><p>Display a checkbox widget. Returns an interaction flag (user interacted with the widget) and the current widget state (checked or not after user interaction).</p>
-<div class="codehilite"><pre><span></span><code><span class="n">was_clicked</span><span class="p">,</span> <span class="n">my_value</span> <span class="o">=</span> <span class="n">gs</span><span class="o">.</span><span class="n">ImGuiCheckBox</span><span class="p">(</span><span class="s1">&#39;My value&#39;</span><span class="p">,</span> <span class="n">my_value</span><span class="p">)</span>
-</code></pre></div></div>
+<pre class="codehilite"><code class="language-python">was_clicked, my_value = gs.ImGuiCheckBox('My value', my_value)
+</code></pre></div>
 </section>
 <section class="api-entry" id="imguiclearinputbuffer">
 <h2>ImGuiClearInputBuffer <span class="api-kind">Function</span></h2>
@@ -2805,9 +2821,9 @@ Or test if a rectangle in screen space is visible/not clipped.</p></div>
 <h2>InputInit <span class="api-kind">Function</span></h2>
 <div class="api-proto"><code>null</code> InputInit()</div>
 <div class="api-doc"><p>Initialize the Input system. Must be invoked before any call to <a href="#windowsysteminit">WindowSystemInit</a> to work properly.</p>
-<div class="codehilite"><pre><span></span><code><span class="n">hg</span><span class="o">.</span><span class="n">InputInit</span><span class="p">()</span>
-<span class="n">hg</span><span class="o">.</span><span class="n">WindowSystemInit</span><span class="p">()</span>
-</code></pre></div></div>
+<pre class="codehilite"><code class="language-python">hg.InputInit()
+hg.WindowSystemInit()
+</code></pre></div>
 </section>
 <section class="api-entry" id="inputshutdown">
 <h2>InputShutdown <span class="api-kind">Function</span></h2>
@@ -3068,6 +3084,16 @@ Or test if a rectangle in screen space is visible/not clipped.</p></div>
 <h2>LoadForwardPipelineAAAConfigFromFile <span class="api-kind">Function</span></h2>
 <div class="api-proto"><code>bool</code> LoadForwardPipelineAAAConfigFromFile(<code>string</code> path, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> config)</div>
 <div class="api-doc"></div>
+</section>
+<section class="api-entry" id="loadgaussiansplatassetfromassets">
+<h2>LoadGaussianSplatAssetFromAssets <span class="api-kind">Function</span></h2>
+<div class="api-proto"><a href="classes.html#gaussiansplatmodelref">GaussianSplatModelRef</a> LoadGaussianSplatAssetFromAssets(<code>string</code> name, <a href="classes.html#pipelineresources">PipelineResources</a> resources)</div>
+<div class="api-doc"><p>Load/cache a compiled <code>.hgs</code> Gaussian asset into <a href="classes.html#pipelineresources">PipelineResources</a> from the mounted asset namespace. Return a shared <a href="classes.html#gaussiansplatmodelref">GaussianSplatModelRef</a> for scene components. Compile source PLY/splat/SPZ files with AssetC first. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
+</section>
+<section class="api-entry" id="loadgaussiansplatassetfromfile">
+<h2>LoadGaussianSplatAssetFromFile <span class="api-kind">Function</span></h2>
+<div class="api-proto"><a href="classes.html#gaussiansplatmodelref">GaussianSplatModelRef</a> LoadGaussianSplatAssetFromFile(<code>string</code> name, <a href="classes.html#pipelineresources">PipelineResources</a> resources)</div>
+<div class="api-doc"><p>Load/cache a compiled <code>.hgs</code> Gaussian asset into <a href="classes.html#pipelineresources">PipelineResources</a> from a filesystem path. Return a shared <a href="classes.html#gaussiansplatmodelref">GaussianSplatModelRef</a> for scene components. Compile source PLY/splat/SPZ files with AssetC first. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
 </section>
 <section class="api-entry" id="loadgaussiansplatmodelfromassets">
 <h2>LoadGaussianSplatModelFromAssets <span class="api-kind">Function</span></h2>
@@ -3347,11 +3373,11 @@ is copied to the audio backend before the function returns.</p></div>
 <div class="api-proto"><a href="classes.html#frustum">Frustum</a> MakeFrustum(<a href="classes.html#mat44">Mat44</a> projection)</div>
 <div class="api-proto"><a href="classes.html#frustum">Frustum</a> MakeFrustum(<a href="classes.html#mat44">Mat44</a> projection, <a href="classes.html#mat4">Mat4</a> mtx)</div>
 <div class="api-doc"><p>Create a projection frustum. This object can then be used to perform culling using <a href="#testvisibility">TestVisibility</a>.</p>
-<div class="codehilite"><pre><span></span><code><span class="c1"># Compute a perspective matrix</span>
-<span class="n">proj</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">ComputePerspectiveProjectionMatrix</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">hg</span><span class="o">.</span><span class="n">FovToZoomFactor</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">4</span><span class="p">),</span> <span class="mi">1280</span><span class="o">/</span><span class="mi">720</span><span class="p">)</span>
-<span class="c1"># Make a frustum from this projection matrix</span>
-<span class="n">frustum</span> <span class="o">=</span> <span class="n">hg</span><span class="o">.</span><span class="n">MakeFrustum</span><span class="p">(</span><span class="n">proj</span><span class="p">)</span>
-</code></pre></div></div>
+<pre class="codehilite"><code class="language-python"># Compute a perspective matrix
+proj = hg.ComputePerspectiveProjectionMatrix(0.1, 1000, hg.FovToZoomFactor(math.pi/4), 1280/720)
+# Make a frustum from this projection matrix
+frustum = hg.MakeFrustum(proj)
+</code></pre></div>
 </section>
 <section class="api-entry" id="makegaussiansplatinstance">
 <h2>MakeGaussianSplatInstance <span class="api-kind">Function</span></h2>
@@ -4770,10 +4796,14 @@ positive Y points down, and triggers range from -1 (released) to +1 (fully press
 <div class="api-proto"><a href="classes.html#gaussiansplatsubmitresult">GaussianSplatSubmitResult</a>, <code>integer</code> SubmitGaussianSplats(<code>integer</code> next_view, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#gaussiansplatinstancelist">GaussianSplatInstanceList</a> instances, <a href="classes.html#gaussiansplatrenderer">GaussianSplatRenderer</a> renderer, <a href="classes.html#gaussiansplatrenderdata">GaussianSplatRenderData</a> render_data)</div>
 <div class="api-proto"><a href="classes.html#gaussiansplatsubmitresult">GaussianSplatSubmitResult</a>, <code>integer</code> SubmitGaussianSplats(<code>integer</code> next_view, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#gaussiansplatinstancelist">GaussianSplatInstanceList</a> instances, <a href="classes.html#gaussiansplatrenderer">GaussianSplatRenderer</a> renderer, <a href="classes.html#gaussiansplatrenderdata">GaussianSplatRenderData</a> render_data, <a href="classes.html#gaussiansplatrendersettings">GaussianSplatRenderSettings</a> settings)</div>
 <div class="api-proto"><a href="classes.html#gaussiansplatsubmitresult">GaussianSplatSubmitResult</a>, <code>integer</code> SubmitGaussianSplats(<code>integer</code> next_view, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#gaussiansplatinstancelist">GaussianSplatInstanceList</a> instances, <a href="classes.html#gaussiansplatrenderer">GaussianSplatRenderer</a> renderer, <a href="classes.html#gaussiansplatrenderdata">GaussianSplatRenderData</a> render_data, <a href="classes.html#gaussiansplatrendersettings">GaussianSplatRenderSettings</a> settings, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> target)</div>
-<div class="api-doc"></div>
+<div class="api-doc"><p>Submit a set of Gaussian model instances with a common global depth sort. Retain the renderer and render data across frames. The function advances <code>next_view</code>, preserves target color/depth, and does not call <a href="#frame">Frame</a>.</p>
+<p>Native splats use premultiplied transparency, test opaque depth when requested, and do not write depth. The caller must order opaque geometry before this call and ordinary transparent geometry after it. Use <a href="#submitscenetopipeline">SubmitSceneToPipeline</a> with a <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> for scene components and automatic Forward/AAA integration. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
 </section>
 <section class="api-entry" id="submitscenetoforwardpipeline">
 <h2>SubmitSceneToForwardPipeline <span class="api-kind">Function</span></h2>
+<div class="api-proto"><code>integer</code>, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> views, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians)</div>
+<div class="api-proto"><code>integer</code>, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> views, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb)</div>
+<div class="api-proto"><code>integer</code>, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> views, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb, <code>string</code> debug_name)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> frame_buffer)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> frame_buffer, <code>string</code> debug_name)</div>
@@ -4781,10 +4811,17 @@ positive Y points down, and triggers range from -1 (released) to +1 (fully press
 <div class="api-proto"><code>integer</code> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> views, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> frame_buffer)</div>
 <div class="api-proto"><code>integer</code> SubmitSceneToForwardPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#sceneforwardpipelinerenderdata">SceneForwardPipelineRenderData</a> render_data, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a> views, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> frame_buffer, <code>string</code> debug_name)</div>
 <div class="api-doc"><p>Submit a scene to a forward pipeline.</p>
-<p>See <a href="#preparesceneforwardpipelinecommonrenderdata">PrepareSceneForwardPipelineCommonRenderData</a> and <a href="#preparesceneforwardpipelineviewdependentrenderdata">PrepareSceneForwardPipelineViewDependentRenderData</a> if you need to render the same scene from different points of view.</p></div>
+<p>See <a href="#preparesceneforwardpipelinecommonrenderdata">PrepareSceneForwardPipelineCommonRenderData</a> and <a href="#preparesceneforwardpipelineviewdependentrenderdata">PrepareSceneForwardPipelineViewDependentRenderData</a> if you need to render the same scene from different points of view.</p>
+<p>Gaussian overloads accept a <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a>. They insert a globally sorted Gaussian stage between opaque and transparent geometry. The AAA variants use the jittered projection and linear HDR target before post-processing. Prepare render data first; after a low-level AAA submission call <code>aaa.Flip(view_state)</code>. <a href="#submitscenetopipeline">SubmitSceneToPipeline</a> performs these steps for a single camera. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
 </section>
 <section class="api-entry" id="submitscenetopipeline">
 <h2>SubmitSceneToPipeline <span class="api-kind">Function</span></h2>
+<div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians)</div>
+<div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb)</div>
+<div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb, <code>string</code> debug_name)</div>
+<div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians)</div>
+<div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb)</div>
+<div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a> gaussians, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb, <code>string</code> debug_name)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <a href="classes.html#viewstate">ViewState</a> view_state, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> fb, <code>string</code> debug_name)</div>
@@ -4797,7 +4834,8 @@ positive Y points down, and triggers range from -1 (released) to +1 (fully press
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <code>bool</code> fov_axis_is_horizontal, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <code>bool</code> fov_axis_is_horizontal, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> frame_buffer)</div>
 <div class="api-proto"><a href="classes.html#sceneforwardpipelinepassviewid">SceneForwardPipelinePassViewId</a>, <code>integer</code> SubmitSceneToPipeline(<code>integer</code> view_id, <a href="classes.html#scene">Scene</a> scene, <a href="classes.html#intrect">IntRect</a> rect, <code>bool</code> fov_axis_is_horizontal, <a href="classes.html#forwardpipeline">ForwardPipeline</a> pipeline, <a href="classes.html#pipelineresources">PipelineResources</a> resources, <a href="classes.html#forwardpipelineaaa">ForwardPipelineAAA</a> aaa, <a href="classes.html#forwardpipelineaaaconfig">ForwardPipelineAAAConfig</a> aaa_config, <code>integer</code> frame, <a href="classes.html#framebufferhandle">FrameBufferHandle</a> frame_buffer, <code>string</code> debug_name)</div>
-<div class="api-doc"><p>See <a href="#submitscenetoforwardpipeline">SubmitSceneToForwardPipeline</a>.</p></div>
+<div class="api-doc"><p>Submit a scene and return the next free view ID and pass mapping. See <a href="#submitscenetoforwardpipeline">SubmitSceneToForwardPipeline</a>.</p>
+<p>To render Gaussian components, use an overload with a <a href="classes.html#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a>. Both classic Forward and Forward AAA support this context. In the AAA overload, pass it after <code>aaa</code>, <code>aaa_config</code> and <code>frame</code>. The high-level AAA call flips temporal history automatically. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a> for Lua examples and rendering limits.</p></div>
 </section>
 <section class="api-entry" id="swapfileextension">
 <h2>SwapFileExtension <span class="api-kind">Function</span></h2>
@@ -5096,23 +5134,23 @@ positive Y points down, and triggers range from -1 (released) to +1 (fully press
 <h2>VertexLayoutPosFloatNormFloat <span class="api-kind">Function</span></h2>
 <div class="api-proto"><a href="classes.html#vertexlayout">VertexLayout</a> VertexLayoutPosFloatNormFloat()</div>
 <div class="api-doc"><p>Simple vertex layout with float position and normal.</p>
-<div class="codehilite"><pre><span></span><code><span class="n">vtx_layout</span> <span class="o">=</span> <span class="n">VertexLayout</span><span class="p">()</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">Begin</span><span class="p">()</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">Add</span><span class="p">(</span><span class="n">hg</span><span class="o">.</span><span class="n">A_Position</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">hg</span><span class="o">.</span><span class="n">AT_Float</span><span class="p">)</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">Add</span><span class="p">(</span><span class="n">hg</span><span class="o">.</span><span class="n">A_Normal</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">hg</span><span class="o">.</span><span class="n">AT_Float</span><span class="p">)</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">End</span><span class="p">()</span>
-</code></pre></div></div>
+<pre class="codehilite"><code class="language-python">vtx_layout = VertexLayout()
+vtx_layout.Begin()
+vtx_layout.Add(hg.A_Position, 3, hg.AT_Float)
+vtx_layout.Add(hg.A_Normal, 3, hg.AT_Float)
+vtx_layout.End()
+</code></pre></div>
 </section>
 <section class="api-entry" id="vertexlayoutposfloatnormuint8">
 <h2>VertexLayoutPosFloatNormUInt8 <span class="api-kind">Function</span></h2>
 <div class="api-proto"><a href="classes.html#vertexlayout">VertexLayout</a> VertexLayoutPosFloatNormUInt8()</div>
 <div class="api-doc"><p>Simple vertex layout with float position and 8-bit unsigned integer normal.</p>
-<div class="codehilite"><pre><span></span><code><span class="n">vtx_layout</span> <span class="o">=</span> <span class="n">VertexLayout</span><span class="p">()</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">Begin</span><span class="p">()</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">Add</span><span class="p">(</span><span class="n">hg</span><span class="o">.</span><span class="n">A_Position</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">hg</span><span class="o">.</span><span class="n">AT_Float</span><span class="p">)</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">Add</span><span class="p">(</span><span class="n">hg</span><span class="o">.</span><span class="n">A_Normal</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">hg</span><span class="o">.</span><span class="n">AT_Uint8</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
-<span class="n">vtx_layout</span><span class="o">.</span><span class="n">End</span><span class="p">()</span>
-</code></pre></div></div>
+<pre class="codehilite"><code class="language-python">vtx_layout = VertexLayout()
+vtx_layout.Begin()
+vtx_layout.Add(hg.A_Position, 3, hg.AT_Float)
+vtx_layout.Add(hg.A_Normal, 3, hg.AT_Uint8, True, True)
+vtx_layout.End()
+</code></pre></div>
 </section>
 <section class="api-entry" id="vertexlayoutposfloatnormuint8texcoord0uint8">
 <h2>VertexLayoutPosFloatNormUInt8TexCoord0UInt8 <span class="api-kind">Function</span></h2>

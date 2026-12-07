@@ -192,7 +192,7 @@ void UpdateForwardPipelineAAA(ForwardPipeline &pipeline, const iRect &rect, cons
 	memcpy(pipeline.uniform_values[UV_MainInvProjection].value.data(), to_bgfx(Inverse(proj)).data(), sizeof(float) * 16);
 
 	pipeline.uniform_values[UV_AAAParams].value = {backbuffer_ratio[ssgi_ratio], backbuffer_ratio[ssr_ratio], temporal_aa_weight, motion_blur_strength,
-		exposure, 1.f / gamma, float(sample_count), max_distance, specular_weight, sharpen};
+		exposure, 1.f / gamma, float(sample_count), max_distance, specular_weight, sharpen, 0.f, 0.f};
 
 	memcpy(pipeline.uniform_values[UV_MainInvView].value.data(), to_bgfx(InverseFast(view)).data(), sizeof(float) * 16);
 }

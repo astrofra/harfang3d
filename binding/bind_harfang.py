@@ -3228,7 +3228,7 @@ def bind_gaussian_splat(gen):
 	environment = gen.begin_class('hg::GaussianSplatEnvironment')
 	gen.bind_constructor(environment, [])
 	gen.bind_members(environment, ['float fog_near', 'float fog_far', 'hg::Color fog_color', 'bool point_light_enabled',
-		'hg::Vec3 point_light_position', 'float point_light_radius', 'hg::Color point_light_diffuse'])
+		'hg::Vec3 point_light_position', 'float point_light_radius', 'hg::Color point_light_diffuse', 'bool linear_output'])
 	gen.end_class(environment)
 
 	settings = gen.begin_class('hg::GaussianSplatRenderSettings')
@@ -3294,6 +3294,18 @@ static hg::GaussianSplatInstance *__ConstructGaussianSplatInstance(const hg::Gau
 		'const hg::ViewState &view_state', 'hg::ForwardPipeline &pipeline', 'const hg::PipelineResources &resources',
 		'hg::SceneForwardPipelinePassViewId &views', 'hg::SceneGaussianSplatRenderContext &gaussians', '?bgfx::FrameBufferHandle fb', '?const char *debug_name'],
 		{'arg_in_out': ['view_id'], 'arg_out': ['views']})
+
+	# AAA submission retains the same scene context and global Gaussian sort.
+	gen.bind_function('hg::SubmitSceneToPipeline', 'void', ['bgfx::ViewId &view_id', 'const hg::Scene &scene', 'const hg::Rect<int> &rect',
+		'const hg::ViewState &view_state', 'hg::ForwardPipeline &pipeline', 'const hg::PipelineResources &resources',
+		'hg::SceneForwardPipelinePassViewId &views', 'hg::ForwardPipelineAAA &aaa', 'const hg::ForwardPipelineAAAConfig &aaa_config', 'int frame',
+		'hg::SceneGaussianSplatRenderContext &gaussians', '?bgfx::FrameBufferHandle fb', '?const char *debug_name'],
+		{'arg_in_out': ['view_id'], 'arg_out': ['views']})
+	gen.bind_function('hg::SubmitSceneToForwardPipeline', 'void', ['bgfx::ViewId &view_id', 'const hg::Scene &scene', 'const hg::Rect<int> &rect',
+		'const hg::ViewState &view_state', 'hg::ForwardPipeline &pipeline', 'const hg::SceneForwardPipelineRenderData &render_data',
+		'const hg::PipelineResources &resources', 'hg::SceneForwardPipelinePassViewId &views', 'hg::ForwardPipelineAAA &aaa',
+		'const hg::ForwardPipelineAAAConfig &aaa_config', 'int frame', 'hg::SceneGaussianSplatRenderContext &gaussians',
+		'?bgfx::FrameBufferHandle fb', '?const char *debug_name'], {'arg_in_out': ['view_id', 'views']})
 
 
 def bind_data(gen):

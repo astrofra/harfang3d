@@ -16,7 +16,7 @@ struct SceneGaussianSplatRenderContext {
 	GaussianSplatDisplayMode mode{GSDM_Native};
 	bool frustum_culling{true};
 	bool scene_fog{true}, scene_point_light{true};
-	float point_light_strength{1.f}; // prototype additive gain; zero disables lighting
+	float point_light_strength{1.f}; // additive gain; zero disables lighting
 	std::string main_point_light_name; // last selected eligible light, empty when none
 	uint32_t preview_max_points{30000};
 	float point_size{2.f}; // radius in drawable pixels

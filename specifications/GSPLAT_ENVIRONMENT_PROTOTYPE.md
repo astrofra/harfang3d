@@ -1,5 +1,11 @@
 # Gaussian scene fog and main point-light prototype
 
+**Current implementation:** see the [Gaussian Splatting manual](../doc/doc/man.GaussianSplatting.md).
+Forward AAA is now supported; Studio lighting enable/gain controls have been replaced by
+a shader compile-time switch and ordinary scene light intensity. The report below records
+the earlier implementation stage.
+
+
 Implemented on `gsplat-editor`, 2026-12-07. This extends the [scene integration](GSPLAT_EDITOR_IMPLEMENTATION.md) in classic forward rendering. AAA remains outside this prototype.
 
 ## Result

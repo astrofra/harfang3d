@@ -464,6 +464,7 @@ void SubmitSceneGaussianSplats(bgfx::ViewId &next_view, const Scene &scene, cons
 	if (visible.empty())
 		return;
 	GaussianSplatEnvironment environment;
+	environment.linear_output = c.settings.environment.linear_output;
 	if (c.scene_fog) {
 		environment.fog_near = scene.environment.fog_near;
 		environment.fog_far = scene.environment.fog_far;

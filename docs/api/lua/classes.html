@@ -36,6 +36,7 @@
 <li><a class="" href="../../manual/pipelineshader.html">Writing a Pipeline Shader</a></li>
 <li><a class="" href="../../manual/views.html">Drawing to Views</a></li>
 <li><a class="" href="../../manual/forwardpipeline.html">Using the Forward Pipeline</a></li>
+<li><a class="" href="../../manual/gaussiansplatting.html">Gaussian Splatting</a></li>
 <li class="doc-nav-spacer"></li>
 <li><a class="" href="../../manual/ownership.html">Ownership &amp; References</a></li>
 <li><a class="" href="../../manual/coordinateandunitsystem.html">Coordinates and Units System</a></li>
@@ -627,6 +628,45 @@ It can be used to test wether a volume is inside or outside the frustum it repre
 <tr id="gamepadstate_isconnected"><td><code>IsConnected</code></td><td><div class="api-proto"><code>boolean</code> IsConnected()</div></td><td></td></tr>
 </table>
 </section>
+<section class="api-entry" id="gaussiansplat">
+<h2>GaussianSplat <span class="api-kind">Class</span></h2>
+<div class="api-doc"><p>A scene component referencing a shared compiled Gaussian asset in <a href="#pipelineresources">PipelineResources</a>. Add it to a <a href="#node">Node</a> with a Transform. Its world transform includes parents; native rendering accepts rotation, translation and positive uniform scale. Opacity and enabled state belong to each component.</p>
+<p>Create it with <a href="#scene_creategaussiansplat">Scene.CreateGaussianSplat</a> and submit the scene with a <a href="#scenegaussiansplatrendercontext">SceneGaussianSplatRenderContext</a>. Both Forward and Forward AAA provide context-aware overloads. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
+
+
+<h3>Functions</h3>
+<table class="api-table"><tr><th>Name</th><th>Prototype</th><th>Documentation</th></tr>
+<tr id="gaussiansplat_getenabled"><td><code>GetEnabled</code></td><td><div class="api-proto"><code>boolean</code> GetEnabled()</div></td><td><div class="api-doc"><p>Return the component enabled state. Rendering also requires the node to be enabled.</p></div></td></tr>
+<tr id="gaussiansplat_getmodelref"><td><code>GetModelRef</code></td><td><div class="api-proto"><a href="#gaussiansplatmodelref">GaussianSplatModelRef</a> GetModelRef()</div></td><td><div class="api-doc"><p>Return the shared Gaussian asset reference used by this component.</p></div></td></tr>
+<tr id="gaussiansplat_getopacity"><td><code>GetOpacity</code></td><td><div class="api-proto"><code>number</code> GetOpacity()</div></td><td><div class="api-doc"><p>Return the per-component opacity multiplier.</p></div></td></tr>
+<tr id="gaussiansplat_isvalid"><td><code>IsValid</code></td><td><div class="api-proto"><code>boolean</code> IsValid()</div></td><td></td></tr>
+<tr id="gaussiansplat_setenabled"><td><code>SetEnabled</code></td><td><div class="api-proto"><code>nil</code> SetEnabled(<code>boolean</code> value)</div></td><td><div class="api-doc"><p>Enable or disable the Gaussian component independently of its node and shared asset.</p></div></td></tr>
+<tr id="gaussiansplat_setmodelref"><td><code>SetModelRef</code></td><td><div class="api-proto"><code>nil</code> SetModelRef(<a href="#gaussiansplatmodelref">GaussianSplatModelRef</a> model)</div></td><td><div class="api-doc"><p>Change the shared asset reference without changing the node transform or component opacity. Obtain references through <a href="functions.html#loadgaussiansplatassetfromassets">LoadGaussianSplatAssetFromAssets</a> or <a href="functions.html#loadgaussiansplatassetfromfile">LoadGaussianSplatAssetFromFile</a>.</p></div></td></tr>
+<tr id="gaussiansplat_setopacity"><td><code>SetOpacity</code></td><td><div class="api-proto"><code>nil</code> SetOpacity(<code>number</code> value)</div></td><td><div class="api-doc"><p>Set the per-component opacity multiplier in the range 0 to 1. Zero removes the component from the candidate set before culling and submission. Native rendering multiplies Gaussian opacity; Points preview uses opaque cutouts.</p></div></td></tr>
+</table>
+</section>
+<section class="api-entry" id="gaussiansplatenvironment">
+<h2>GaussianSplatEnvironment <span class="api-kind">Class</span></h2>
+<div class="api-doc"><p>Draw-stage fog and point-light parameters for <a href="functions.html#submitgaussiansplats">SubmitGaussianSplats</a>. Equal <code>fog_near</code> / <code>fog_far</code> disable fog. The point-light position is in world space, radius zero is unbounded, and diffuse RGB includes intensity. <code>point_light_enabled</code> defaults to false.</p>
+<p><code>linear_output</code> defaults to false. Set it for a linear HDR destination to decode the captured sRGB appearance before light/fog/blending. The AAA scene overload sets it automatically and restores the caller's setting afterwards.</p>
+<p>Both effects preserve opacity and operate at Gaussian centres. Point lighting is an isotropic gain over baked appearance, without normals, specular response or shadows. Shader compilation with <code>HG_GSPLAT_POINT_LIGHT = 0</code> removes this contribution regardless of runtime parameters. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
+
+<h3>Variables</h3>
+<table class="api-table"><tr><th>Name</th><th>Type</th></tr>
+<tr><td><code>fog_color</code></td><td><a href="#color">Color</a></td></tr>
+<tr><td><code>fog_far</code></td><td><code>number</code></td></tr>
+<tr><td><code>fog_near</code></td><td><code>number</code></td></tr>
+<tr><td><code>linear_output</code></td><td><code>boolean</code></td></tr>
+<tr><td><code>point_light_diffuse</code></td><td><a href="#color">Color</a></td></tr>
+<tr><td><code>point_light_enabled</code></td><td><code>boolean</code></td></tr>
+<tr><td><code>point_light_position</code></td><td><a href="#vec3">Vec3</a></td></tr>
+<tr><td><code>point_light_radius</code></td><td><code>number</code></td></tr>
+</table>
+<h3>Functions</h3>
+<table class="api-table"><tr><th>Name</th><th>Prototype</th><th>Documentation</th></tr>
+<tr id="gaussiansplatenvironment_constructor"><td><code>Constructor</code></td><td><div class="api-proto"><a href="#gaussiansplatenvironment">GaussianSplatEnvironment</a> Constructor()</div></td><td></td></tr>
+</table>
+</section>
 <section class="api-entry" id="gaussiansplatinstance">
 <h2>GaussianSplatInstance <span class="api-kind">Class</span></h2>
 <div class="api-doc"></div>
@@ -692,6 +732,13 @@ It can be used to test wether a volume is inside or outside the frustum it repre
 
 
 </section>
+<section class="api-entry" id="gaussiansplatmodelref">
+<h2>GaussianSplatModelRef <span class="api-kind">Class</span></h2>
+<div class="api-doc"><p>Reference to a Gaussian asset owned by <a href="#pipelineresources">PipelineResources</a>, obtained with <a href="functions.html#loadgaussiansplatassetfromassets">LoadGaussianSplatAssetFromAssets</a> or <a href="functions.html#loadgaussiansplatassetfromfile">LoadGaussianSplatAssetFromFile</a>. Multiple components can share it. A reference does not itself own the resource. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
+
+
+
+</section>
 <section class="api-entry" id="gaussiansplatrenderdata">
 <h2>GaussianSplatRenderData <span class="api-kind">Class</span></h2>
 <div class="api-doc"></div>
@@ -708,12 +755,14 @@ It can be used to test wether a volume is inside or outside the frustum it repre
 </section>
 <section class="api-entry" id="gaussiansplatrendersettings">
 <h2>GaussianSplatRenderSettings <span class="api-kind">Class</span></h2>
-<div class="api-doc"></div>
+<div class="api-doc"><p>Native rendering budgets and draw settings. <code>max_sh_degree</code> defaults to 3, <code>view_limit</code> to 256, <code>max_splats</code> to the native aggregate limit, <code>depth_test</code> and <code>compact_views</code> to true, and <code>max_pixel_radius</code> to 256. The scene pipeline temporarily reserves view IDs for subsequent passes.</p>
+<p><code>environment</code> controls draw-stage fog, point light and HDR output; it does not affect the projection/sort cache. In bindings, copy, edit and reassign the nested environment value. Scene submission supplies its own scene-derived environment, retaining only the requested output color space. See <a href="#gaussiansplatenvironment">GaussianSplatEnvironment</a> and <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
 
 <h3>Variables</h3>
 <table class="api-table"><tr><th>Name</th><th>Type</th></tr>
 <tr><td><code>compact_views</code></td><td><code>boolean</code></td></tr>
 <tr><td><code>depth_test</code></td><td><code>boolean</code></td></tr>
+<tr><td><code>environment</code></td><td><a href="#gaussiansplatenvironment">GaussianSplatEnvironment</a></td></tr>
 <tr><td><code>max_pixel_radius</code></td><td><code>number</code></td></tr>
 <tr><td><code>max_sh_degree</code></td><td><code>integer</code></td></tr>
 <tr><td><code>max_splats</code></td><td><code>integer</code></td></tr>
@@ -726,7 +775,8 @@ It can be used to test wether a volume is inside or outside the frustum it repre
 </section>
 <section class="api-entry" id="gaussiansplatsubmitresult">
 <h2>GaussianSplatSubmitResult <span class="api-kind">Class</span></h2>
-<div class="api-doc"></div>
+<div class="api-doc"><p>Result and statistics from a Gaussian submission. Check <code>ok</code> and <code>message</code> first. <code>draw_view</code> identifies the draw pass, <code>count</code> is the submitted splat count (or preview point count), <code>dispatches</code> counts compute work, and <code>gpu_bytes</code> reports native GPU allocation. <code>max_pixel_radius</code> reports the footprint bound.</p>
+<p>Zero dispatches can mean reuse of a valid projection/sort cache; it does not mean the draw was skipped. Scene contexts also provide retained/culled node counts. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div>
 
 <h3>Variables</h3>
 <table class="api-table"><tr><th>Name</th><th>Type</th></tr>
@@ -1394,6 +1444,7 @@ must be rebuilt with the updated headers because its structure has grown.</p></d
 <tr id="node_getcollision"><td><code>GetCollision</code></td><td><div class="api-proto"><a href="#collision">Collision</a> GetCollision(<code>integer</code> slot)</div></td><td><div class="api-doc"><p>Return the <a href="#collision">Collision</a> component attached to the <a href="#node">Node</a> at the desired <code>slot</code>.</p></div></td></tr>
 <tr id="node_getcollisioncount"><td><code>GetCollisionCount</code></td><td><div class="api-proto"><code>integer</code> GetCollisionCount()</div></td><td><div class="api-doc"><p>Return the amount of <a href="#collision">Collision</a> components of a <a href="#node">Node</a>.</p></div></td></tr>
 <tr id="node_getflags"><td><code>GetFlags</code></td><td><div class="api-proto"><code>integer</code> GetFlags()</div></td><td></td></tr>
+<tr id="node_getgaussiansplat"><td><code>GetGaussianSplat</code></td><td><div class="api-proto"><a href="#gaussiansplat">GaussianSplat</a> GetGaussianSplat()</div></td><td><div class="api-doc"><p>Return this node's <a href="#gaussiansplat">GaussianSplat</a> component. Check <a href="#node_hasgaussiansplat">Node.HasGaussianSplat</a> before accessing a potentially absent component.</p></div></td></tr>
 <tr id="node_getinstance"><td><code>GetInstance</code></td><td><div class="api-proto"><a href="#instance">Instance</a> GetInstance()</div></td><td><div class="api-doc"><p>Return the <a href="#instance">Instance</a> component of a <a href="#node">Node</a>.</p></div></td></tr>
 <tr id="node_getinstancesceneanim"><td><code>GetInstanceSceneAnim</code></td><td><div class="api-proto"><a href="#sceneanimref">SceneAnimRef</a> GetInstanceSceneAnim(<code>string</code> path)</div></td><td></td></tr>
 <tr id="node_getinstancesceneview"><td><code>GetInstanceSceneView</code></td><td><div class="api-proto"><a href="#sceneview">SceneView</a> GetInstanceSceneView()</div></td><td></td></tr>
@@ -1408,6 +1459,7 @@ must be rebuilt with the updated headers because its structure has grown.</p></d
 <tr id="node_getuid"><td><code>GetUid</code></td><td><div class="api-proto"><code>integer</code> GetUid()</div></td><td><div class="api-doc"><p>Return the unique ID.</p></div></td></tr>
 <tr id="node_getworld"><td><code>GetWorld</code></td><td><div class="api-proto"><a href="#mat4">Mat4</a> GetWorld()</div></td><td></td></tr>
 <tr id="node_hascamera"><td><code>HasCamera</code></td><td><div class="api-proto"><code>boolean</code> HasCamera()</div></td><td><div class="api-doc"><p>Return <code>true</code> if the <a href="#node">Node</a> has a <a href="#camera">Camera</a> component.</p></div></td></tr>
+<tr id="node_hasgaussiansplat"><td><code>HasGaussianSplat</code></td><td><div class="api-proto"><code>boolean</code> HasGaussianSplat()</div></td><td><div class="api-doc"><p>Return whether this node has a <a href="#gaussiansplat">GaussianSplat</a> component.</p></div></td></tr>
 <tr id="node_hasinstance"><td><code>HasInstance</code></td><td><div class="api-proto"><code>boolean</code> HasInstance()</div></td><td><div class="api-doc"><p>Return <code>true</code> if the <a href="#node">Node</a> has an <a href="#instance">Instance</a> component.</p></div></td></tr>
 <tr id="node_haslight"><td><code>HasLight</code></td><td><div class="api-proto"><code>boolean</code> HasLight()</div></td><td><div class="api-doc"><p>Return <code>true</code> if the <a href="#node">Node</a> has a <a href="#light">Light</a> component.</p></div></td></tr>
 <tr id="node_hasobject"><td><code>HasObject</code></td><td><div class="api-proto"><code>boolean</code> HasObject()</div></td><td><div class="api-doc"><p>Return <code>true</code> if the <a href="#node">Node</a> has an <a href="#object">Object</a> (a geometry) component.</p></div></td></tr>
@@ -1420,6 +1472,7 @@ must be rebuilt with the updated headers because its structure has grown.</p></d
 <tr id="node_removecamera"><td><code>RemoveCamera</code></td><td><div class="api-proto"><code>nil</code> RemoveCamera()</div></td><td><div class="api-doc"><p>Remove the <a href="#camera">Camera</a> component from the <a href="#node">Node</a>.</p></div></td></tr>
 <tr id="node_removecollision"><td><code>RemoveCollision</code></td><td><div class="api-proto"><code>nil</code> RemoveCollision(<a href="#collision">Collision</a> c)</div>
 <div class="api-proto"><code>nil</code> RemoveCollision(<code>integer</code> slot)</div></td><td><div class="api-doc"><p>Remove the <a href="#collision">Collision</a> component attached to the <code>slot</code> of the <a href="#node">Node</a>.</p></div></td></tr>
+<tr id="node_removegaussiansplat"><td><code>RemoveGaussianSplat</code></td><td><div class="api-proto"><code>nil</code> RemoveGaussianSplat()</div></td><td><div class="api-doc"><p>Detach the <a href="#gaussiansplat">GaussianSplat</a> component from this node. Shared asset storage remains owned by <a href="#pipelineresources">PipelineResources</a>.</p></div></td></tr>
 <tr id="node_removelight"><td><code>RemoveLight</code></td><td><div class="api-proto"><code>nil</code> RemoveLight()</div></td><td><div class="api-doc"><p>Remove the <a href="#light">Light</a> component from the <a href="#node">Node</a>.</p></div></td></tr>
 <tr id="node_removeobject"><td><code>RemoveObject</code></td><td><div class="api-proto"><code>nil</code> RemoveObject()</div></td><td><div class="api-doc"><p>Remove the <a href="#object">Object</a> component from the <a href="#node">Node</a>.</p></div></td></tr>
 <tr id="node_removerigidbody"><td><code>RemoveRigidBody</code></td><td><div class="api-proto"><code>nil</code> RemoveRigidBody()</div></td><td><div class="api-doc"><p>Remove the <a href="#rigidbody">RigidBody</a> component from the <a href="#node">Node</a>.</p></div></td></tr>
@@ -1430,6 +1483,7 @@ must be rebuilt with the updated headers because its structure has grown.</p></d
 See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 <tr id="node_setcollision"><td><code>SetCollision</code></td><td><div class="api-proto"><code>nil</code> SetCollision(<code>integer</code> slot, <a href="#collision">Collision</a> c)</div></td><td><div class="api-doc"><p>Set the <a href="#collision">Collision</a> component of a <a href="#node">Node</a> at the desired <code>slot</code>. This is how you combine several collision shapes on a single node.</p></div></td></tr>
 <tr id="node_setflags"><td><code>SetFlags</code></td><td><div class="api-proto"><code>nil</code> SetFlags(<code>integer</code> flags)</div></td><td></td></tr>
+<tr id="node_setgaussiansplat"><td><code>SetGaussianSplat</code></td><td><div class="api-proto"><code>nil</code> SetGaussianSplat(<a href="#gaussiansplat">GaussianSplat</a> component)</div></td><td><div class="api-doc"><p>Attach a <a href="#gaussiansplat">GaussianSplat</a> component to this node. Its asset follows the node world transform, including parents. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div></td></tr>
 <tr id="node_setinstance"><td><code>SetInstance</code></td><td><div class="api-proto"><code>nil</code> SetInstance(<a href="#instance">Instance</a> instance)</div></td><td><div class="api-doc"><p>Set the <a href="#instance">Instance</a> component of a <a href="#node">Node</a>.</p></div></td></tr>
 <tr id="node_setlight"><td><code>SetLight</code></td><td><div class="api-proto"><code>nil</code> SetLight(<a href="#light">Light</a> l)</div></td><td><div class="api-doc"><p>Set the <a href="#light">Light</a> component of a node.</p>
 <p>See <a href="#scene_createlight">Scene.CreateLight</a>, <a href="#scene_createpointlight">Scene.CreatePointLight</a>, <a href="#scene_createspotlight">Scene.CreateSpotLight</a> or <a href="#scene_createlinearlight">Scene.CreateLinearLight</a>.</p></div></td></tr>
@@ -1630,6 +1684,7 @@ See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 <tr id="pipelineresources_addprogram"><td><code>AddProgram</code></td><td><div class="api-proto"><a href="#pipelineprogramref">PipelineProgramRef</a> AddProgram(<code>string</code> name, <a href="#pipelineprogram">PipelineProgram</a> prg)</div></td><td></td></tr>
 <tr id="pipelineresources_addtexture"><td><code>AddTexture</code></td><td><div class="api-proto"><a href="#textureref">TextureRef</a> AddTexture(<code>string</code> name, <a href="#texture">Texture</a> tex)</div></td><td></td></tr>
 <tr id="pipelineresources_constructor"><td><code>Constructor</code></td><td><div class="api-proto"><a href="#pipelineresources">PipelineResources</a> Constructor()</div></td><td></td></tr>
+<tr id="pipelineresources_destroyall"><td><code>DestroyAll</code></td><td><div class="api-proto"><code>nil</code> DestroyAll()</div></td><td></td></tr>
 <tr id="pipelineresources_destroyallmodels"><td><code>DestroyAllModels</code></td><td><div class="api-proto"><code>nil</code> DestroyAllModels()</div></td><td></td></tr>
 <tr id="pipelineresources_destroyallprograms"><td><code>DestroyAllPrograms</code></td><td><div class="api-proto"><code>nil</code> DestroyAllPrograms()</div></td><td></td></tr>
 <tr id="pipelineresources_destroyalltextures"><td><code>DestroyAllTextures</code></td><td><div class="api-proto"><code>nil</code> DestroyAllTextures()</div></td><td></td></tr>
@@ -1810,6 +1865,9 @@ See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 <div class="api-proto"><a href="#camera">Camera</a> CreateCamera(<code>number</code> znear, <code>number</code> zfar)</div>
 <div class="api-proto"><a href="#camera">Camera</a> CreateCamera(<code>number</code> znear, <code>number</code> zfar, <code>number</code> fov)</div></td><td></td></tr>
 <tr id="scene_createcollision"><td><code>CreateCollision</code></td><td><div class="api-proto"><a href="#collision">Collision</a> CreateCollision()</div></td><td></td></tr>
+<tr id="scene_creategaussiansplat"><td><code>CreateGaussianSplat</code></td><td><div class="api-proto"><a href="#gaussiansplat">GaussianSplat</a> CreateGaussianSplat()</div>
+<div class="api-proto"><a href="#gaussiansplat">GaussianSplat</a> CreateGaussianSplat(<a href="#gaussiansplatmodelref">GaussianSplatModelRef</a> model)</div>
+<div class="api-proto"><a href="#gaussiansplat">GaussianSplat</a> CreateGaussianSplat(<a href="#gaussiansplatmodelref">GaussianSplatModelRef</a> model, <code>number</code> opacity)</div></td><td><div class="api-doc"><p>Create a <a href="#gaussiansplat">GaussianSplat</a> component with an optional shared asset reference and opacity (default 1). Attach it with <a href="#node_setgaussiansplat">Node.SetGaussianSplat</a>. Add a Transform to the node before rendering. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a>.</p></div></td></tr>
 <tr id="scene_createinstance"><td><code>CreateInstance</code></td><td><div class="api-proto"><a href="#instance">Instance</a> CreateInstance()</div></td><td></td></tr>
 <tr id="scene_createinstanceanimplayer"><td><code>CreateInstanceAnimPlayer</code></td><td><div class="api-proto"><a href="#sceneanimplayer">SceneAnimPlayer</a> CreateInstanceAnimPlayer(<a href="#node">Node</a> node)</div></td><td></td></tr>
 <tr id="scene_createlight"><td><code>CreateLight</code></td><td><div class="api-proto"><a href="#light">Light</a> CreateLight()</div></td><td></td></tr>
@@ -1859,6 +1917,7 @@ See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 <tr id="scene_destroyanimplayer"><td><code>DestroyAnimPlayer</code></td><td><div class="api-proto"><code>nil</code> DestroyAnimPlayer(<a href="#sceneanimplayer">SceneAnimPlayer</a> player)</div></td><td></td></tr>
 <tr id="scene_destroycamera"><td><code>DestroyCamera</code></td><td><div class="api-proto"><code>nil</code> DestroyCamera(<a href="#camera">Camera</a> camera)</div></td><td></td></tr>
 <tr id="scene_destroycollision"><td><code>DestroyCollision</code></td><td><div class="api-proto"><code>nil</code> DestroyCollision(<a href="#collision">Collision</a> collision)</div></td><td></td></tr>
+<tr id="scene_destroygaussiansplat"><td><code>DestroyGaussianSplat</code></td><td><div class="api-proto"><code>nil</code> DestroyGaussianSplat(<a href="#gaussiansplat">GaussianSplat</a> component)</div></td><td></td></tr>
 <tr id="scene_destroyinstance"><td><code>DestroyInstance</code></td><td><div class="api-proto"><code>nil</code> DestroyInstance(<a href="#instance">Instance</a> Instance)</div></td><td></td></tr>
 <tr id="scene_destroylight"><td><code>DestroyLight</code></td><td><div class="api-proto"><code>nil</code> DestroyLight(<a href="#light">Light</a> light)</div></td><td></td></tr>
 <tr id="scene_destroynode"><td><code>DestroyNode</code></td><td><div class="api-proto"><code>nil</code> DestroyNode(<a href="#node">Node</a> node)</div></td><td><div class="api-doc"><p>Remove a <a href="#node">Node</a> from the scene.</p></div></td></tr>
@@ -1886,12 +1945,12 @@ See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 </ul>
 <p>Examples:</p>
 <p>Get the node named <code>child</code> parented to the <code>root</code> node.</p>
-<div class="codehilite"><pre><span></span><code><span class="n">child</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">GetNodeEx</span><span class="p">(</span><span class="s1">&#39;root/child&#39;</span><span class="p">)</span>
-</code></pre></div>
+<pre class="codehilite"><code class="language-python">child = scene.GetNodeEx('root/child')
+</code></pre>
 
 <p>Get the node named <code>dummy</code> instantiated by the <code>root</code> node.</p>
-<div class="codehilite"><pre><span></span><code><span class="n">dummy</span> <span class="o">=</span> <span class="n">my_scene</span><span class="o">.</span><span class="n">GetNodeEx</span><span class="p">(</span><span class="s1">&#39;root:dummy&#39;</span><span class="p">)</span>
-</code></pre></div></div></td></tr>
+<pre class="codehilite"><code class="language-python">dummy = my_scene.GetNodeEx('root:dummy')
+</code></pre></div></td></tr>
 <tr id="scene_getnodes"><td><code>GetNodes</code></td><td><div class="api-proto"><a href="#nodelist">NodeList</a> GetNodes()</div></td><td><div class="api-doc"><p>Return all nodes in scene.</p></div></td></tr>
 <tr id="scene_getnodeswithcomponent"><td><code>GetNodesWithComponent</code></td><td><div class="api-proto"><a href="#nodelist">NodeList</a> GetNodesWithComponent(<a href="constants.html#nodecomponentidx">NodeComponentIdx</a> idx)</div></td><td></td></tr>
 <tr id="scene_getplayinganimnames"><td><code>GetPlayingAnimNames</code></td><td><div class="api-proto"><a href="#stringlist">StringList</a> GetPlayingAnimNames()</div></td><td></td></tr>
@@ -1980,14 +2039,14 @@ See <a href="#scene_createcamera">Scene.CreateCamera</a>.</p></div></td></tr>
 <p>Create a player with <code>scene:CreateInstanceAnimPlayer(node)</code> or
 <code>scene:CreateAnimPlayer(clips)</code>. Configure <code>SetCrossFadeDuration</code> and optionally
 <code>SetCrossFadeEasing</code>, then call <code>Play</code> when the desired animation changes.</p>
-<div class="codehilite"><pre><span></span><code><span class="kd">local</span> <span class="n">player</span> <span class="o">=</span> <span class="n">scene</span><span class="p">:</span><span class="n">CreateInstanceAnimPlayer</span><span class="p">(</span><span class="n">actor</span><span class="p">)</span>
-<span class="nb">assert</span><span class="p">(</span><span class="n">player</span><span class="p">:</span><span class="n">IsValid</span><span class="p">())</span>
-<span class="n">player</span><span class="p">:</span><span class="n">SetCrossFadeDuration</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">time_from_sec_f</span><span class="p">(</span><span class="mf">0.2</span><span class="p">))</span>
-<span class="n">player</span><span class="p">:</span><span class="n">SetCrossFadeEasing</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">E_SmoothStep</span><span class="p">)</span>
-<span class="n">player</span><span class="p">:</span><span class="n">Play</span><span class="p">(</span><span class="s2">&quot;idle&quot;</span><span class="p">,</span> <span class="n">hg</span><span class="p">.</span><span class="n">ALM_Loop</span><span class="p">)</span>
-<span class="c1">-- Later:</span>
-<span class="n">player</span><span class="p">:</span><span class="n">Play</span><span class="p">(</span><span class="s2">&quot;turn_left&quot;</span><span class="p">,</span> <span class="n">hg</span><span class="p">.</span><span class="n">ALM_Once</span><span class="p">)</span>
-</code></pre></div>
+<pre class="codehilite"><code class="language-lua">local player = scene:CreateInstanceAnimPlayer(actor)
+assert(player:IsValid())
+player:SetCrossFadeDuration(hg.time_from_sec_f(0.2))
+player:SetCrossFadeEasing(hg.E_SmoothStep)
+player:Play(&quot;idle&quot;, hg.ALM_Loop)
+-- Later:
+player:Play(&quot;turn_left&quot;, hg.ALM_Once)
+</code></pre>
 
 <p>The normal scene update advances both clips independently. Both can loop or play
 once. Interrupting a fade blends from its last displayed pose. Once-only clips
@@ -2123,6 +2182,77 @@ to invalidate the player. Releasing a scripting wrapper does not stop playback.<
 <p>See <a href="../../manual/forwardpipeline.html">Using the Forward Pipeline</a>.</p></div>
 
 
+
+</section>
+<section class="api-entry" id="scenegaussiansplatrendercontext">
+<h2>SceneGaussianSplatRenderContext <span class="api-kind">Class</span></h2>
+<div class="api-doc"><p>Retained scene Gaussian renderer state. Create it with <a href="functions.html#createscenegaussiansplatrendercontextfromassets">CreateSceneGaussianSplatRenderContextFromAssets</a> or <a href="functions.html#createscenegaussiansplatrendercontextfromfile">CreateSceneGaussianSplatRenderContextFromFile</a>, reuse it for one camera/rendering consumer, then destroy it before render shutdown.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode</code></td>
+<td><code>GSDM_Native</code> by default; <code>GSDM_Points</code> explicitly selects the debugging preview</td>
+</tr>
+<tr>
+<td><code>frustum_culling</code></td>
+<td>Conservative whole-node rejection, enabled by default</td>
+</tr>
+<tr>
+<td><code>scene_fog</code></td>
+<td>Read fog from the scene environment, enabled by default</td>
+</tr>
+<tr>
+<td><code>preview_max_points</code>, <code>point_size</code></td>
+<td>Preview upper budget per shared asset (30000), radius in drawable pixels (2)</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>Native submission limits/settings</td>
+</tr>
+<tr>
+<td><code>candidate_nodes</code>, <code>retained_nodes</code>, <code>culled_nodes</code></td>
+<td>Counts from the last submission</td>
+</tr>
+<tr>
+<td><code>retained_splats</code></td>
+<td>Source splats in retained instances, including repeated shared assets</td>
+</tr>
+<tr>
+<td><code>main_point_light_name</code></td>
+<td>Last selected highest-priority enabled point light, or empty</td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td>Last <a href="#gaussiansplatsubmitresult">GaussianSplatSubmitResult</a></td>
+</tr>
+</tbody>
+</table>
+<p><code>scene_point_light</code> (true) and <code>point_light_strength</code> (1) remain available for programmatic compatibility. Studio uses their defaults and controls lighting through the scene light. <code>HG_GSPLAT_POINT_LIGHT</code> in the shader can compile the lighting code out entirely. See <a href="../../manual/gaussiansplatting.html">Gaussian Splatting</a> for AAA behavior and limits.</p>
+<p>In Lua/Python, nested <code>settings</code> is returned by value: edit a local copy and assign it back to the context.</p></div>
+
+<h3>Variables</h3>
+<table class="api-table"><tr><th>Name</th><th>Type</th></tr>
+<tr><td><code>candidate_nodes</code></td><td><code>integer</code></td></tr>
+<tr><td><code>culled_nodes</code></td><td><code>integer</code></td></tr>
+<tr><td><code>frustum_culling</code></td><td><code>boolean</code></td></tr>
+<tr><td><code>main_point_light_name</code></td><td><code>string</code></td></tr>
+<tr><td><code>mode</code></td><td><a href="constants.html#gaussiansplatdisplaymode">GaussianSplatDisplayMode</a></td></tr>
+<tr><td><code>point_light_strength</code></td><td><code>number</code></td></tr>
+<tr><td><code>point_size</code></td><td><code>number</code></td></tr>
+<tr><td><code>preview_max_points</code></td><td><code>integer</code></td></tr>
+<tr><td><code>result</code></td><td><a href="#gaussiansplatsubmitresult">GaussianSplatSubmitResult</a></td></tr>
+<tr><td><code>retained_nodes</code></td><td><code>integer</code></td></tr>
+<tr><td><code>retained_splats</code></td><td><code>integer</code></td></tr>
+<tr><td><code>scene_fog</code></td><td><code>boolean</code></td></tr>
+<tr><td><code>scene_point_light</code></td><td><code>boolean</code></td></tr>
+<tr><td><code>settings</code></td><td><a href="#gaussiansplatrendersettings">GaussianSplatRenderSettings</a></td></tr>
+</table>
 
 </section>
 <section class="api-entry" id="sceneluavm">
@@ -2465,18 +2595,18 @@ to invalidate the player. Releasing a scripting wrapper does not stop playback.<
 <p>The mouse overload reads <code>WheelDelta()</code> so fractional scroll moves the camera
 on every update. The explicit-input overload already accepts a floating-point
 <code>wheel</code> value. Legacy integer-only mouse readers remain supported.</p>
-<div class="codehilite"><pre><span></span><code><span class="kd">local</span> <span class="n">camera</span> <span class="o">=</span> <span class="n">hg</span><span class="p">.</span><span class="n">TrackballController</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">Vec3</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mf">3.4</span><span class="p">)</span>
-<span class="kd">local</span> <span class="n">fov</span> <span class="o">=</span> <span class="nb">math.pi</span> <span class="o">/</span> <span class="mi">3</span>
+<pre class="codehilite"><code class="language-lua">local camera = hg.TrackballController(hg.Vec3(0, 0, 0), 3.4)
+local fov = math.pi / 3
 
-<span class="c1">-- inside the frame loop, after updating mouse and keyboard</span>
-<span class="kr">if</span> <span class="n">focused</span> <span class="kr">then</span>
-    <span class="kr">if</span> <span class="n">keyboard</span><span class="p">:</span><span class="n">Pressed</span><span class="p">(</span><span class="n">hg</span><span class="p">.</span><span class="n">K_R</span><span class="p">)</span> <span class="kr">then</span>
-        <span class="n">camera</span><span class="p">:</span><span class="n">Reset</span><span class="p">()</span>
-    <span class="kr">end</span>
-    <span class="n">camera</span><span class="p">:</span><span class="n">Update</span><span class="p">(</span><span class="n">mouse</span><span class="p">,</span> <span class="n">client_width</span><span class="p">,</span> <span class="n">client_height</span><span class="p">,</span> <span class="n">fov</span><span class="p">,</span> <span class="n">was_focused</span><span class="p">)</span>
-<span class="kr">end</span>
-<span class="kd">local</span> <span class="n">camera_world</span> <span class="o">=</span> <span class="n">camera</span><span class="p">:</span><span class="n">ComputeWorld</span><span class="p">()</span>
-</code></pre></div></div>
+-- inside the frame loop, after updating mouse and keyboard
+if focused then
+    if keyboard:Pressed(hg.K_R) then
+        camera:Reset()
+    end
+    camera:Update(mouse, client_width, client_height, fov, was_focused)
+end
+local camera_world = camera:ComputeWorld()
+</code></pre></div>
 
 <h3>Variables</h3>
 <table class="api-table"><tr><th>Name</th><th>Type</th></tr>

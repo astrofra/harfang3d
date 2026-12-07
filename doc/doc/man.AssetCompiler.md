@@ -196,7 +196,7 @@ gsplatc plant.splat plant.hgs --max-count 250000 \
 ```
 
 Building the reducer requires CMake 3.26+, C++17 and OpenMP; see
-[`tools/gauss_simplify/README.md`](../../tools/gauss_simplify/README.md).
+`tools/gauss_simplify/README.md` in the source repository.
 Set `HG_BUILD_GAUSS_SIMPLIFY=OFF` to build conversion tools without the reducer.
 
 Selected profiles inherit each missing field from `default`. An explicit cap in
@@ -238,3 +238,8 @@ ranges avoid intentional color/SH clipping. `gsplatc --storage float32` (or
 The tool reports measured quantization errors and actual file size. Native
 loading reconstructs float buffers; GPU memory use is unchanged. HGS0/HGS1
 are not accepted: recompile existing Gaussian resources after updating.
+
+
+## Gaussian scene components
+
+See [man.GaussianSplatting] for cooking transforms, shared node components, Forward/AAA rendering, fog, point lighting and Studio controls.

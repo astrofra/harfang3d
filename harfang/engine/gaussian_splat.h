@@ -41,7 +41,7 @@ struct GaussianSplatLoadResult {
 	GaussianSplatModel model;
 };
 
-// Draw-stage prototype: baked SH radiance plus isotropic point-light gain, then
+// Draw-stage environment: baked SH radiance plus isotropic point-light gain, then
 // forward-style fog at each Gaussian centre. Neither effect changes opacity.
 struct GaussianSplatEnvironment {
 	float fog_near{0.f}, fog_far{0.f}; // equal planes disable fog
@@ -50,6 +50,7 @@ struct GaussianSplatEnvironment {
 	Vec3 point_light_position{Vec3::Zero}; // world space
 	float point_light_radius{0.f}; // zero means unbounded, as in the forward pipeline
 	Color point_light_diffuse{0.f, 0.f, 0.f, 1.f}; // includes diffuse intensity
+	bool linear_output{false}; // decode captured sRGB appearance for a linear HDR target
 };
 
 struct GaussianSplatRenderSettings {

@@ -36,6 +36,7 @@
 <li><a class="" href="pipelineshader.html">Writing a Pipeline Shader</a></li>
 <li><a class="" href="views.html">Drawing to Views</a></li>
 <li><a class="" href="forwardpipeline.html">Using the Forward Pipeline</a></li>
+<li><a class="" href="gaussiansplatting.html">Gaussian Splatting</a></li>
 <li class="doc-nav-spacer"></li>
 <li><a class="" href="ownership.html">Ownership &amp; References</a></li>
 <li><a class="" href="coordinateandunitsystem.html">Coordinates and Units System</a></li>
@@ -79,7 +80,7 @@
 </ul>
 </div>
 <h2 id="command-line">Command-Line</h2>
-<div class="codehilite"><pre><span></span><code>fbx-convert &lt;input&gt; [-out PATH] [-test-import] [-base-resource-path PATH]
+<pre class="codehilite"><code class="language-text">fbx-convert &lt;input&gt; [-out PATH] [-test-import] [-base-resource-path PATH]
             [-prefix PATH] [-profile PROFILE] [-shader PATH]
             [-material-policy POLICY] [-geometry-policy POLICY] [-texture-policy POLICY] [-scene-policy POLICY]
             [-scale FLOAT] [-geometry-scale FLOAT] [-fix-geometry-orientation] [-max_smoothing_angle FLOAT]
@@ -87,7 +88,7 @@
             [-recalculate-normal] [-recalculate-tangent]
             [-detect-geometry-instances]
             [-quiet] [-help]
-</code></pre></div>
+</code></pre>
 
 <table>
 <thead>
@@ -222,12 +223,12 @@
 </ul>
 <h2 id="examples">Examples</h2>
 <p>Import <code>scene.fbx</code> to <code>./export</code>, overwrite existing geometry, skip everything else if it exists:</p>
-<div class="codehilite"><pre><span></span><code>fbx-convert<span class="w"> </span>scene.fbx<span class="w"> </span>-o<span class="w"> </span><span class="nb">export</span><span class="w"> </span>-texture-policy<span class="w"> </span>overwrite
-</code></pre></div>
+<pre class="codehilite"><code class="language-shell">fbx-convert scene.fbx -o export -texture-policy overwrite
+</code></pre>
 
 <p>Import <code>scene.fbx</code> to <code>./export</code>, only import scene, skip everything else:</p>
-<div class="codehilite"><pre><span></span><code>fbx-convert<span class="w"> </span>scene.fbx<span class="w"> </span>-o<span class="w"> </span><span class="nb">export</span><span class="w"> </span>-material-policy<span class="w"> </span>skip_always<span class="w"> </span>-geometry-policy<span class="w"> </span>skip_always<span class="w"> </span>-texture-policy<span class="w"> </span>skip_always
-</code></pre></div>
+<pre class="codehilite"><code class="language-shell">fbx-convert scene.fbx -o export -material-policy skip_always -geometry-policy skip_always -texture-policy skip_always
+</code></pre>
 
 <h2 id="a-word-on-scale">A word on scale</h2>
 <p>When working with assets from different sources it is not uncommon to encounter considerable scale differences for similar objects. To compensate for this the importer can adjust both the scene scale and the geometry scale. As a rule of thumb, even if the imported scene looks on scale, you should make sure that the geometry itself uses a correct scale.</p>

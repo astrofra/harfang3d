@@ -1,0 +1,1 @@
+Reference to a Gaussian asset owned by [PipelineResources], obtained with [LoadGaussianSplatAssetFromAssets] or [LoadGaussianSplatAssetFromFile]. Multiple components can share it. A reference does not itself own the resource. See [man.GaussianSplatting].

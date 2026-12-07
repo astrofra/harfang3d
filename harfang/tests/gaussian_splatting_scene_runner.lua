@@ -33,7 +33,6 @@ hg.ImGuiCheckbox = function(label, selected, ...)
     original_check(label, selected, ...)
     local values = {
         ['GS fog'] = not (frame >= 24 and frame < 32),
-        ['GS point light'] = not (frame >= 24 and frame < 32),
         ['Bounding-box culling'] = not (frame >= 16 and frame < 24),
         ['Opaque occluder'] = not (frame >= 8 and frame < 16),
         ['Animate occluder'] = frame >= 80 and not (frame >= 160 and frame < 168),
@@ -49,7 +48,6 @@ hg.ImGuiSliderFloat = function(label, selected, ...)
         ['Half separation'] = frame >= 24 and frame < 32 and 0.3 or 1.2,
         ['Right opacity'] = frame >= 32 and frame < 40 and 0 or 1,
         ['Point radius'] = 2,
-        ['Light gain'] = 1,
     }
     assert(values[label] ~= nil, label)
     return selected ~= values[label], values[label]
@@ -116,8 +114,7 @@ hg.SubmitSceneToPipeline = function(first, scene, rect, view, pipeline, resource
     end
     local next_view, passes = original_submit(first, scene, rect, view, pipeline, resources, context)
     assert(context.result.ok, context.result.message)
-    local expected_light = frame >= 24 and frame < 32 and '' or
-        (frame >= 32 and frame < 40 and 'Stationary cool point' or 'Moving warm point')
+    local expected_light = frame >= 32 and frame < 40 and 'Stationary cool point' or 'Moving warm point'
     assert(context.main_point_light_name == expected_light, 'Point-light priority selection did not update')
     local candidates = frame >= 32 and frame < 48 and 2 or 3
     local culled = context.frustum_culling and 1 or 0
@@ -207,4 +204,4 @@ for y = 0, a:GetHeight() - 1, 4 do
     end
 end
 assert(revealed > 20, 'Removing the opaque mesh must reveal plant pixels')
-print('PASS scene tutorial: shared asset, parent transforms, culling, opacity/enabled, mesh depth, animated cube/pause, fog/point toggles, light priority, native/points, explicit budget, resize, Retina and cleanup')
+print('PASS scene tutorial: shared asset, parent transforms, culling, opacity/enabled, mesh depth, animated cube/pause, fog toggle, light priority, native/points, explicit budget, resize, Retina and cleanup')

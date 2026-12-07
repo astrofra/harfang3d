@@ -1,0 +1,1 @@
+Load/cache a compiled `.hgs` Gaussian asset into [PipelineResources] from a filesystem path. Return a shared [GaussianSplatModelRef] for scene components. Compile source PLY/splat/SPZ files with AssetC first. See [man.GaussianSplatting].

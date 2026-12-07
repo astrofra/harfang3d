@@ -47,3 +47,8 @@ This shader implements image-based lighting.
 ## Drawing a Scene
 
 See [man.DrawingScene].
+
+
+## Gaussian scene components
+
+See [man.GaussianSplatting] for cooking transforms, shared node components, Forward/AAA rendering, fog, point lighting and Studio controls.

@@ -256,4 +256,17 @@ void SubmitSceneToPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect
 	const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa, const ForwardPipelineAAAConfig &aaa_config, int frame,
 	bgfx::FrameBufferHandle fb = BGFX_INVALID_HANDLE, const char *debug_name = "scene");
 
+// Gaussian stage in linear HDR, between opaque and transparent geometry.
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa,
+	const ForwardPipelineAAAConfig &aaa_config, int frame, SceneGaussianSplatRenderContext &gaussians, uint16_t rb_width, uint16_t rb_height,
+	bgfx::FrameBufferHandle fb = BGFX_INVALID_HANDLE, const char *debug_name = "scene");
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa,
+	const ForwardPipelineAAAConfig &aaa_config, int frame, SceneGaussianSplatRenderContext &gaussians, bgfx::FrameBufferHandle fb = BGFX_INVALID_HANDLE,
+	const char *debug_name = "scene");
+void SubmitSceneToPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+	const PipelineResources &resources, SceneForwardPipelinePassViewId &views, ForwardPipelineAAA &aaa, const ForwardPipelineAAAConfig &aaa_config, int frame,
+	SceneGaussianSplatRenderContext &gaussians, bgfx::FrameBufferHandle fb = BGFX_INVALID_HANDLE, const char *debug_name = "scene");
+
 } // namespace hg
