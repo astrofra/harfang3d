@@ -95,6 +95,7 @@ set(hg_outputs core/gaussian_splatting/clear.sc core/gaussian_splatting/project.
 	core/gaussian_splatting/sort.sc core/gaussian_splatting/sort_local.sc core/gaussian_splatting/gather.sc
 	core/gaussian_splatting/radix_histogram.sc core/gaussian_splatting/radix_prefix.sc core/gaussian_splatting/radix_scatter.sc
 	core/gaussian_splatting/splat.vsb core/gaussian_splatting/splat.fsb
+	core/gaussian_splatting/points.vsb core/gaussian_splatting/points.fsb
 	core/shader/imgui.vsb core/shader/imgui.fsb core/shader/imgui_image.vsb core/shader/imgui_image.fsb
 	gaussian_splatting/shaders/gizmo.vsb gaussian_splatting/shaders/gizmo.fsb
 	gaussian_splatting/source/plant.hgs gaussian_splatting/source/saari-probe.hgs)

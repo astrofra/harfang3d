@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Build small HGS fixtures and verify the actual forward scene path on a GPU."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+from test_gaussian_splat_native import color_record, write_ply
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--gsplatc', type=Path, required=True)
+    parser.add_argument('--lua', type=Path, required=True)
+    parser.add_argument('--module', type=Path, required=True)
+    parser.add_argument('--assets', type=Path, required=True, help='Compiled canonical core package')
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--renderer', choices=('metal', 'dx11'), default='metal')
+    args = parser.parse_args()
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    for name, position, color in [('red', (0, 0, 3), (1, 0, 0)), ('green', (0, 0, 2), (0, 1, 0))]:
+        source = output / (name + '.ply')
+        write_ply(source, [color_record(position, color)], degree=0)
+        subprocess.run([str(args.gsplatc.resolve()), str(source), str(source.with_suffix('.hgs')),
+                        '--sh-degree', '0', '--storage', 'float32'], check=True)
+    command = [str(args.lua.resolve()), str(Path(__file__).with_name('gaussian_scene_probe.lua').resolve()),
+               str(args.module.resolve()), str(args.assets.resolve()), str(output), str(output), args.renderer]
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+    (output / 'probe.log').write_text(result.stdout, encoding='utf-8')
+    if result.returncode or 'PASS Gaussian scene probe:' not in result.stdout:
+        print(result.stdout, file=sys.stderr)
+        return result.returncode or 1
+    print(result.stdout.split('PASS Gaussian scene probe:', 1)[1].strip())
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

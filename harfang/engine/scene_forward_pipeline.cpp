@@ -912,9 +912,9 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 }
 
 // basic rendering path
-void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
-	const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views, bgfx::FrameBufferHandle fb,
-	const char *debug_name) {
+static void SubmitClassicScene(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+							   const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views,
+							   bgfx::FrameBufferHandle fb, const char *debug_name, SceneGaussianSplatRenderContext *gaussians) {
 	std::fill(std::begin(views), std::end(views), 65535);
 
 	// update pipeline
@@ -951,6 +951,15 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 		views[SFPP_Opaque] = view_id++;
 	}
 
+	if (gaussians) {
+		// Leave the final view for transparent geometry, including on constrained backends.
+		const auto saved_limit = gaussians->settings.view_limit;
+		const auto total_limit = std::min(saved_limit, uint32_t(bgfx::getCaps()->limits.maxViews));
+		gaussians->settings.view_limit = total_limit ? total_limit - 1 : 0;
+		SubmitSceneGaussianSplats(view_id, scene, rect, view_state, resources, *gaussians, fb);
+		gaussians->settings.view_limit = saved_limit;
+	}
+
 	// transparent pass
 	{
 		bgfx::touch(view_id);
@@ -973,6 +982,30 @@ void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, con
 
 		views[SFPP_Transparent] = view_id++;
 	}
+}
+
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+								  const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views,
+								  bgfx::FrameBufferHandle fb, const char *debug_name) {
+	static bool warned = false;
+	if (!warned && !scene.GetAllNodesWithComponent(NCI_GaussianSplat).empty()) {
+		warn("Scene has Gaussian components; supply SceneGaussianSplatRenderContext to render them");
+		warned = true;
+	}
+	SubmitClassicScene(view_id, scene, rect, view_state, pipeline, render_data, resources, views, fb, debug_name, nullptr);
+}
+void SubmitSceneToForwardPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+								  const SceneForwardPipelineRenderData &render_data, const PipelineResources &resources, SceneForwardPipelinePassViewId &views,
+								  SceneGaussianSplatRenderContext &gaussians, bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SubmitClassicScene(view_id, scene, rect, view_state, pipeline, render_data, resources, views, fb, debug_name, &gaussians);
+}
+void SubmitSceneToPipeline(bgfx::ViewId &view_id, const Scene &scene, const Rect<int> &rect, const ViewState &view_state, ForwardPipeline &pipeline,
+						   const PipelineResources &resources, SceneForwardPipelinePassViewId &views, SceneGaussianSplatRenderContext &gaussians,
+						   bgfx::FrameBufferHandle fb, const char *debug_name) {
+	SceneForwardPipelineRenderData data;
+	PrepareSceneForwardPipelineCommonRenderData(view_id, scene, data, pipeline, resources, views, debug_name);
+	PrepareSceneForwardPipelineViewDependentRenderData(view_id, view_state, scene, data, pipeline, resources, views, debug_name);
+	SubmitSceneToForwardPipeline(view_id, scene, rect, view_state, pipeline, data, resources, views, gaussians, fb, debug_name);
 }
 
 //

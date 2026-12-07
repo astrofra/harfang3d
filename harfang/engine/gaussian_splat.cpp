@@ -441,6 +441,15 @@ Vec3 GetGaussianSplatBoundsMin(const GaussianSplatModel &model) { return IsValid
 Vec3 GetGaussianSplatBoundsMax(const GaussianSplatModel &model) { return IsValid(model) ? model.storage->bounds_max : Vec3::Zero; }
 bool IsGaussianSplatAntialiased(const GaussianSplatModel &model) { return IsValid(model) && model.storage->antialiased; }
 
+bool ValidateGaussianSplatTransform(const Mat4 &world, std::string &error) {
+ TransformInfo transform;
+ return ValidateTransform(world, transform, false, error);
+}
+bool ValidateGaussianSplatView(const ViewState &view, bool homogeneous_depth, std::string &error) {
+ TransformInfo transform;
+ return ValidateTransform(view.view, transform, true, error) && ValidateProjection(view.proj, homogeneous_depth, error);
+}
+
 GaussianSplatSubmitResult SubmitGaussianSplats(bgfx::ViewId &next_view, const iRect &rect, const ViewState &view_state,
 	const std::vector<GaussianSplatInstance> &instances, GaussianSplatRenderer &renderer, GaussianSplatRenderData &render_data,
 	const GaussianSplatRenderSettings &settings, bgfx::FrameBufferHandle target) {

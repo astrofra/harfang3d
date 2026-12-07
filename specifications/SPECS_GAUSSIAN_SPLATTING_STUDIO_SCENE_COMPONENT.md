@@ -1,8 +1,8 @@
 # Gaussian splatting in HARFANG Studio and the scene graph
 
-Date: 2026-12-07. Status: feasibility study and implementation proposal; no engine, Studio or dependency changes are implemented by this document.
+Date: 2026-12-07. Status: historical feasibility study and implementation proposal. The classic-forward baseline is now implemented on `gsplat-editor`; see [implementation, usage and validation](GSPLAT_EDITOR_IMPLEMENTATION.md), including the explicitly documented differences from this proposal.
 
-Source inspected: HARFANG3D `d6098884ad4cdae7b07e5c93d8f25960b43ac6d4` and HARFANG Studio `230ba182ae43a92179f8d5452793264df79433c0`. Studio links below assume the current sibling checkout, `harfang3d-studio`. Existing unrelated working-tree changes were left untouched.
+Baseline source inspected for the study: HARFANG3D `d6098884ad4cdae7b07e5c93d8f25960b43ac6d4` and HARFANG Studio `230ba182ae43a92179f8d5452793264df79433c0`. Studio links below assume the current sibling checkout, `harfang3d-studio`. Existing unrelated working-tree changes were left untouched.
 
 This study extends the [forward-pipeline feasibility study](SPECS_GAUSSIAN_SPLATTING_FORWARD_PIPELINE_FEASIBILITY.md) to cover a native node component, multiple Gaussian assets, Studio authoring, persistence and an explicitly requested point-cloud preview. Classic forward is the delivery target. AAA integration is deferred.
 

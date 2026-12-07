@@ -1994,6 +1994,8 @@ void Destroy(Material &material) {
 
 //
 void PipelineResources::DestroyAll() {
+	gaussian_splat_loads.clear();
+	gaussian_splats.DestroyAll();
 	if (bgfx_is_up) {
 		programs.DestroyAll();
 		textures.DestroyAll();
@@ -2335,13 +2337,16 @@ uint32_t CaptureTexture(bgfx::ViewId &view_id, const PipelineResources &resource
 }
 
 //
-size_t GetQueuedResourceCount(const PipelineResources &res) { return res.model_loads.size() + res.texture_loads.size(); }
+size_t GetQueuedResourceCount(const PipelineResources &res) {
+	return res.model_loads.size() + res.texture_loads.size() + res.gaussian_splat_loads.size();
+}
 
 size_t ProcessLoadQueues(PipelineResources &res, time_ns t_budget, bool silent) {
 	ProfilerPerfSection section("ProcessLoadQueues");
 
 	size_t total = 0;
 
+	total += ProcessGaussianSplatLoadQueue(res, t_budget, silent);
 	total += ProcessModelLoadQueue(res, t_budget, silent);
 	total += ProcessTextureLoadQueue(res, t_budget, silent);
 

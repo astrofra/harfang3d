@@ -67,6 +67,7 @@ void Scene::Clear() {
 	transforms.clear();
 	cameras.clear();
 	objects.clear();
+	gaussian_splats.clear();
 	lights.clear();
 
 	// animations
@@ -113,6 +114,7 @@ size_t Scene::GarbageCollectPass() {
 	GC_Components(cameras, NCI_Camera, DestroyCamera);
 	GC_Components(lights, NCI_Light, DestroyLight);
 	GC_Components(objects, NCI_Object, DestroyObject);
+	GC_Components(gaussian_splats, NCI_GaussianSplat, DestroyGaussianSplat);
 	GC_Components(rigid_bodies, NCI_RigidBody, DestroyRigidBody);
 
 	// cleanup collisions
@@ -620,6 +622,9 @@ std::vector<Node> Scene::GetNodesWithComponent(NodeComponentIdx idx) const {
 			case NCI_Transform:
 				has_component = transforms.is_valid(ref);
 				break;
+			case NCI_GaussianSplat:
+				has_component = gaussian_splats.is_valid(ref);
+				break;
 			case NCI_Object:
 				has_component = objects.is_valid(ref);
 				break;
@@ -649,6 +654,9 @@ std::vector<Node> Scene::GetAllNodesWithComponent(NodeComponentIdx idx) const {
 		switch (idx) {
 			case NCI_Transform:
 				has_component = transforms.is_valid(ref);
+				break;
+			case NCI_GaussianSplat:
+				has_component = gaussian_splats.is_valid(ref);
 				break;
 			case NCI_Object:
 				has_component = objects.is_valid(ref);
@@ -2003,7 +2011,9 @@ void Scene::StopAllAnims() {
 	while (play_anims.size())
 		play_anims.remove_ref(play_anims.first_ref());
 }
-bool Scene::GetMinMax(const PipelineResources &resources, MinMax &minmax) const { return GetNodesMinMax(GetNodesWithComponent(NCI_Object), resources, minmax); }
+bool Scene::GetMinMax(const PipelineResources &resources, MinMax &minmax) const {
+	return GetNodesMinMax(GetNodes(), resources, minmax);
+}
 
 //
 const AnimRef InvalidAnimRef;

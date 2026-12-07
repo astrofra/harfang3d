@@ -132,6 +132,21 @@ struct Object { // 16B on 64 bit
 };
 
 //
+struct GaussianSplat {
+	bool IsValid() const;
+	explicit operator bool() const { return IsValid(); }
+	bool operator==(const GaussianSplat &o) const { return scene_ref == o.scene_ref && ref == o.ref; }
+	GaussianSplatModelRef GetModelRef() const;
+	void SetModelRef(GaussianSplatModelRef model);
+	float GetOpacity() const;
+	void SetOpacity(float opacity);
+	bool GetEnabled() const;
+	void SetEnabled(bool enabled);
+	bool GetMinMax(const PipelineResources &resources, MinMax &bounds) const;
+	intrusive_shared_ptr_st<SceneRef> scene_ref;
+	ComponentRef ref;
+};
+
 enum LightType { LT_Point, LT_Spot, LT_Linear };
 enum LightShadowType { LST_None, LST_Map };
 
@@ -322,6 +337,11 @@ struct Node { // 16B on 64 bit
 	ViewState ComputeCameraViewState(const Vec2 &aspect_ratio);
 
 	//
+	bool HasGaussianSplat() const;
+	GaussianSplat GetGaussianSplat() const;
+	void SetGaussianSplat(const GaussianSplat &component);
+	void RemoveGaussianSplat();
+
 	bool HasObject() const;
 	Object GetObject() const;
 	void SetObject(const Object &c);

@@ -1035,6 +1035,16 @@ def bind_scene(gen):
 
 	gen.end_class(camera)
 
+	# Gaussian scene component
+	component = gen.begin_class('hg::GaussianSplat')
+	gen.bind_method(component, 'IsValid', 'bool', [])
+	gen.bind_method(component, 'GetModelRef', 'hg::GaussianSplatModelRef', [])
+	gen.bind_method(component, 'SetModelRef', 'void', ['hg::GaussianSplatModelRef model'])
+	for property, type in [('Opacity', 'float'), ('Enabled', 'bool')]:
+		gen.bind_method(component, 'Get' + property, type, [])
+		gen.bind_method(component, 'Set' + property, 'void', [type + ' value'])
+	gen.end_class(component)
+
 	# hg::Object
 	object = gen.begin_class('hg::Object')
 
@@ -1236,6 +1246,11 @@ static bool hg_js_script_param(hg::Script *script, const std::string &name, cons
 
 	gen.bind_method(node, 'ComputeCameraViewState', 'hg::ViewState', ['const hg::tVec2<float> &aspect_ratio'])
 
+	gen.bind_method(node, 'HasGaussianSplat', 'bool', [])
+	gen.bind_method(node, 'GetGaussianSplat', 'hg::GaussianSplat', [])
+	gen.bind_method(node, 'SetGaussianSplat', 'void', ['const hg::GaussianSplat &component'])
+	gen.bind_method(node, 'RemoveGaussianSplat', 'void', [])
+
 	gen.bind_method(node, 'HasObject', 'bool', [])
 	gen.bind_method(node, 'GetObject', 'hg::Object', [])
 	gen.bind_method(node, 'SetObject', 'void', ['const hg::Object &o'])
@@ -1312,7 +1327,7 @@ static bool hg_js_script_param(hg::Script *script, const std::string &name, cons
 	bind_std_vector(gen, raycast_out)
 
 	#
-	gen.bind_named_enum('hg::NodeComponentIdx', ['NCI_Transform', 'NCI_Camera', 'NCI_Object', 'NCI_Light', 'NCI_RigidBody'])
+	gen.bind_named_enum('hg::NodeComponentIdx', ['NCI_Transform', 'NCI_Camera', 'NCI_Object', 'NCI_Light', 'NCI_RigidBody', 'NCI_GaussianSplat'])
 
 	# hg::Scene
 	bind_signal_T(gen, 'TimeSignal', 'void', ['hg::time_ns'], 'TimeCallback')
@@ -1421,6 +1436,8 @@ static bool hg_js_script_param(hg::Script *script, const std::string &name, cons
 	gen.bind_method(scene, 'ComputeCurrentCameraViewState', 'hg::ViewState', ['const hg::tVec2<float> &aspect_ratio'])
 
 	#
+	gen.bind_method(scene, 'CreateGaussianSplat', 'hg::GaussianSplat', ['?hg::GaussianSplatModelRef model', '?float opacity'])
+	gen.bind_method(scene, 'DestroyGaussianSplat', 'void', ['const hg::GaussianSplat &component'])
 	gen.bind_method(scene, 'ReserveObjects', 'void', ['size_t count'])
 	protos = [
 		('hg::Object', [], []),
@@ -2557,6 +2574,11 @@ static void _SetViewTransform(bgfx::ViewId view_id, const hg::Mat4 &view, const 
 	gen.bind_function('hg::ProcessLoadQueues', 'size_t', ['hg::PipelineResources &res', '?hg::time_ns t_budget'])
 
 	# ModelRef/TextureRef/MaterialRef/PipelineProgramRef
+	gaussian_ref = gen.begin_class('hg::GaussianSplatModelRef')
+	gen.bind_constructor(gaussian_ref, [])
+	gen.bind_comparison_ops(gaussian_ref, ['==', '!='], ['const hg::GaussianSplatModelRef &ref'])
+	gen.end_class(gaussian_ref)
+
 	model_ref = gen.begin_class('hg::ModelRef')
 	model_ref._inline = True
 	gen.bind_comparison_ops(model_ref, ['==', '!='], ['const hg::ModelRef &m'])
@@ -2809,6 +2831,7 @@ static bgfx::TextureInfo _PipelineResources_GetTextureInfo(hg::PipelineResources
 	gen.bind_method(pipe_res, 'GetModelName', 'std::string', ['hg::ModelRef ref'], {'route': route_lambda('_PipelineResources_GetModelName')})
 	gen.bind_method(pipe_res, 'GetProgramName', 'std::string', ['hg::PipelineProgramRef ref'], {'route': route_lambda('_PipelineResources_GetProgramName')})
 
+	gen.bind_method(pipe_res, 'DestroyAll', 'void', [])
 	gen.bind_method(pipe_res, 'DestroyAllTextures', 'void', [], {'route': route_lambda('_PipelineResources_DestroyAllTextures')})
 	gen.bind_method(pipe_res, 'DestroyAllModels', 'void', [], {'route': route_lambda('_PipelineResources_DestroyAllModels')})
 	gen.bind_method(pipe_res, 'DestroyAllPrograms', 'void', [], {'route': route_lambda('_PipelineResources_DestroyAllPrograms')})
@@ -3247,6 +3270,22 @@ static hg::GaussianSplatInstance *__ConstructGaussianSplatInstance(const hg::Gau
 			'const std::vector<hg::GaussianSplatInstance> &instances', 'hg::GaussianSplatRenderer &renderer', 'hg::GaussianSplatRenderData &render_data',
 			'?const hg::GaussianSplatRenderSettings &settings', '?bgfx::FrameBufferHandle target'], {'arg_in_out': ['next_view']})
 	]))
+
+	gen.add_include('engine/scene_gaussian_splat.h')
+	gen.bind_named_enum('hg::GaussianSplatDisplayMode', ['GSDM_Native', 'GSDM_Points'])
+	context = gen.begin_class('hg::SceneGaussianSplatRenderContext')
+	gen.bind_members(context, ['hg::GaussianSplatDisplayMode mode', 'bool frustum_culling', 'uint32_t preview_max_points', 'float point_size',
+		'uint32_t candidate_nodes', 'uint32_t retained_nodes', 'uint32_t culled_nodes', 'uint64_t retained_splats'])
+	gen.bind_members(context, ['hg::GaussianSplatRenderSettings settings', 'hg::GaussianSplatSubmitResult result'], ['copy_obj'])
+	gen.end_class(context)
+	for suffix in ['Assets', 'File']:
+		gen.bind_function('hg::CreateSceneGaussianSplatRenderContextFrom' + suffix, 'hg::SceneGaussianSplatRenderContext', ['const char *shader_root'])
+		gen.bind_function('hg::LoadGaussianSplatAssetFrom' + suffix, 'hg::GaussianSplatModelRef', ['const char *name', 'hg::PipelineResources &resources'])
+	gen.bind_function('hg::DestroySceneGaussianSplatRenderContext', 'void', ['hg::SceneGaussianSplatRenderContext &context'])
+	gen.bind_function('hg::SubmitSceneToPipeline', 'void', ['bgfx::ViewId &view_id', 'const hg::Scene &scene', 'const hg::Rect<int> &rect',
+		'const hg::ViewState &view_state', 'hg::ForwardPipeline &pipeline', 'const hg::PipelineResources &resources',
+		'hg::SceneForwardPipelinePassViewId &views', 'hg::SceneGaussianSplatRenderContext &gaussians', '?bgfx::FrameBufferHandle fb', '?const char *debug_name'],
+		{'arg_in_out': ['view_id'], 'arg_out': ['views']})
 
 
 def bind_data(gen):

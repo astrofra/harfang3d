@@ -5,6 +5,7 @@
 #include "engine/meta.h"
 #include "engine/picture.h"
 #include "engine/resource_cache.h"
+#include "engine/gaussian_splat_resource.h"
 
 #include "foundation/cext.h"
 #include "foundation/color.h"
@@ -454,13 +455,15 @@ struct ModelLoad {
 };
 
 struct PipelineResources {
-	PipelineResources() : programs(Destroy), textures(Destroy), materials(Destroy), models(Destroy) {}
+	PipelineResources() : programs(Destroy), textures(Destroy), materials(Destroy), models(Destroy), gaussian_splats(ReleaseGaussianSplatAsset) {}
 	~PipelineResources() { DestroyAll(); }
 
 	ResourceCache<PipelineProgram, PipelineProgramRef> programs;
 	ResourceCache<Texture, TextureRef> textures;
 	ResourceCache<Material, MaterialRef> materials;
 	ResourceCache<Model, ModelRef> models;
+	ResourceCache<GaussianSplatAsset, GaussianSplatModelRef> gaussian_splats;
+	std::deque<GaussianSplatAssetLoad> gaussian_splat_loads;
 
 	std::deque<TextureLoad> texture_loads;
 	std::map<gen_ref, bgfx::TextureInfo> texture_infos;

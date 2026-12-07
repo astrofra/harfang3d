@@ -12,6 +12,7 @@
 
 #include <json/json.hpp>
 #include <set>
+#include <cmath>
 
 namespace hg {
 
@@ -315,7 +316,7 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 		std::end(node_refs));
 
 	//
-	std::array<std::set<ComponentRef>, 5> used_component_refs;
+	std::array<std::set<ComponentRef>, NCI_Count> used_component_refs;
 	std::set<ComponentRef> used_script_refs, used_instance_refs, used_collision_refs;
 
 	if (save_flags & LSSF_Nodes)
@@ -327,6 +328,8 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 					used_component_refs[NCI_Camera].insert(node_->components[NCI_Camera]);
 				if (objects.is_valid(node_->components[NCI_Object]))
 					used_component_refs[NCI_Object].insert(node_->components[NCI_Object]);
+				if (gaussian_splats.is_valid(node_->components[NCI_GaussianSplat]))
+					used_component_refs[NCI_GaussianSplat].insert(node_->components[NCI_GaussianSplat]);
 				if (lights.is_valid(node_->components[NCI_Light]))
 					used_component_refs[NCI_Light].insert(node_->components[NCI_Light]);
 				if (rigid_bodies.is_valid(node_->components[NCI_RigidBody]))
@@ -391,6 +394,13 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 		}
 	}
 
+	if (!used_component_refs[NCI_GaussianSplat].empty()) {
+		auto &table = js["gaussian_splats"];
+		for (const auto &ref : used_component_refs[NCI_GaussianSplat]) {
+			const auto &c = gaussian_splats[ref.idx];
+			table.push_back({{"name", resources.gaussian_splats.GetName(c.model)}, {"opacity", c.opacity}, {"enabled", c.enabled}});
+		}
+	}
 	if (!used_component_refs[NCI_Light].empty()) {
 		auto &js_lgts = js["lights"];
 		for (const auto &ref : used_component_refs[NCI_Light]) {
@@ -458,7 +468,8 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 				js_node["name"] = node_->name;
 				js_node["disabled"] = node_->flags & NF_Disabled ? true : false;
 
-				std::array<uint32_t, 5> idxs = {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff};
+				std::array<uint32_t, NCI_Count> idxs;
+				idxs.fill(0xffffffff);
 
 				if (transforms.is_valid(node_->components[NCI_Transform])) {
 					const auto i = used_component_refs[NCI_Transform].find(node_->components[NCI_Transform]);
@@ -485,6 +496,10 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 					idxs[NCI_RigidBody] = numeric_cast<uint32_t>(std::distance(std::begin(used_component_refs[NCI_RigidBody]), i));
 				}
 
+				if (gaussian_splats.is_valid(node_->components[NCI_GaussianSplat])) {
+					const auto i = used_component_refs[NCI_GaussianSplat].find(node_->components[NCI_GaussianSplat]);
+					idxs[NCI_GaussianSplat] = uint32_t(std::distance(used_component_refs[NCI_GaussianSplat].begin(), i));
+				}
 				js_node["components"] = idxs;
 
 				{
@@ -676,6 +691,26 @@ bool Scene::Load_json(const json &js, const char *name, const Reader &deps_ir, c
 		}
 	}
 
+	std::vector<ComponentRef> gaussian_refs;
+	if (js.count("gaussian_splats")) {
+		if (!js.at("gaussian_splats").is_array())
+			return false;
+		for (const auto &j : js.at("gaussian_splats")) {
+			if (!j.is_object() || (j.count("name") && !j.at("name").is_string()) || (j.count("opacity") && !j.at("opacity").is_number()) ||
+				(j.count("enabled") && !j.at("enabled").is_boolean()))
+				return false;
+			const float opacity = j.value("opacity", 1.f);
+			if (!std::isfinite(opacity) || opacity < 0.f || opacity > 1.f)
+				return false;
+			const std::string name = j.value("name", std::string());
+			const auto model = name.empty() ? GaussianSplatModelRef{}
+											: SkipLoadOrQueueGaussianSplatLoad(deps_ir, deps_ip, name.c_str(), resources, load_flags & LSSF_QueueModelLoads,
+																			   load_flags & LSSF_DoNotLoadResources);
+			auto component = CreateGaussianSplat(model, opacity);
+			component.SetEnabled(j.value("enabled", true));
+			gaussian_refs.push_back(component.ref);
+		}
+	}
 	std::vector<ComponentRef> light_refs;
 	{
 		const auto &i = js.find("lights");
@@ -778,6 +813,16 @@ bool Scene::Load_json(const json &js, const char *name, const Reader &deps_ir, c
 
 			{
 				const auto &js_node_components = js_node["components"];
+				if (js_node_components.size() > NCI_GaussianSplat) {
+					const auto index = js_node_components[NCI_GaussianSplat].get<uint32_t>();
+					if (index != 0xffffffff) {
+						if (index >= gaussian_refs.size()) {
+							warn("Invalid Gaussian component index");
+							return false;
+						}
+						nodes[node.ref.idx].components[NCI_GaussianSplat] = gaussian_refs[index];
+					}
+				}
 
 				const auto transform_idx = js_node_components[NCI_Transform].get<ComponentRef>().idx;
 				if (transform_idx != 0xffffffff)

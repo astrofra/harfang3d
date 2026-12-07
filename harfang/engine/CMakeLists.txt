@@ -1,6 +1,8 @@
 set(HDRS
 	compute.h
 	gaussian_splat_data.h
+	gaussian_splat_resource.h
+	scene_gaussian_splat.h
 	gaussian_splat.h
 	animation.h
 	assets.h
@@ -63,6 +65,7 @@ set(HDRS
 set(SRCS
 	compute.cpp
 	gaussian_splat_data.cpp
+	scene_gaussian_splat.cpp
 	gaussian_splat.cpp
 	anim_load_binary.cpp
 	anim_load_json.cpp
