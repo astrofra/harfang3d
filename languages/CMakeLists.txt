@@ -1,5 +1,7 @@
 if(HG_BUILD_HG_JS)
 	add_subdirectory(hg_quickjs)
+	# Keep the legacy build target outside the executable's output directory.
+	add_custom_target(hgjs DEPENDS HarfangJs)
 endif()
 
 if(HG_BUILD_HG_LUA)

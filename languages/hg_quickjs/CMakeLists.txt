@@ -17,8 +17,6 @@ set_target_properties(hg_quickjs PROPERTIES FOLDER "harfang/languages")
 add_executable(HarfangJs launcher.cpp)
 target_link_libraries(HarfangJs PRIVATE hg_quickjs)
 set_target_properties(HarfangJs PROPERTIES FOLDER "harfang/languages" OUTPUT_NAME "hgjs" DEBUG_POSTFIX "")
-# Preserve the initial build helper's target spelling.
-add_custom_target(hgjs DEPENDS HarfangJs)
 if(WIN32 AND NOT HG_BUILD_HARFANG_STATIC)
     foreach(dependency glfw libluadll)
         add_custom_command(TARGET HarfangJs POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:${dependency}>" "$<TARGET_FILE_DIR:HarfangJs>" VERBATIM)

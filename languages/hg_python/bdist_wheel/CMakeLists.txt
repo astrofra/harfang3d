@@ -1,31 +1,34 @@
-# package wheel on install
-install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_CURRENT_BINARY_DIR})" COMPONENT python)
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/ DESTINATION ${CMAKE_CURRENT_BINARY_DIR} COMPONENT python)
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../../harfang/version.txt DESTINATION ${CMAKE_CURRENT_BINARY_DIR} COMPONENT python)
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../DESCRIPTION.rst DESTINATION ${CMAKE_CURRENT_BINARY_DIR} COMPONENT python)
-install(FILES __init__.py DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/harfang COMPONENT python)
-install(DIRECTORY bin DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/harfang COMPONENT python)
+# Clean the wheel staging area without deleting CMake's generated install script.
+set(_wheel_stage_dir "${CMAKE_CURRENT_BINARY_DIR}/stage")
+install(CODE "file(REMOVE_RECURSE \"${_wheel_stage_dir}\")" COMPONENT python)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/" DESTINATION "${_wheel_stage_dir}" COMPONENT python)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../../harfang/version.txt" DESTINATION "${_wheel_stage_dir}" COMPONENT python)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../DESCRIPTION.rst" DESTINATION "${_wheel_stage_dir}" COMPONENT python)
+install(FILES __init__.py DESTINATION "${_wheel_stage_dir}/harfang" COMPONENT python)
+install(DIRECTORY bin DESTINATION "${_wheel_stage_dir}/harfang" COMPONENT python)
 
 if(HG_BUILD_ASSETC)
-	install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -DCMAKE_INSTALL_PREFIX=${CMAKE_CURRENT_BINARY_DIR}/harfang/bin -DBUILD_TYPE=$<CONFIG> -P $<TARGET_PROPERTY:assetc,BINARY_DIR>/cmake_install.cmake)"
-			COMPONENT python)
+	install(CODE "execute_process(
+		COMMAND \"${CMAKE_COMMAND}\" \"-DCMAKE_INSTALL_PREFIX=${_wheel_stage_dir}/harfang/bin\"
+			\"-DBUILD_TYPE=$<CONFIG>\" -P \"$<TARGET_PROPERTY:assetc,BINARY_DIR>/cmake_install.cmake\"
+		RESULT_VARIABLE HG_PYTHON_ASSETC_INSTALL_RESULT)
+	if(NOT HG_PYTHON_ASSETC_INSTALL_RESULT STREQUAL \"0\")
+		message(FATAL_ERROR \"Harfang AssetC staging failed: \${HG_PYTHON_ASSETC_INSTALL_RESULT}\")
+	endif()"
+		COMPONENT python)
 endif()
 
-install(
-	TARGETS
-		hg_python
-	RUNTIME DESTINATION
-		${CMAKE_CURRENT_BINARY_DIR}/harfang
-	LIBRARY DESTINATION
-		${CMAKE_CURRENT_BINARY_DIR}/harfang
-	COMPONENT
-		python)
+install(TARGETS hg_python
+	RUNTIME DESTINATION "${_wheel_stage_dir}/harfang" COMPONENT python
+	LIBRARY DESTINATION "${_wheel_stage_dir}/harfang" COMPONENT python)
 
 if(TARGET audio_xmp)
-	install(TARGETS audio_xmp RUNTIME DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/harfang LIBRARY DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/harfang COMPONENT python)
+	install(TARGETS audio_xmp
+		RUNTIME DESTINATION "${_wheel_stage_dir}/harfang" COMPONENT python
+		LIBRARY DESTINATION "${_wheel_stage_dir}/harfang" COMPONENT python)
 endif()
 
-install_cppsdk_dependencies(${CMAKE_CURRENT_BINARY_DIR}/harfang python)
+install_cppsdk_dependencies("${_wheel_stage_dir}/harfang" python)
 
 if(WIN32)
 	set(BDIST_WHEEL_LIMITED_API_FLAGS "") # broken feature on Windows
@@ -36,8 +39,8 @@ endif()
 file(TO_CMAKE_PATH "${Python3_EXECUTABLE}" HG_PYTHON_EXECUTABLE_CMAKE_PATH)
 
 install(CODE "execute_process(
-		COMMAND ${HG_PYTHON_EXECUTABLE_CMAKE_PATH} setup.py bdist_wheel ${BDIST_WHEEL_LIMITED_API_FLAGS}
-		WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+		COMMAND \"${HG_PYTHON_EXECUTABLE_CMAKE_PATH}\" setup.py bdist_wheel ${BDIST_WHEEL_LIMITED_API_FLAGS}
+		WORKING_DIRECTORY \"${_wheel_stage_dir}\"
 		RESULT_VARIABLE HG_PYTHON_BDIST_WHEEL_RESULT)
 	if(NOT HG_PYTHON_BDIST_WHEEL_RESULT EQUAL 0)
 		message(FATAL_ERROR \"Harfang wheel generation failed: \${HG_PYTHON_BDIST_WHEEL_RESULT}\")
@@ -46,8 +49,8 @@ install(CODE "execute_process(
 
 if(WIN32)
 	install(CODE "execute_process(
-			COMMAND ${HG_PYTHON_EXECUTABLE_CMAKE_PATH} rename.py -src dist
-			WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+			COMMAND \"${HG_PYTHON_EXECUTABLE_CMAKE_PATH}\" rename.py -src dist
+			WORKING_DIRECTORY \"${_wheel_stage_dir}\"
 			RESULT_VARIABLE HG_PYTHON_WHEEL_RENAME_RESULT)
 		if(NOT HG_PYTHON_WHEEL_RENAME_RESULT EQUAL 0)
 			message(FATAL_ERROR \"Harfang wheel rename failed: \${HG_PYTHON_WHEEL_RENAME_RESULT}\")
@@ -55,7 +58,7 @@ if(WIN32)
 		 COMPONENT python)
 endif()
 
-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/dist/ DESTINATION hg_python COMPONENT python)
+install(DIRECTORY "${_wheel_stage_dir}/dist/" DESTINATION hg_python COMPONENT python)
 
 option(HG_PYTHON_AUTO_INSTALL_WHEEL "Install the generated Harfang wheel into the active Python environment" ON)
 if(HG_PYTHON_AUTO_INSTALL_WHEEL)
