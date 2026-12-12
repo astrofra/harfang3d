@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <iomanip>
 #include <limits>
 #include <locale>
@@ -28,6 +29,7 @@
 #include <foundation/dir.h>
 #include <foundation/file.h>
 #include <foundation/format.h>
+#include <foundation/guid.h>
 #include <foundation/log.h>
 #include <foundation/path_tools.h>
 #include <foundation/profiler.h>
@@ -40,6 +42,7 @@
 #include <engine/gaussian_splat_data.h>
 #include <engine/collision_geometry.h>
 #include <engine/geometry.h>
+#include <engine/lua_script_parameters.h>
 #include <engine/meta.h>
 #include <engine/render_pipeline.h>
 #include <engine/scene.h>
@@ -100,6 +103,8 @@ void log_error(const json &js) {
 
 		ss << "Error " << type << std::endl;
 
+		if (type == "LuaScript")
+			ss << " -> " << js["source"].get<std::string>() << ": " << js["message"].get<std::string>() << std::endl;
 		if (type == "CompileProcessReturnedNonZero") {
 			ss << " -> CWD: " << js["cwd"].get<std::string>() << std::endl;
 			ss << " -> CMD: " << js["cmd"].get<std::string>() << std::endl;
@@ -121,6 +126,7 @@ void log_error(const json &js) {
 
 //
 static bool compile_with_debug_info = false;
+static bool compile_lua_with_debug_info = false;
 
 //
 static std::string global_shader_defines;
@@ -386,7 +392,7 @@ static std::mutex default_log_mutex;
 static std::map<std::string, std::string> default_log_output;
 static std::map<std::string, std::string> default_error_log_output;
 
-static void RunProcess(const std::string &name, const std::string &cmd, const std::string &cwd, const std::string &output_path) {
+static bool RunProcess(const std::string &name, const std::string &cmd, const std::string &cwd, const std::string &output_path) {
 	bool failed = false;
 	//
 	const auto cmd_elms = split(cmd, " ");
@@ -448,6 +454,7 @@ static void RunProcess(const std::string &name, const std::string &cmd, const st
 
 	if (failed && !output_path.empty())
 		Unlink(output_path.c_str());
+	return !failed;
 }
 
 //
@@ -459,7 +466,7 @@ struct task {
 static std::deque<task> task_queue;
 
 static void PushAsyncProcessTask(const std::string &name, const std::string &cmd, const std::string &cwd, const std::string &output_path = "") {
-	task_queue.emplace_back(task{name, [=]() { return std::async(std::launch::async, RunProcess, name, cmd, cwd, output_path); }});
+	task_queue.emplace_back(task{name, [=]() { return std::async(std::launch::async, [=]() { RunProcess(name, cmd, cwd, output_path); }); }});
 }
 
 static int max_async_jobs = 0;
@@ -1848,26 +1855,124 @@ static void PipelineShader(
 }
 
 //
+static bool PublishLuaFile(const std::string &staged, const std::string &output) {
+#if WIN32
+	return MoveFileExW(utf8_to_wchar(staged).c_str(), utf8_to_wchar(output).c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+#else
+	return std::rename(staged.c_str(), output.c_str()) == 0;
+#endif
+}
+
+static std::string QuoteLuaPath(const std::string &path) {
+#if WIN32
+	return "\"" + path + "\"";
+#else
+	auto escaped = path;
+	replace_all(escaped, "'", "'\\''");
+	return "'" + escaped + "'";
+#endif
+}
+
+static void LuaScriptError(const std::string &source, const std::string &message) {
+	ReportFailedInput(source);
+	log_error({{"type", "LuaScript"}, {"source", source}, {"message", message}});
+}
+
 static void LuaScript(std::map<std::string, Hash> &hashes, const std::string &path) {
 	ProfilerPerfSection perf("Command/LuaScript");
-
 	log(format("  Lua script '%1'").arg(path));
 
-	if (toolchain.luac.empty()) {
-		warn("    Skipping, no compiler found for Lua script resource");
-	} else {
-		if (NeedsCompilation(hashes, {path}, {path}, {})) {
-			const auto src = FullInputPath(path), dst = FullOutputPath(path);
-
-			MkOutputTree(path);
-			CleanOutputs({path});
-
-			const auto cmd = format("\"%1\" -o \"%3\" -s \"%2\"").arg(toolchain.luac).arg(src).arg(dst);
-			PushAsyncProcessTask(path, cmd, cwd);
-		} else {
-			debug("  [O] Lua script up to date");
+	const auto src = FullInputPath(path);
+	const auto companion = path + LuaScriptParameterSuffix;
+	std::string source;
+	{
+		ScopedFile input(Open(src.c_str(), true));
+		if (!input) {
+			LuaScriptError(src, "Could not read the Lua source.");
+			CleanOutputs({path, companion});
+			return;
+		}
+		source.resize(GetSize(input));
+		if (!source.empty() && Read(input, &source[0], source.size()) != source.size()) {
+			LuaScriptError(src, "Could not read the complete Lua source.");
+			CleanOutputs({path, companion});
+			return;
 		}
 	}
+	const auto schema = ParseLuaScriptParameters(source);
+	if (!schema.error.empty()) {
+		LuaScriptError(src + ":" + std::to_string(schema.error_line), schema.error);
+		CleanOutputs({path, companion});
+		return;
+	}
+	if (toolchain.luac.empty()) {
+		if (schema.declared || compile_lua_with_debug_info)
+			LuaScriptError(src, "The Lua compiler is missing from the toolchain.");
+		else
+			warn("    Skipping, no compiler found for Lua script resource");
+		return;
+	}
+
+	std::set<std::string> outputs{path};
+	Data build_ctx;
+	if (compile_lua_with_debug_info)
+		Write(build_ctx, src); // luac records this source path in its debug information.
+	if (schema.declared) {
+		outputs.insert(companion);
+		Write(build_ctx, LuaScriptParameterVersion);
+	} else {
+		CleanOutputs({companion});
+		compilation_db.output_to_inputs.erase(companion);
+		compilation_db.output_build_params.erase(companion);
+	}
+	if (!NeedsCompilation(hashes, {path}, outputs, build_ctx)) {
+		debug("  [O] Lua script up to date");
+		return;
+	}
+	if (!MkOutputTree(path))
+		return;
+
+	const auto dst = FullOutputPath(path), metadata = FullOutputPath(companion);
+	task_queue.emplace_back(task{path, [=]() {
+		return std::async(std::launch::async, [=]() {
+			const auto temporary = PathJoin({GetFilePath(dst), ".lua-" + ToString(MakeGuid())});
+			const auto staged = temporary + ".bin", staged_metadata = temporary + LuaScriptParameterSuffix;
+			const auto staged_source = temporary + ".src";
+			bool ready = true;
+			if (schema.declared) {
+				ScopedFile output(OpenWrite(staged_source.c_str()));
+				ready = output && Write(output, source.data(), source.size()) == source.size();
+				if (!ready)
+					LuaScriptError(src, "Could not stage the Lua source.");
+			}
+			if (ready) {
+				const auto input = schema.declared ? " -n " + QuoteLuaPath(src) + " " + QuoteLuaPath(staged_source) : " " + QuoteLuaPath(src);
+				const auto command = QuoteLuaPath(toolchain.luac) + " -o " + QuoteLuaPath(staged) + (compile_lua_with_debug_info ? "" : " -s") + input;
+				ready = RunProcess(path, command, cwd, staged);
+			}
+			if (ready && (!IsFile(src.c_str()) || FileToString(src.c_str(), true) != source)) {
+				LuaScriptError(src, "The source changed during compilation. Compile the saved revision again.");
+				ready = false;
+			}
+			if (ready && schema.declared) {
+				const auto bytecode = FileToString(staged.c_str());
+				const auto json = WriteLuaScriptParameters(schema, bytecode);
+				ready = !bytecode.empty() && StringToFile(staged_metadata.c_str(), json.c_str()) && PublishLuaFile(staged_metadata, metadata);
+				if (!ready)
+					LuaScriptError(src, "Could not publish the cooked Lua parameter declarations.");
+			}
+			if (ready && !PublishLuaFile(staged, dst)) {
+				LuaScriptError(src, "Could not publish the compiled Lua script.");
+				ready = false;
+			}
+			if (!ready)
+				CleanOutputs({path, companion});
+			if (schema.declared)
+				Unlink(staged_source.c_str());
+			Unlink(staged.c_str());
+			Unlink(staged_metadata.c_str());
+		});
+	}});
 }
 
 //
@@ -2122,7 +2227,7 @@ struct AssetConfig {
 
 static AssetType GetAssetFileType(std::string path, const std::vector<std::string> &all_files, std::vector<std::string> &out_files) {
 	static const std::set<std::string> texture_exts = {"bmp", "exr", "gif", "jpg", "jpeg", "hdr", "png", "psd", "tga"};
-	static const std::set<std::string> ignored_exts = {"tmp"};
+	static const std::set<std::string> ignored_exts = {"tmp", "luaparams"};
 
 	const auto ext = tolower(GetFileExtension(path));
 	if (ext == "scn") {
@@ -2484,6 +2589,7 @@ int main(int narg, const char **args) {
 			{"-progress", "Output progress to the standard C output stream"},
 			{"-log_errors_to_stderr", "Log errors as JSON to the standard C error output stream"},
 			{"-debug", "Compile in debug mode (eg. output debug informations in shader)"},
+			{"-lua-debug", "Retain Lua source paths and line information in compiled scripts"},
 			{"-quiet", "Disable all build information but errors"},
 			{"-verbose", "Output additional information about the compilation process"},
 			{"-fast_check", "Perform modification detection using input file timestamp"},
@@ -2551,6 +2657,7 @@ int main(int narg, const char **args) {
 	assetc::progress = GetCmdLineFlagValue(cmd_content, "-progress");
 	assetc::log_errors_to_stderr = GetCmdLineFlagValue(cmd_content, "-log_errors_to_stderr");
 	assetc::compile_with_debug_info = GetCmdLineFlagValue(cmd_content, "-debug");
+	assetc::compile_lua_with_debug_info = GetCmdLineFlagValue(cmd_content, "-lua-debug");
 
 	assetc::fast_check = GetCmdLineFlagValue(cmd_content, "-fast_check");
 

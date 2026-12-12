@@ -7,6 +7,7 @@
 #include "foundation/log.h"
 
 #include "engine/assets_rw_interface.h"
+#include "engine/lua_script_parameters.h"
 #include "engine/physics.h"
 #include "engine/scene.h"
 #include "engine/scene_lua_vm.h"
@@ -18,6 +19,7 @@ extern "C" {
 #include "lualib.h"
 }
 
+#include <algorithm>
 #include <set>
 
 namespace hg {
@@ -66,45 +68,77 @@ LuaObject LuaObjectFromScriptParam(lua_State *L, const ScriptParam &p) {
 
 //
 bool SceneLuaVM::CreateScriptFromSource(Scene &scene, ComponentRef ref, const std::string &src) {
-	const auto i = lua_scripts.find(ref);
+	return CreateScriptWithParameters(scene, ref, src, ParseLuaScriptParameters(src));
+}
 
-	if (i != std::end(lua_scripts))
+bool SceneLuaVM::CreateScriptWithParameters(Scene &scene, ComponentRef ref, const std::string &src, const LuaScriptParameters &schema) {
+	if (lua_scripts.count(ref))
 		return false; // already in scene
 
 	const auto path = scene.GetScriptPath(ref);
-
-	if (!src.empty()) {
-		auto &env = lua_scripts[ref]; // create new env
-		env = CreateEnv(L, true);
-
-		Set(env, "G", G);
-		Set(env, "hg", hg);
-
-		if (Execute(L, src, path, &env))
-			for (auto i : scene.GetScriptParams(ref))
-				SetScriptValue(ref, i.first, LuaObjectFromScriptParam(L, i.second));
-	} else {
+	if (src.empty()) {
 		warn(format("Failed to load Lua file '%1'").arg(path));
 		return false;
 	}
+	if (!schema.error.empty()) {
+		warn(format("Lua parameters in '%1': %2").arg(path).arg(schema.error));
+		return false;
+	}
+
+	auto env = CreateEnv(L, true);
+	Set(env, "G", G);
+	Set(env, "hg", hg);
+	const bool initialized = Execute(L, src, path, &env);
+	if (!initialized && schema.declared)
+		return false;
+	lua_scripts.emplace(ref, std::move(env));
+	if (!initialized)
+		return true; // preserve the legacy loader behaviour
+
+	const auto &saved = scene.GetScriptParams(ref);
+	if (!schema.declared) {
+		for (const auto &entry : saved)
+			SetScriptValue(ref, entry.first, LuaObjectFromScriptParam(L, entry.second));
+		return true;
+	}
+
+	std::vector<std::string> notify;
+	for (const auto &parameter : schema.parameters) {
+		const auto override = saved.find(parameter.name);
+		const bool valid = override != saved.end() && IsValidLuaScriptParameter(parameter, override->second);
+		const auto &value = valid ? override->second : parameter.default_value;
+		SetScriptValue(ref, parameter.name, LuaObjectFromScriptParam(L, value), false);
+		if (valid)
+			notify.push_back(parameter.name);
+	}
+	for (const auto &entry : saved)
+		if (std::find(notify.begin(), notify.end(), entry.first) == notify.end())
+			warn(format("Ignoring unmapped Lua override '%1' in '%2'").arg(entry.first).arg(path));
+
+	for (const auto &name : notify)
+		Call(ref, "OnSetScriptValue", {MakeLuaObj(L, name)});
 
 	return true;
 }
 
 bool SceneLuaVM::CreateScript(Scene &scene, ComponentRef ref, const Reader &ir, const ReadProvider &ip) {
+	if (lua_scripts.count(ref))
+		return false;
 	const auto path = scene.GetScriptPath(ref);
 
-	std::string src;
 	const auto j = src_overrides.find(ref);
-
-	if (j == std::end(src_overrides)) {
-		ScopedReadHandle h(ip, path.c_str());
-		src = LoadString(ir, h);
-	} else {
-		src = j->second;
+	if (j != std::end(src_overrides)) {
+		auto src = std::move(j->second);
 		src_overrides.erase(j);
+		return CreateScriptFromSource(scene, ref, src);
 	}
 
+	ScopedReadHandle h(ip, path.c_str());
+	const auto src = LoadString(ir, h);
+	const auto companion = path + LuaScriptParameterSuffix;
+	ScopedReadHandle metadata(ip, companion.c_str(), true);
+	if (ir.is_valid(metadata))
+		return CreateScriptWithParameters(scene, ref, src, ReadLuaScriptParameters(LoadString(ir, metadata), src));
 	return CreateScriptFromSource(scene, ref, src);
 }
 

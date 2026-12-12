@@ -19,6 +19,7 @@
 #include "engine/assets.h"
 #include "engine/assets_rw_interface.h"
 #include "engine/forward_pipeline.h"
+#include "engine/lua_script_parameters.h"
 #include "engine/scene_forward_pipeline.h"
 #include "engine/scene_lua_vm.h"
 #if HG_ENABLE_BULLET3_SCENE_PHYSICS || HG_ENABLE_TAU_SCENE_PHYSICS
@@ -629,6 +630,80 @@ static void test_SceneLuaVM() {
 	TEST_CHECK(vm.GetScriptCount() == 0);
 }
 
+static void test_LuaScriptParameters() {
+	const std::string source = "\xef\xbb\xbf#!/usr/bin/env lua\r\n"
+		"--[=[ licence\r\n-- @harfang version 2\r\n]=]\r\n"
+		"-- @harfang version 1\r\n"
+		"-- @harfang param {\"name\":\"rate\",\"type\":\"float\",\"default\":0.1,\"min\":0.1,\"max\":4.0,\"step\":0.1}\r\n"
+		"-- @harfang param {\"name\":\"label\",\"type\":\"string\",\"default\":\"default\"}\r\n"
+		"function OnSetScriptValue(name)\n\tG.initial = label .. ':' .. tostring(rate)\nend\n"
+		"function OnAttachToNode(node)\n\tG.attached = label\nend\n"
+		"-- @harfang version 2\n";
+
+	const auto schema = ParseLuaScriptParameters(source);
+	TEST_ASSERT(schema.declared && schema.error.empty() && schema.parameters.size() == 2);
+	const auto metadata = WriteLuaScriptParameters(schema, "compiled revision");
+	const auto read = ReadLuaScriptParameters(metadata, "compiled revision");
+	TEST_ASSERT(read.error.empty() && read.parameters.size() == 2);
+	TEST_CHECK(read.parameters.front().step == schema.parameters.front().step);
+	TEST_CHECK(!ReadLuaScriptParameters(metadata, "other bytecode").error.empty());
+	const auto duplicate = ParseLuaScriptParameters("-- @harfang version 1\n-- @harfang param {\"name\":\"x\",\"type\":\"bool\",\"default\":true,\"default\":false}");
+	TEST_CHECK(!duplicate.error.empty() && duplicate.error_line == 2);
+
+	Scene scene;
+	auto node = CreateScript(scene, "demo.lua");
+	auto script = node.GetScript(0);
+	ScriptParam override{SPT_Float};
+	override.fv = 2.0f;
+	script.SetParam("rate", override);
+	ScriptParam wrong_type{SPT_Int};
+	wrong_type.iv = 3;
+	script.SetParam("label", wrong_type);
+
+	SceneLuaVM vm;
+	vm.OverrideScriptSource(script.ref, source.substr(source.find("--[=[")));
+	SceneSyncToSystemsFromAssets(scene, vm);
+	TEST_CHECK(LuaObjValue(vm.GetGlobal("initial"), std::string{}) == "default:2.0");
+	TEST_CHECK(LuaObjValue(vm.GetGlobal("attached"), std::string{}) == "default");
+	TEST_CHECK(script.HasParam("label"));
+
+	SceneClearSystems(scene, vm);
+	node = CreateScript(scene, "demo.lua");
+	script = node.GetScript(0);
+	script.SetParam("rate", override);
+	TEST_CHECK(scene.RemoveScriptParam(script.ref, "rate"));
+	TEST_CHECK(!script.HasParam("rate"));
+	vm.OverrideScriptSource(script.ref, source.substr(source.find("--[=[")));
+	SceneSyncToSystemsFromAssets(scene, vm);
+	TEST_CHECK(AlmostEqual(LuaObjValue(vm.GetScriptValue(script.ref, "rate"), -1.0f), 0.1f));
+}
+
+static void test_NodeScriptSlotsRoundTrip() {
+	Scene source;
+	auto node = source.CreateNode("node");
+	node.SetScript(2, source.CreateScript("later.lua"));
+	node.SetScript(0, source.CreateScript("old.lua"));
+	node.SetScript(0, source.CreateScript("replacement.lua"));
+	TEST_CHECK(node.GetScriptCount() == 3);
+
+	PipelineResources resources;
+	for (const bool binary : {false, true}) {
+		Data data;
+		TEST_ASSERT(binary ? SaveSceneBinaryToData(data, source, resources) : SaveSceneJsonToData(data, source, resources));
+		data.Rewind();
+		Scene scene;
+		LoadSceneContext context;
+		const auto &pipeline = GetForwardPipelineInfo();
+		TEST_ASSERT(binary ? LoadSceneBinaryFromData(data, "slots", scene, g_assets_reader, g_assets_read_provider, resources, pipeline, context)
+						   : LoadSceneJsonFromData(data, "slots", scene, g_assets_reader, g_assets_read_provider, resources, pipeline, context));
+		const auto result = scene.GetNode("node");
+		TEST_CHECK(result.GetScriptCount() == 3);
+		TEST_CHECK(result.GetScript(0).GetPath() == "replacement.lua");
+		TEST_CHECK(!result.GetScript(1).IsValid());
+		TEST_CHECK(result.GetScript(2).GetPath() == "later.lua");
+	}
+}
+
 static void test_LuaScriptSceneOnUpdateEventCallback() {
 	SceneLuaVM vm;
 	TEST_CHECK(Execute(vm.GetL(), "G.on_update = 0;", "bootstrap") == true);
@@ -1131,6 +1206,8 @@ void test_scene() {
 	test_ForwardPipelineSpotLightShadowRangePropagation();
 	test_LoadSaveSpotLightShadowRange();
 	test_SceneLuaVM();
+	test_LuaScriptParameters();
+	test_NodeScriptSlotsRoundTrip();
 	test_LuaScriptSceneOnUpdateEventCallback();
 	test_LuaScriptSceneOnCreateOnDestroyEventCallback();
 	test_LuaScriptNodeOnAttachOnDetachEventCallback();

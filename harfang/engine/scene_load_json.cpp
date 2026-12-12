@@ -346,7 +346,8 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 					const auto &i = node_scripts.find(ref);
 					if (i != std::end(node_scripts))
 						for (const auto &script_ref : i->second)
-							used_script_refs.insert(script_ref);
+							if (scripts.is_valid(script_ref))
+								used_script_refs.insert(script_ref);
 				}
 
 				{
@@ -358,7 +359,8 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 
 	if (save_flags & LSSF_Scene)
 		for (auto &ref : scene_scripts)
-			used_script_refs.insert(ref); // flag scene scripts as in-use
+			if (scripts.is_valid(ref))
+				used_script_refs.insert(ref);
 
 	//
 	if (!used_component_refs[NCI_Transform].empty()) {
@@ -529,7 +531,7 @@ bool Scene::Save_json(json &js, const PipelineResources &resources, uint32_t sav
 							const auto &i = used_script_refs.find(script_ref);
 
 							json script;
-							script["idx"] = std::distance(std::begin(used_script_refs), i);
+							script["idx"] = i == used_script_refs.end() ? 0xffffffffu : uint32_t(std::distance(used_script_refs.begin(), i));
 
 							js_node_scripts.push_back(script);
 						}
@@ -873,12 +875,7 @@ bool Scene::Load_json(const json &js, const char *name, const Reader &deps_ir, c
 					for (const auto &js_script : *js_scripts) {
 						const auto script_idx = js_script["idx"].get<ComponentRef>().idx;
 
-						if (script_idx != 0xffffffff) {
-							const auto script_ref = script_refs[script_idx];
-							node_scripts[node.ref].push_back(script_ref);
-						} else {
-							node_scripts[node.ref].push_back(InvalidComponentRef);
-						}
+						node_scripts[node.ref].push_back(script_idx < script_refs.size() ? script_refs[script_idx] : InvalidComponentRef);
 					}
 				}
 			}

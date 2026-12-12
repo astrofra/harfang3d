@@ -113,3 +113,6 @@ target_link_libraries(lua libluadll ${EXE_LIBS})
 
 add_executable(luac ${SRC_LUAC})
 target_link_libraries(luac liblua ${EXE_LIBS})
+if(MSVC)
+	target_sources(luac PRIVATE luac.manifest)
+endif()

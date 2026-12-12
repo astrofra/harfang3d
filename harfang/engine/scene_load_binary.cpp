@@ -329,7 +329,8 @@ bool Scene::Save_binary(
 					const auto &i = node_scripts.find(ref);
 					if (i != std::end(node_scripts))
 						for (const auto &ref : i->second)
-							used_script_refs.insert(ref);
+							if (scripts.is_valid(ref))
+								used_script_refs.insert(ref);
 				}
 
 				{
@@ -341,7 +342,8 @@ bool Scene::Save_binary(
 
 	if (save_flags & LSSF_Scene)
 		for (auto &ref : scene_scripts)
-			used_script_refs.insert(ref); // flag scene scripts as in-use
+			if (scripts.is_valid(ref))
+				used_script_refs.insert(ref);
 
 	//
 	Write(iw, h, numeric_cast<uint32_t>(used_component_refs[NCI_Transform].size()));
@@ -465,7 +467,8 @@ bool Scene::Save_binary(
 						Write(iw, h, numeric_cast<uint32_t>(c->second.size())); // script count
 						for (const auto &script_ref : c->second) {
 							const auto &i = used_script_refs.find(script_ref);
-							Write(iw, h, numeric_cast<uint32_t>(std::distance(std::begin(used_script_refs), i))); // idx
+							const auto idx = i == used_script_refs.end() ? 0xffffffffu : uint32_t(std::distance(used_script_refs.begin(), i));
+							Write(iw, h, idx);
 						}
 					} else {
 						Write<uint32_t>(iw, h, 0); // script count
@@ -764,7 +767,7 @@ bool Scene::Load_binary(const Reader &ir, const Handle &h, const char *name, con
 				const auto node_script_count = Read<uint32_t>(ir, h);
 				for (uint32_t j = 0; j < node_script_count; ++j) {
 					const auto script_idx = Read<uint32_t>(ir, h);
-					node_scripts[node_ref].push_back(script_refs[script_idx]);
+					node_scripts[node_ref].push_back(script_idx < script_refs.size() ? script_refs[script_idx] : InvalidComponentRef);
 				}
 			}
 

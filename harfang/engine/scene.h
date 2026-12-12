@@ -610,6 +610,7 @@ public:
 	bool ScriptHasParam(ComponentRef ref, const std::string &name) const;
 	ScriptParam GetScriptParam(ComponentRef ref, const std::string &name) const;
 	bool SetScriptParam(ComponentRef ref, const std::string &name, ScriptParam param);
+	bool RemoveScriptParam(ComponentRef ref, const std::string &name);
 
 	const std::map<std::string, ScriptParam> &GetScriptParams(ComponentRef ref) const;
 

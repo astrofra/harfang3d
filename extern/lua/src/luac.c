@@ -15,6 +15,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(_WIN32)
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 #include "lua.h"
 #include "lauxlib.h"
 
@@ -36,6 +41,7 @@ static int dumping=1;			/* dump bytecodes? */
 static int stripping=0;			/* strip debug information? */
 static char Output[]={ OUTPUT };	/* default output file name */
 static const char* output=Output;	/* actual output file name */
+static const char* sourcename=NULL;	/* original name of a staged source file */
 static const char* progname=PROGNAME;	/* actual program name */
 static TString **tmname;
 
@@ -61,6 +67,7 @@ static void usage(const char* message)
   "usage: %s [options] [filenames]\n"
   "Available options are:\n"
   "  -l       list (use -l -l for full listing)\n"
+  "  -n name  record the original source name for a single staged file\n"
   "  -o name  output to file 'name' (default is \"%s\")\n"
   "  -p       parse only\n"
   "  -s       strip debug information\n"
@@ -98,6 +105,11 @@ static int doargs(int argc, char* argv[])
    if (output==NULL || *output==0 || (*output=='-' && output[1]!=0))
     usage("'-o' needs argument");
    if (IS("-")) output=NULL;
+  }
+  else if (IS("-n"))
+  {
+   sourcename=argv[++i];
+   if (sourcename==NULL || *sourcename==0) usage("'-n' needs argument");
   }
   else if (IS("-p"))			/* parse only */
    dumping=0;
@@ -178,7 +190,10 @@ static int pmain(lua_State* L)
  for (i=0; i<argc; i++)
  {
   const char* filename=IS("-") ? NULL : argv[i];
-  if (luaL_loadfile(L,filename)!=LUA_OK) fatal(lua_tostring(L,-1));
+#if defined(_WIN32)
+  if (filename==NULL) _setmode(_fileno(stdin),_O_BINARY);
+#endif
+  if (luaL_loadfilexname(L,filename,NULL,sourcename)!=LUA_OK) fatal(lua_tostring(L,-1));
  }
  f=combine(L,argc);
  if (listing) luaU_print(f,listing>1);
@@ -201,6 +216,8 @@ int main(int argc, char* argv[])
  int i=doargs(argc,argv);
  argc-=i; argv+=i;
  if (argc<=0) usage("no input files given");
+ if (sourcename && (argc!=1 || strcmp(argv[0],"-")==0))
+  usage("'-n' requires a single input file");
  L=luaL_newstate();
  if (L==NULL) fatal("cannot create state: not enough memory");
  lua_pushcfunction(L,&pmain);

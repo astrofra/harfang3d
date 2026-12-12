@@ -1576,6 +1576,12 @@ bool Scene::SetScriptParam(ComponentRef ref, const std::string &name, ScriptPara
 	return false;
 }
 
+bool Scene::RemoveScriptParam(ComponentRef ref, const std::string &name) {
+	if (const auto script = GetComponent_(scripts, ref))
+		return script->params.erase(name) != 0;
+	return false;
+}
+
 ScriptParam Scene::GetScriptParam(ComponentRef ref, const std::string &name) const {
 	if (const auto s = GetComponent_(scripts, ref)) {
 		const auto i = s->params.find(name);
@@ -1622,8 +1628,10 @@ ComponentRef Scene::GetNodeScriptRef(NodeRef ref, size_t idx) const {
 
 void Scene::SetNodeScript(NodeRef ref, size_t idx, const Script &script) {
 	if (nodes.is_valid(ref)) {
-		node_scripts[ref].resize(idx + 1);
-		node_scripts[ref][idx] = script.ref;
+		auto &slots = node_scripts[ref];
+		if (slots.size() <= idx)
+			slots.resize(idx + 1, InvalidComponentRef);
+		slots[idx] = script.ref;
 	} else {
 		warn("Invalid node");
 	}

@@ -17,6 +17,7 @@
 namespace hg {
 
 class Scene;
+struct LuaScriptParameters;
 
 /// Provide Lua scripting capabilities to a Scene
 class SceneLuaVM {
@@ -113,6 +114,7 @@ public:
 	void Clear();
 
 private:
+	bool CreateScriptWithParameters(Scene &scene, ComponentRef ref, const std::string &src, const LuaScriptParameters &schema);
 	lua_State *L;
 	LuaObject G, hg;
 

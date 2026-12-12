@@ -773,8 +773,8 @@ static int skipcomment (LoadF *lf, int *cp) {
 }
 
 
-LUALIB_API int luaL_loadfilex (lua_State *L, const char *filename,
-                                             const char *mode) {
+LUALIB_API int luaL_loadfilexname (lua_State *L, const char *filename,
+                                  const char *mode, const char *sourcename) {
   LoadF lf;
   int status, readstatus;
   int c;
@@ -784,8 +784,8 @@ LUALIB_API int luaL_loadfilex (lua_State *L, const char *filename,
     lf.f = stdin;
   }
   else {
-    lua_pushfstring(L, "@%s", filename);
-    lf.f = fopen(filename, "r");
+    lua_pushfstring(L, "@%s", sourcename ? sourcename : filename);
+    lf.f = fopen(filename, sourcename ? "rb" : "r");
     if (lf.f == NULL) return errfile(L, "open", fnameindex);
   }
   if (skipcomment(&lf, &c))  /* read initial portion */
@@ -806,6 +806,12 @@ LUALIB_API int luaL_loadfilex (lua_State *L, const char *filename,
   }
   lua_remove(L, fnameindex);
   return status;
+}
+
+
+LUALIB_API int luaL_loadfilex (lua_State *L, const char *filename,
+                             const char *mode) {
+  return luaL_loadfilexname(L, filename, mode, NULL);
 }
 
 
