@@ -1936,8 +1936,8 @@ static void LuaScript(std::map<std::string, Hash> &hashes, const std::string &pa
 	task_queue.emplace_back(task{path, [=]() {
 		return std::async(std::launch::async, [=]() {
 			const auto temporary = PathJoin({GetFilePath(dst), ".lua-" + ToString(MakeGuid())});
-			const auto staged = temporary + ".bin", staged_metadata = temporary + LuaScriptParameterSuffix;
-			const auto staged_source = temporary + ".src";
+			const auto staged = temporary + ".bin.tmp", staged_metadata = temporary + LuaScriptParameterSuffix + ".tmp";
+			const auto staged_source = temporary + ".src.tmp";
 			bool ready = true;
 			if (schema.declared) {
 				ScopedFile output(OpenWrite(staged_source.c_str()));

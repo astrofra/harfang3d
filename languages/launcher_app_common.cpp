@@ -16,10 +16,13 @@
 #include <cctype>
 #include <cstdint>
 #include <set>
+#include <vector>
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
 #elif defined(__linux__)
 #include <limits.h>
 #include <unistd.h>
@@ -117,6 +120,11 @@ std::string GetExecutablePath() {
 	char buffer[MAX_PATH] = {};
 	const auto len = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
 	return len > 0 ? std::string(buffer, len) : std::string();
+#elif defined(__APPLE__)
+	uint32_t size = 0;
+	_NSGetExecutablePath(nullptr, &size);
+	std::vector<char> buffer(size);
+	return _NSGetExecutablePath(buffer.data(), &size) == 0 ? GetAbsolutePath(buffer.data()) : std::string();
 #elif defined(__linux__)
 	char buffer[PATH_MAX] = {};
 	const auto len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);

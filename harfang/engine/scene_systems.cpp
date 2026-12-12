@@ -206,30 +206,16 @@ static size_t SceneGarbageCollectSystemsWithPhysicsImpl(Scene &scene, PhysicsT &
 }
 
 static void SceneClearSystemsNoPhysicsImpl(Scene &scene, SceneLuaVM *vm) {
-	if (vm) {
-		vm->ForeachScripts([](const LuaObject &env) {
-			if (auto on_destroy = Get(env, "OnDestroy")) {
-				on_destroy.Push();
-				hg_lua_OnDestroy(env.L(), -1);
-			}
-		});
-		vm->Clear();
-	}
+	if (vm)
+		vm->DestroyAllScripts();
 
 	scene.Clear();
 }
 
 template <typename PhysicsT>
 static void SceneClearSystemsWithPhysicsImpl(Scene &scene, PhysicsT &physics, SceneLuaVM *vm) {
-	if (vm) {
-		vm->ForeachScripts([](const LuaObject &env) {
-			if (auto on_destroy = Get(env, "OnDestroy")) {
-				on_destroy.Push();
-				hg_lua_OnDestroy(env.L(), -1);
-			}
-		});
-		vm->Clear();
-	}
+	if (vm)
+		vm->DestroyAllScripts();
 
 	physics.Clear();
 	scene.Clear();

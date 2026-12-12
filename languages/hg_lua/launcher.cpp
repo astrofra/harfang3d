@@ -107,9 +107,14 @@ void ConfigurePackagePaths(lua_State *L, const std::string &exe_dir, const std::
 		hg::PathJoin(data_dir, "?", "init.lua"),
 	});
 
+#if defined(_WIN32)
+	const auto *module_extension = ".dll";
+#else
+	const auto *module_extension = ".so";
+#endif
 	PrependPackageField(L, "cpath", {
-		hg::PathJoin(exe_dir, "?.dll"),
-		hg::PathJoin(exe_dir, "loadall.dll"),
+		hg::PathJoin(exe_dir, std::string("?") + module_extension),
+		hg::PathJoin(exe_dir, std::string("loadall") + module_extension),
 	});
 }
 
@@ -268,7 +273,7 @@ int LauncherMain() {
 		config.args.push_back(std::string("--assets-source=") + hg::launcher_app::GetAssetsSourceName(mounted_assets.source));
 
 	const auto exe_path = hg::launcher_app::GetExecutablePath();
-	const auto exe_dir = exe_path.empty() ? cwd : hg::CutFilePath(exe_path);
+	const auto exe_dir = exe_path.empty() ? cwd : hg::GetFilePath(exe_path);
 	const auto data_dir = hg::PathJoin(cwd, config.assets.logical_data_path);
 
 	auto *L = luaL_newstate();

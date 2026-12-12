@@ -357,6 +357,16 @@ void SceneLuaVM::DestroyScripts(const std::vector<ComponentRef> &scripts) {
 	}
 }
 
+void SceneLuaVM::DestroyAllScripts() {
+	ForeachScripts([](const LuaObject &env) {
+		if (auto on_destroy = Get(env, "OnDestroy")) {
+			on_destroy.Push();
+			hg_lua_OnDestroy(env.L(), -1);
+		}
+	});
+	Clear();
+}
+
 //
 std::vector<std::string> SceneLuaVM::GetScriptInterface(ComponentRef ref) const {
 	std::vector<std::string> vars;

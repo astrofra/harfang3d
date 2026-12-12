@@ -53,6 +53,8 @@ public:
 	std::vector<ComponentRef> GarbageCollect(const Scene &scene) const;
 	/// Destroy the provided scripts.
 	void DestroyScripts(const std::vector<ComponentRef> &scripts);
+	/// Call OnDestroy for every loaded script and clear the VM's script state.
+	void DestroyAllScripts();
 
 	/// Return the number of script component setup on this VM.
 	size_t GetScriptCount() const { return lua_scripts.size(); }

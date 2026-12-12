@@ -5090,7 +5090,7 @@ static void OutputLicensingTerms(const char *lang) {
 ''')
 
 	if gen.get_language() == 'Lua':
-		gen.add_custom_init_code('OutputLicensingTerms("Lua 5.3");\n')
+		gen.add_custom_init_code('OutputLicensingTerms(LUA_VERSION);\n')
 	elif gen.get_language() == 'CPython':
 		gen.add_custom_init_code('''
 InstallLogHook();
