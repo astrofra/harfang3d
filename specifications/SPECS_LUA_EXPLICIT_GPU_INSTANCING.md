@@ -2,7 +2,7 @@
 
 ## Motivation
 
-The fish boids tutorials advance the simulation and render the scene at different rates. In a Windows D3D11 test with 1,200 visible fish, the original scene contributed 1,200 bgfx submissions per frame. With eight Lua workers, the window presented about 60 frames per second while the simulation completed 13–14 steps per second. Reusing the last complete pose across several rendered frames is a normal case.
+In a Windows D3D11 test with 1,200 visible fish, the original scene contributed 1,200 bgfx submissions per frame. Its fixed-step worker simulation completed 13–14 steps per second while the window presented about 60 frames per second. The instancing tutorials use the elapsed frame time for motion so the school keeps its swimming speed as steering updates become less frequent.
 
 The rendering script selects one model display list, supplies its material inputs, owns a persistent matrix buffer and submits a range to a view. This gives applications control over batch membership, upload frequency, visibility and render passes. A scene node can own the simulation state. A plain array of transforms works equally well. The same primitives could later support automatic grouping in the scene renderer or a Studio inspector option.
 
@@ -40,7 +40,7 @@ The script owns visibility. It can test bounds for a school and submit a range f
 ## Tutorials and acceptance checks
 
 - [Serial instancing](../tutorials/scene_fish_instancing.lua) can draw one range covering the school or submit one range per fish. Both modes use the same poses, mesh, shader, buffer and camera. Pause first and toggle B to isolate submission cost.
-- [Worker instancing](../tutorials/scene_fish_instancing_workers.lua) partitions the same boids kernel into up to eight disjoint ranges. Only numbers cross the worker boundary. The submitting thread collects a complete step, updates the scene transforms and uploads exactly once. Pending jobs leave the previous complete buffer available for rendering.
+- [Worker instancing](../tutorials/scene_fish_instancing_workers.lua) partitions steering into up to eight disjoint ranges. Each job receives a snapshot and returns three acceleration components per fish. The scene thread adopts each complete batch and integrates the current positions and velocities with the measured frame delta. Fish swim at 3 units per second, including while a batch is pending. The renderer uploads once per active frame and reuses the buffer while paused.
 - Compare fish submissions separately from total bgfx submissions, which include GUI and view setup. Compare completed simulation steps per second separately from frames presented. Instancing reduces submission overhead. With all 1,200 fish visible the GPU still receives about 2.44 million triangles per opaque pass.
 - Verify equal images for one complete range and the equivalent individual ranges, stable rendering across frames without uploads, valid partial writes, diagnostic failures, and cleanup with pending jobs. Runtime coverage is backend-specific.
 
@@ -51,3 +51,5 @@ lua path/to/harfang/tests/lua_instancing_probe.lua resources_compiled
 ```
 
 In the Windows D3D11 reference run, 160 paused fish produced pixel-identical images for the grouped draw and 160 individual draws. The same test compares an explicit group transform with a partial upload to the final slot. With 1,200 paused fish and the tutorial panel visible, bgfx reported 5 total submissions for the grouped frame and 1,204 for the individual frame. Both runs use the same GPU instance buffer and shader. These counts measure the explicit API; the scene-component renderer has a different CPU submission path.
+
+The [frame-time regression](../harfang/tests/lua_fish_frame_time.lua) runs either instancing tutorial with alternating 10 ms and 33 ms frames, a pause and delayed job collection. It checks the distance travelled and the number of GPU uploads. In a separate live run at 1280 × 720 with eight workers, three sampled fish each travelled 3.00 units per real second (rounded) at school sizes of 240, 1,200 and 2,000. Steering completed approximately 60, 26 and 11 times per second respectively.

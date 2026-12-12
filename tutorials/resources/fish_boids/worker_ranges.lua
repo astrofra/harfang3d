@@ -13,13 +13,13 @@ return function(program, worker_count)
 		for index = 1, count do
 			local first = math.floor((index - 1) * #nodes / count) + 1
 			local last = math.floor(index * #nodes / count)
-			local job_input = {fish = input.fish, first = first, last = last, tick = input.tick, dt = input.dt}
+			local job_input = {fish = input.fish, first = first, last = last, time = input.time, tick = input.tick, dt = input.dt}
 			-- Tie this result to its first fish's lifetime. The worker receives only job_input.
 			local handle, error = jobs:SubmitForNode(nodes[first], -1, program, job_input, 5000)
 			if handle == 0 then
 				return error
 			end
-			ranges[index] = {handle = handle, first = first}
+			ranges[index] = {handle = handle}
 			remaining = remaining + 1
 		end
 	end
@@ -42,11 +42,11 @@ return function(program, worker_count)
 		end
 
 		-- Merge in range order so finish order cannot change the simulation.
-		local fish = {}
+		local output = {}
 		for _, range in ipairs(ranges) do
-			table.move(range.result, 1, #range.result, (range.first - 1) * 6 + 1, fish)
+			table.move(range.result, 1, #range.result, #output + 1, output)
 		end
-		return fish
+		return output
 	end
 
 	function stepper.wait()

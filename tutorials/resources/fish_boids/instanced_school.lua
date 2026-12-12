@@ -1,13 +1,14 @@
 local hg = require("harfang")
 
 local school = {}
+local swim_speed = 3.0
 
 -- Keep the camera, asset and simulation setup identical in both tutorials.
 function school.open(title, count)
 	hg.InputInit()
 	hg.WindowSystemInit()
 	local s = {width = 1280, height = 720, flags = hg.RF_VSync | hg.RF_MSAA4X, count = count,
-		nodes = {}, fish = {}, matrices = {}, tick = 0, paused = false, grouped = true}
+		nodes = {}, fish = {}, matrices = {}, time = 0.0, steering_updates = 0, uploads = 0, paused = false, grouped = true}
 	s.window = hg.RenderInit(title, s.width, s.height, s.flags)
 	if not s.window or not hg.IsInstancingSupported() then
 		return s, "A window and a renderer with GPU instancing support are required."
@@ -47,7 +48,7 @@ function school.open(title, count)
 	math.randomseed(2026)
 	for i = 1, count do
 		local pos = hg.Vec3((math.random() - 0.5) * 25.0, (math.random() - 0.5) * 10.0, (math.random() - 0.5) * 18.0)
-		local vel = hg.Normalize(hg.Vec3(math.random() + 0.2, math.random() - 0.5, math.random() - 0.5)) * 3.0
+		local vel = hg.Normalize(hg.Vec3(math.random() + 0.2, math.random() - 0.5, math.random() - 0.5)) * swim_speed
 		local base = (i - 1) * 6
 		s.fish[base + 1], s.fish[base + 2], s.fish[base + 3] = pos.x, pos.y, pos.z
 		s.fish[base + 4], s.fish[base + 5], s.fish[base + 6] = vel.x, vel.y, vel.z
@@ -55,23 +56,37 @@ function school.open(title, count)
 		node:SetTransform(s.scene:CreateTransform())
 		s.nodes[i] = node
 	end
-	school.apply(s, s.fish)
+	school.advance(s, nil, 0)
 	hg.ImGuiInit(16, hg.LoadProgramFromAssets("core/shader/imgui"), hg.LoadProgramFromAssets("core/shader/imgui_image"))
 	s.gui = true
 	return s, ""
 end
 
-function school.apply(s, fish)
+function school.advance(s, steering, dt_frame)
+	local dt = hg.time_to_sec_f(dt_frame)
+	local fish = s.fish
 	for i, node in ipairs(s.nodes) do
 		local base = (i - 1) * 6
-		local pos = hg.Vec3(fish[base + 1], fish[base + 2], fish[base + 3])
-		local vel = hg.Vec3(fish[base + 4], fish[base + 5], fish[base + 6])
+		local vx, vy, vz = fish[base + 4], fish[base + 5], fish[base + 6]
+		if steering then
+			local a = (i - 1) * 3
+			local x, y, z = vx + steering[a + 1] * dt, vy + steering[a + 2] * dt, vz + steering[a + 3] * dt
+			local length_sq = x * x + y * y + z * z
+			if length_sq > 0.000001 then
+				local scale = swim_speed / math.sqrt(length_sq)
+				vx, vy, vz = x * scale, y * scale, z * scale
+			end
+		end
+		local x, y, z = fish[base + 1] + vx * dt, fish[base + 2] + vy * dt, fish[base + 3] + vz * dt
+		fish[base + 1], fish[base + 2], fish[base + 3] = x, y, z
+		fish[base + 4], fish[base + 5], fish[base + 6] = vx, vy, vz
+		local pos, vel = hg.Vec3(x, y, z), hg.Vec3(vx, vy, vz)
 		local pose = hg.Mat4LookAt(pos, pos + vel)
 		node:GetTransform():SetWorld(pose)
 		s.matrices[i] = pose * s.mesh_local
 	end
-	s.fish = fish
-	s.scene:Update(0)
+	s.time = s.time + dt
+	s.scene:Update(dt_frame)
 end
 
 function school.begin_frame(s)
@@ -87,17 +102,17 @@ function school.begin_frame(s)
 	return not s.keyboard:Down(hg.K_Escape)
 end
 
-function school.end_frame(s, view, fish_draws, worker_count)
+function school.end_frame(s, view, dt_frame, fish_draws, worker_count)
 	local _, client_width, client_height = hg.GetWindowClientSize(s.window)
 	local scale = hg.Vec2(s.width / math.max(1, client_width), s.height / math.max(1, client_height))
-	hg.ImGuiBeginFrame(s.width, s.height, hg.TickClock(), hg.ReadMouse(), s.keyboard:GetState(), scale)
+	hg.ImGuiBeginFrame(s.width, s.height, dt_frame, hg.ReadMouse(), s.keyboard:GetState(), scale)
 	hg.ImGuiSetNextWindowPos(hg.Vec2(16, 16), hg.ImGuiCond_Once)
 	hg.ImGuiSetNextWindowSize(hg.Vec2(360, 0), hg.ImGuiCond_Once)
 	hg.ImGuiBegin("Explicit GPU instancing", true, hg.ImGuiWindowFlags_AlwaysAutoResize | hg.ImGuiWindowFlags_NoSavedSettings)
 	hg.ImGuiText(string.format("%d fish  /  %d fish draw calls", s.count, fish_draws))
-	hg.ImGuiText(string.format("Simulation step %d  /  %d matrix uploads", s.tick, s.tick + 1))
+	hg.ImGuiText(string.format("%d steering updates  /  %d matrix uploads", s.steering_updates, s.uploads))
 	if worker_count then
-		hg.ImGuiTextWrapped(string.format("%d Lua workers. The last complete buffer is drawn while jobs run.", worker_count))
+		hg.ImGuiTextWrapped(string.format("%d Lua workers compute steering. Fish swim every frame at 3 units per second.", worker_count))
 	else
 		hg.ImGuiTextWrapped("Press B to compare one draw for the school with one draw per fish.")
 	end

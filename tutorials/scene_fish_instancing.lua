@@ -4,7 +4,7 @@ hg.AddAssetsFolder("resources_compiled")
 package.path = "resources_compiled/?.lua;" .. package.path
 
 local school = require("fish_boids.instanced_school")
-local step = require("fish_boids.step")
+local compute_steering = require("fish_boids.step")
 local count = math.max(1, math.min(2000, math.floor(tonumber(arg[1]) or 240)))
 local s, error = school.open("Fish instancing", count)
 local draw, buffer
@@ -19,21 +19,27 @@ end
 if error == "" then
 	local ok
 	ok, error = hg.UpdateInstanceBuffer(buffer, 0, s.matrices)
+	if ok then
+		s.uploads = 1
+	end
 end
 
 -- The scene contains a camera and transform-only fish nodes. Lua draws the geometry.
 while error == "" and school.begin_frame(s) do
+	local dt_frame = hg.TickClock()
 	if s.keyboard:Pressed(hg.K_B) then
 		s.grouped = not s.grouped
 	end
 	if not s.paused then
-		s.tick = s.tick + 1
-		school.apply(s, step({fish = s.fish, first = 1, last = count, tick = s.tick, dt = 1.0 / 60.0}))
+		local steering = compute_steering({fish = s.fish, first = 1, last = count, time = s.time})
+		s.steering_updates = s.steering_updates + 1
+		school.advance(s, steering, dt_frame)
 		local ok
 		ok, error = hg.UpdateInstanceBuffer(buffer, 0, s.matrices)
 		if not ok then
 			break
 		end
+		s.uploads = s.uploads + 1
 	end
 
 	local rect = hg.IntRect(0, 0, s.width, s.height)
@@ -50,7 +56,7 @@ while error == "" and school.begin_frame(s) do
 		end
 		fish_draws = fish_draws + 1
 	end
-	school.end_frame(s, next_view, fish_draws)
+	school.end_frame(s, next_view, dt_frame, fish_draws)
 end
 
 -- Release the draw before its model, program and textures.

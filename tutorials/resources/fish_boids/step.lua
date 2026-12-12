@@ -1,4 +1,4 @@
--- One fixed-step range of the Marine Melodies school, with local Reynolds-style steering.
+-- Compute steering for one range of the school. Fixed-step callers also integrate it here.
 
 local perception = 5.0
 local separation = 1.4
@@ -21,6 +21,7 @@ end
 return function(input)
 	local fish = input.fish
 	local dt = input.dt
+	local wander_phase = input.time and input.time * 2.1 or input.tick * 0.035
 	local output = {}
 	local out = 1
 
@@ -51,7 +52,7 @@ return function(input)
 		end
 
 		-- Stable wander gives every fish its own steering phase in either execution mode.
-		local phase = first * 2.399963 + input.tick * 0.035
+		local phase = first * 2.399963 + wander_phase
 		local ax = apart_x * 0.9 + math.sin(phase) * 0.25 + steer_inside(x, vx, 19.0)
 		local ay = apart_y * 0.9 + math.sin(phase * 0.7) * 0.18 + steer_inside(y, vy, 8.0)
 		local az = apart_z * 0.9 + math.cos(phase) * 0.25 + steer_inside(z, vz, 14.0)
@@ -62,17 +63,23 @@ return function(input)
 			az = az + center_z * average * 0.3 + (align_z * average - vz) * 0.8
 		end
 
-		vx, vy, vz = vx + ax * dt, vy + ay * dt, vz + az * dt
-		local velocity_sq = vx * vx + vy * vy + vz * vz
-		if velocity_sq > 0.000001 then
-			local scale = speed / math.sqrt(velocity_sq)
-			vx, vy, vz = vx * scale, vy * scale, vz * scale
+		if dt then
+			vx, vy, vz = vx + ax * dt, vy + ay * dt, vz + az * dt
+			local velocity_sq = vx * vx + vy * vy + vz * vz
+			if velocity_sq > 0.000001 then
+				local scale = speed / math.sqrt(velocity_sq)
+				vx, vy, vz = vx * scale, vy * scale, vz * scale
+			else
+				vx, vy, vz = speed, 0.0, 0.0
+			end
+			output[out], output[out + 1], output[out + 2] = x + vx * dt, y + vy * dt, z + vz * dt
+			output[out + 3], output[out + 4], output[out + 5] = vx, vy, vz
+			out = out + 6
 		else
-			vx, vy, vz = speed, 0.0, 0.0
+			-- The interactive renderer integrates these accelerations at its own frame rate.
+			output[out], output[out + 1], output[out + 2] = ax, ay, az
+			out = out + 3
 		end
-		output[out], output[out + 1], output[out + 2] = x + vx * dt, y + vy * dt, z + vz * dt
-		output[out + 3], output[out + 4], output[out + 5] = vx, vy, vz
-		out = out + 6
 	end
 
 	return output

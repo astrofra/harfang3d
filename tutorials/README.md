@@ -91,7 +91,7 @@ lua scene_fish_instancing.lua 1200
 lua scene_fish_instancing_workers.lua 1200 8
 ```
 
-In the serial example, press **Space** to freeze the poses and **B** to switch between one draw for the school and one draw per fish. In the worker example, each complete batch uploads one array of matrices. Rendering continues while the next batch runs. Press **Esc** to exit. The [Lua instancing specification](../specifications/SPECS_LUA_EXPLICIT_GPU_INSTANCING.md) covers shader inputs, resource lifetime and range semantics.
+Both instancing tutorials advance the fish at 3 scene units per second using the elapsed frame time from `hg.TickClock()`. The serial example computes steering every frame. In the worker example, a completed batch supplies new steering. The scene thread moves the fish and uploads their matrices every active frame, including frames spent waiting for jobs. Press **Space** to freeze the poses and reuse the GPU buffer. In the serial example, press **B** while paused to compare one draw for the school with one draw per fish. Press **Esc** to exit. The [Lua instancing specification](../specifications/SPECS_LUA_EXPLICIT_GPU_INSTANCING.md) covers shader inputs, resource lifetime and range semantics.
 
 ### Lua job API
 

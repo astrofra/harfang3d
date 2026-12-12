@@ -1,4 +1,4 @@
--- Publish a complete school from Lua workers and draw its cached matrices every frame.
+-- Compute steering in Lua workers and advance the school by the actual frame time.
 local hg = require("harfang")
 hg.AddAssetsFolder("resources_compiled")
 package.path = "resources_compiled/?.lua;" .. package.path
@@ -26,31 +26,31 @@ end
 if error == "" then
 	local ok
 	ok, error = hg.UpdateInstanceBuffer(buffer, 0, s.matrices)
+	if ok then
+		s.uploads = 1
+	end
 end
 
 local pending = false
+local steering
 while error == "" and school.begin_frame(s) do
+	local dt_frame = hg.TickClock()
 	if pending then
-		-- poll() returns the merged numeric array once every disjoint range is ready.
-		local fish, job_error = jobs.poll()
+		-- Switch steering for the whole school once every range is ready.
+		local accelerations, job_error = jobs.poll()
 		if job_error then
 			error = job_error
 			break
 		end
-		if fish then
+		if accelerations then
 			pending = false
-			school.apply(s, fish)
-			local ok
-			ok, error = hg.UpdateInstanceBuffer(buffer, 0, s.matrices)
-			if not ok then
-				break
-			end
-			s.tick = s.tick + 1
+			steering = accelerations
+			s.steering_updates = s.steering_updates + 1
 		end
 	end
 	if not pending and not s.paused then
 		-- Each job receives a copy of the snapshot and is owned by its first fish.
-		local job_error = jobs.submit(s.nodes, {fish = s.fish, tick = s.tick + 1, dt = 1.0 / 60.0})
+		local job_error = jobs.submit(s.nodes, {fish = s.fish, time = s.time})
 		if job_error then
 			error = job_error
 			break
@@ -58,7 +58,17 @@ while error == "" and school.begin_frame(s) do
 		pending = true
 	end
 
-	-- A pending batch can span several frames. Each draws the previous complete buffer.
+	-- Keep swimming with the latest steering, even while the next batch is pending.
+	if not s.paused then
+		school.advance(s, steering, dt_frame)
+		local ok
+		ok, error = hg.UpdateInstanceBuffer(buffer, 0, s.matrices)
+		if not ok then
+			break
+		end
+		s.uploads = s.uploads + 1
+	end
+
 	local rect = hg.IntRect(0, 0, s.width, s.height)
 	local next_view, passes = hg.SubmitSceneToPipeline(0, s.scene, rect, true, s.pipeline, s.resources)
 	local view = hg.GetSceneForwardPipelinePassViewId(passes, hg.SFPP_Opaque)
@@ -67,7 +77,7 @@ while error == "" and school.begin_frame(s) do
 	if not ok then
 		break
 	end
-	school.end_frame(s, next_view, 1, worker_count)
+	school.end_frame(s, next_view, dt_frame, 1, worker_count)
 end
 
 -- Stop outstanding jobs before releasing the owning scene.
