@@ -12,13 +12,13 @@ if not program:IsValid() then
 	os.exit(1)
 end
 local jobs = hg.LuaJobs(options.workers)
-local ranges, remaining
+local ranges, remaining = {}, 0
 
 local stepper = {}
 
 -- All ranges read the same positions and velocities. Each range owns disjoint output indices.
 function stepper.submit(nodes, input)
-	ranges = {}
+	ranges, remaining = {}, 0
 	local count = math.min(#nodes, jobs:GetWorkerCount())
 	for index = 1, count do
 		local first = math.floor((index - 1) * #nodes / count) + 1
@@ -30,8 +30,8 @@ function stepper.submit(nodes, input)
 			return error
 		end
 		ranges[index] = {handle = handle, first = first}
+		remaining = remaining + 1
 	end
-	remaining = #ranges
 end
 
 -- Keep drawing the previous complete school while ranges finish.
@@ -62,6 +62,11 @@ end
 function stepper.wait()
 	-- Only the headless timing loop waits between polls.
 	jobs:WaitForResult()
+end
+
+function stepper.progress()
+	local total = #ranges
+	return total - remaining, total
 end
 
 function stepper.close()

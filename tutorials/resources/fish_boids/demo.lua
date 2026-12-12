@@ -45,15 +45,18 @@ end
 local function run(options, stepper)
 	local scene = hg.Scene()
 	local resources = hg.PipelineResources()
-	local window, pipeline
+	local window, pipeline, keyboard
 	local width, height = 1280, 720
 	local pipeline_info = hg.GetForwardPipelineInfo()
+	local render_flags = hg.RF_VSync | hg.RF_MSAA4X
 
 	-- set up the visible school or the same transform workload with no renderer
 	if not options.benchmark then
 		hg.InputInit()
 		hg.WindowSystemInit()
-		window = hg.RenderInit("Fish boids — " .. options.label, width, height, hg.RF_VSync | hg.RF_MSAA4X)
+		window = hg.RenderInit("Fish boids — " .. options.label, width, height, render_flags)
+		hg.ImGuiInit(16, hg.LoadProgramFromAssets("core/shader/imgui"), hg.LoadProgramFromAssets("core/shader/imgui_image"))
+		keyboard = hg.Keyboard()
 		pipeline = hg.CreateForwardPipeline()
 		scene.canvas.color = hg.Color(0.025, 0.075, 0.11, 1.0)
 		local camera = hg.CreateCamera(scene, hg.Mat4LookAt(hg.Vec3(-22.0, 18.0, -37.0), hg.Vec3(0.0, 0.0, 0.0)), 0.1, 150.0)
@@ -87,6 +90,7 @@ local function run(options, stepper)
 	-- Capture stable data, then apply one complete batch from the scene-owning thread.
 	local batch_started, pending_tick
 	local tick, frames_waiting = 0, 0
+	local paused, step_requested, panel_open = false, false, true
 	local capture_ms, batch_ms, apply_ms = {}, {}, {}
 	local step_dt = 1.0 / 60.0
 	local render_dt = hg.time_from_sec_f(step_dt)
@@ -102,19 +106,86 @@ local function run(options, stepper)
 		failed = stepper.submit(nodes, {fish = fish, first = 1, last = #nodes, tick = pending_tick, dt = step_dt})
 	end
 
+	local function draw_panel(view, dt)
+		local _, client_width, client_height = hg.GetWindowClientSize(window)
+		local mouse_scale = hg.Vec2(width / math.max(1, client_width), height / math.max(1, client_height))
+		hg.ImGuiBeginFrame(width, height, dt, hg.ReadMouse(), keyboard:GetState(), mouse_scale)
+		hg.ImGuiSetNextWindowPos(hg.Vec2(16, 16), hg.ImGuiCond_Once)
+		hg.ImGuiSetNextWindowSizeConstraints(hg.Vec2(340, 0), hg.Vec2(340, 500))
+		local flags = hg.ImGuiWindowFlags_AlwaysAutoResize | hg.ImGuiWindowFlags_NoSavedSettings
+		local visible
+		visible, panel_open = hg.ImGuiBegin("Fish boids", panel_open, flags)
+		if visible then
+			if stepper.progress then
+				hg.ImGuiText(string.format("%d fish  /  %d Lua workers", #nodes, options.workers))
+				hg.ImGuiTextWrapped("Jobs read a snapshot. The scene thread applies all ranges together.")
+			else
+				hg.ImGuiText(string.format("%d fish  /  serial Lua", #nodes))
+				hg.ImGuiTextWrapped("The scene thread captures, computes and applies each step before drawing.")
+			end
+			hg.ImGuiSeparator()
+			hg.ImGuiText(string.format("Rendered step %d", tick))
+			if stepper.progress and pending_tick then
+				local collected, total = stepper.progress()
+				if total > 0 then
+					hg.ImGuiProgressBar(collected / total, hg.Vec2(-1, 0),
+						string.format("Step %d  /  %d of %d ranges collected", pending_tick, collected, total))
+				end
+			end
+			if hg.ImGuiButton(paused and "Resume" or "Pause") then
+				paused = not paused
+			end
+			if paused and not pending_tick then
+				hg.ImGuiSameLine()
+				step_requested = hg.ImGuiButton("Step")
+			end
+			if tick > 0 then
+				hg.ImGuiSeparator()
+				hg.ImGuiTextDisabled("Last applied step")
+				hg.ImGuiText(string.format("Capture snapshot     %6.2f ms", capture_ms[tick]))
+				if stepper.progress then
+					hg.ImGuiText(string.format("Dispatch to collect  %6.2f ms", batch_ms[tick]))
+					if hg.ImGuiIsItemHovered() then
+						hg.ImGuiSetTooltip("Elapsed time includes waiting until the render loop polls the result.")
+					end
+				else
+					hg.ImGuiText(string.format("Compute on scene     %6.2f ms", batch_ms[tick]))
+				end
+				hg.ImGuiText(string.format("Apply + scene update %6.2f ms", apply_ms[tick]))
+			end
+		end
+		hg.ImGuiEnd()
+		hg.SetViewClear(view, 0)
+		hg.ImGuiEndFrame(view)
+	end
+
 	while not failed do
-		if window and (not hg.UpdateWindow(window) or not hg.IsWindowOpen(window) or hg.ReadKeyboard():Key(hg.K_Escape)) then
-			break
+		local dt
+		if window then
+			if not hg.UpdateWindow(window) or not hg.IsWindowOpen(window) then
+				break
+			end
+			keyboard:Update()
+			if keyboard:Down(hg.K_Escape) then
+				break
+			end
+			if keyboard:Pressed(hg.K_F1) then
+				panel_open = not panel_open
+			end
+			local _, frame_width, frame_height = hg.RenderResetToWindow(window, width, height, render_flags)
+			width, height = frame_width, frame_height
+			dt = hg.TickClock()
 		end
 		if options.benchmark and tick >= options.steps then
 			break
 		end
-		if not pending_tick then
+		if not pending_tick and (not paused or step_requested) then
+			step_requested = false
 			submit_step()
 		end
 
 		local fish
-		if not failed then
+		if pending_tick and not failed then
 			fish, failed = stepper.poll()
 		end
 		if fish then
@@ -127,14 +198,17 @@ local function run(options, stepper)
 			scene:Update(render_dt)
 			apply_ms[#apply_ms + 1] = elapsed_ms(start)
 			tick, pending_tick = pending_tick, nil
-			if window and stepper.wait then
+			if window and stepper.wait and not paused then
 				submit_step()
 			end
 		elseif pending_tick then
 			frames_waiting = frames_waiting + 1
 		end
 		if window then
-			hg.SubmitSceneToPipeline(0, scene, hg.IntRect(0, 0, width, height), true, pipeline, resources)
+			local next_view = hg.SubmitSceneToPipeline(0, scene, hg.IntRect(0, 0, width, height), true, pipeline, resources)
+			if panel_open then
+				draw_panel(next_view, dt)
+			end
 			hg.Frame()
 		elseif pending_tick and not failed then
 			stepper.wait()
@@ -155,6 +229,7 @@ local function run(options, stepper)
 	scene:Clear()
 	resources:DestroyAll()
 	if window then
+		hg.ImGuiShutdown()
 		hg.DestroyForwardPipeline(pipeline)
 		hg.RenderShutdown()
 		hg.DestroyWindow(window)

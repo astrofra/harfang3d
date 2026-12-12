@@ -61,6 +61,8 @@ Both use the fish model, texture and scene from *Marine Melodies* and the same [
 
 The [serial version](scene_fish_boids.lua) computes the complete school on the calling thread. The [worker version](scene_fish_boids_workers.lua) gives each job a range of fish and the same snapshot of world positions and velocities. While a batch runs, the main loop keeps rendering the previous complete school. It applies the new transforms in one pass after all ranges are ready. Each range is scoped to the lifetime of its first fish, and completion order has no effect on the merge.
 
+Both examples show a Dear ImGui panel with the rendered step and the time spent capturing, computing or collecting, and applying it. The worker panel also shows how many ranges the render loop has collected for the pending step. **Pause** lets an already submitted batch finish, then **Step** advances exactly one update. **F1** toggles the panel. The worker latency in this panel includes waiting for the render loop's next poll.
+
 Use the same fish count and number of fixed steps to benchmark batch latency without rendering. The harness still creates scene nodes, captures positions from the scene graph and applies the results to the graph. The checksum should match between runs with the same fish count and step count. Batch time includes submission, transfer, computation and result collection. Capture and transform application times are printed separately.
 
 ```text
