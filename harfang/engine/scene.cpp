@@ -49,6 +49,7 @@ static void _ResizeComponents(std::vector<ComponentRef> &cs) {
 
 //
 void Scene::Clear() {
+	node_job_owners.clear();
 	ClearAnimPlayers();
 	StopAllAnims();
 	// physic world
@@ -469,8 +470,35 @@ std::vector<NodeRef> NodesChildren::GetChildren(NodeRef node) const {
 //
 Node Scene::CreateNode(std::string name) { return {scene_ref, nodes.add_ref({std::move(name)})}; }
 void Scene::DestroyNode(NodeRef ref) {
+	InvalidateNodeJobOwners(ref);
 	InvalidateAnimPlayers(ref);
 	nodes.remove_ref(ref);
+}
+
+std::weak_ptr<void> Scene::GetNodeJobOwner(NodeRef ref, int script_slot) {
+	if (!IsNodeEnabled(ref) || script_slot < -1 ||
+		(script_slot >= 0 && !IsValidScriptRef(GetNodeScriptRef(ref, size_t(script_slot)))))
+		return {};
+	auto &owner = node_job_owners[{ref, script_slot}];
+	if (!owner)
+		owner = std::make_shared<int>();
+	return owner;
+}
+
+void Scene::InvalidateNodeJobOwners(NodeRef ref) {
+	auto entry = node_job_owners.lower_bound({ref, -1});
+	while (entry != node_job_owners.end() && entry->first.first == ref)
+		entry = node_job_owners.erase(entry);
+}
+
+void Scene::InvalidateScriptJobOwners(ComponentRef ref) {
+	for (auto entry = node_job_owners.begin(); entry != node_job_owners.end();) {
+		const auto &key = entry->first;
+		if (key.second >= 0 && GetNodeScriptRef(key.first, size_t(key.second)) == ref)
+			entry = node_job_owners.erase(entry);
+		else
+			++entry;
+	}
 }
 
 //
@@ -499,6 +527,7 @@ void Scene::DisableNode_(NodeRef ref, bool through_instance) {
 	}
 
 	nodes[ref.idx].flags |= through_instance ? NF_InstanceDisabled : NF_Disabled;
+	InvalidateNodeJobOwners(ref);
 
 	// disable instance content
 	const auto i = node_instance_view.find(ref);
@@ -741,10 +770,13 @@ uint32_t Scene::GetNodeFlags(NodeRef ref) const {
 }
 
 void Scene::SetNodeFlags(NodeRef ref, uint32_t flags) {
-	if (auto node_ = GetNode_(ref))
+	if (auto node_ = GetNode_(ref)) {
+		if (flags & (NF_Disabled | NF_InstanceDisabled))
+			InvalidateNodeJobOwners(ref);
 		node_->flags = flags;
-	else
+	} else {
 		warn("Invalid node");
+	}
 }
 
 //
@@ -1540,13 +1572,20 @@ Node CreateInstanceFromAssets(
 Script Scene::CreateScript() { return {scene_ref, scripts.add_ref({})}; }
 Script Scene::CreateScript(const std::string &path) { return {scene_ref, scripts.add_ref({path})}; }
 
-void Scene::DestroyScript(ComponentRef ref) { scripts.remove_ref(ref); }
+void Scene::DestroyScript(ComponentRef ref) {
+	if (scripts.is_valid(ref))
+		InvalidateScriptJobOwners(ref);
+	scripts.remove_ref(ref);
+}
 
 void Scene::SetScriptPath(ComponentRef ref, const std::string &path) {
-	if (auto s = GetComponent_(scripts, ref))
+	if (auto s = GetComponent_(scripts, ref)) {
+		if (s->path != path)
+			InvalidateScriptJobOwners(ref);
 		s->path = path;
-	else
+	} else {
 		warn("Invalid script");
+	}
 }
 
 std::string Scene::GetScriptPath(ComponentRef ref) const {
@@ -1631,6 +1670,8 @@ void Scene::SetNodeScript(NodeRef ref, size_t idx, const Script &script) {
 		auto &slots = node_scripts[ref];
 		if (slots.size() <= idx)
 			slots.resize(idx + 1, InvalidComponentRef);
+		if (slots[idx] != script.ref)
+			node_job_owners.erase({ref, int(idx)});
 		slots[idx] = script.ref;
 	} else {
 		warn("Invalid node");
@@ -1641,9 +1682,12 @@ void Scene::RemoveNodeScript(NodeRef ref, ComponentRef cref) {
 	if (nodes.is_valid(ref)) {
 		auto &scripts = node_scripts[ref];
 
-		for (size_t slot_idx = 0; slot_idx < scripts.size(); ++slot_idx)
-			if (scripts[slot_idx] == cref)
+		for (size_t slot_idx = 0; slot_idx < scripts.size(); ++slot_idx) {
+			if (scripts[slot_idx] == cref) {
+				node_job_owners.erase({ref, int(slot_idx)});
 				scripts[slot_idx] = invalid_gen_ref;
+			}
+		}
 
 		_ResizeComponents(scripts);
 	} else {
@@ -1655,9 +1699,10 @@ void Scene::RemoveNodeScript(NodeRef ref, size_t slot_idx) {
 	if (nodes.is_valid(ref)) {
 		auto &scripts = node_scripts[ref];
 
-		if (slot_idx < scripts.size())
-			if (scripts[slot_idx] != invalid_gen_ref)
-				scripts[slot_idx] = invalid_gen_ref;
+		if (slot_idx < scripts.size() && scripts[slot_idx] != invalid_gen_ref) {
+			node_job_owners.erase({ref, int(slot_idx)});
+			scripts[slot_idx] = invalid_gen_ref;
+		}
 
 		_ResizeComponents(scripts);
 	} else {

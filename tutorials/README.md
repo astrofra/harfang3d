@@ -48,6 +48,47 @@ Compile the tutorial resources, then run `lua scene_lua_callbacks.lua` from the 
 
 In Studio, add `scene_lua_callbacks/cube.lua` to a project and attach it to a node with an object and material. Use **Scene → Prepare Play in VS Code…** and set a breakpoint inside `OnUpdate`. The current Studio scene player runs the blue pulse. The tutorial runner supplies the physics update and collision tracking for the orange pulse.
 
+## Fish boids and Lua workers
+
+Compile the tutorial resources and run both examples from the tutorials folder with the Lua runtime built from this branch.
+
+```text
+lua scene_fish_boids.lua 240
+lua scene_fish_boids_workers.lua 240 4
+```
+
+Both use the fish model, texture and scene from *Marine Melodies* and the same [steering function](resources/fish_boids/step.lua). The school combines local separation, alignment and cohesion with individual wander and soft boundary steering. Each fish compares itself with all other fish, so doubling the school size roughly quadruples the work. **Esc** exits and prints the timings.
+
+The [serial version](scene_fish_boids.lua) computes the complete school on the calling thread. The [worker version](scene_fish_boids_workers.lua) gives each job a range of fish and the same snapshot of world positions and velocities. While a batch runs, the main loop keeps rendering the previous complete school. It applies the new transforms in one pass after all ranges are ready. Each range is scoped to the lifetime of its first fish, and completion order has no effect on the merge.
+
+Use the same fish count and number of fixed steps to benchmark batch latency without rendering. The harness still creates scene nodes, captures positions from the scene graph and applies the results to the graph. The checksum should match between runs with the same fish count and step count. Batch time includes submission, transfer, computation and result collection. Capture and transform application times are printed separately.
+
+```text
+lua scene_fish_boids.lua --benchmark 40 512
+lua scene_fish_boids_workers.lua --benchmark 40 512 1
+lua scene_fish_boids_workers.lua --benchmark 40 512 4
+lua scene_fish_boids_workers.lua --benchmark 40 512 8
+```
+
+Windows 11 Release results from an Intel Core i7-10700. Each entry gives mean and p95 batch latency in milliseconds over 40 steps.
+
+| Fish | Serial | 1 worker | 4 workers | 8 workers |
+| ---: | ---: | ---: | ---: | ---: |
+| 96 | 0.604 / 0.723 | 1.386 / 1.525 | 0.715 / 1.075 | 0.525 / 0.625 |
+| 512 | 14.338 / 14.425 | 32.005 / 33.162 | 9.096 / 11.653 | 7.471 / 9.457 |
+| 1,200 | 77.448 / 78.954 | 171.671 / 176.980 | 46.382 / 51.522 | 34.529 / 65.997 |
+
+All variants produced the same checksum at each school size. The smallest school stayed near break-even across the parallel configurations. At 1,200 fish, eight workers roughly halved mean batch latency. Graph capture and application still ran on the owning thread and took about 5 ms combined at that size. The table measures a headless fixed-step loop. The interactive worker version delivers results once per rendered frame.
+
+### Lua job API
+
+- `hg.LoadLuaJobProgramFromAssets(path)` reads a compiled Lua asset. Check `program:IsValid()` before submission. The asset's chunk returns a function that receives one input value and returns one result value.
+- `hg.LuaJobs(worker_count)` creates a queue with a concurrency limit from 1 to 8. The default is 4. The queues share an executor with eight threads. Each queue holds up to 64 outstanding records, including uncollected results.
+- `queue:Submit(program, input [, timeout_ms])` returns the handle and a diagnostic string. A rejected request has handle zero. Use `queue:SubmitForNode(node, slot, program, input [, timeout_ms])` to tie the job to a node and its zero-based script slot. Pass `-1` for the node alone. Each owner allows one outstanding job in the queue.
+- `queue:Poll(handle)` returns a status, result and diagnostic. The states are `queued`, `running`, `completed`, `failed`, `timeout`, `cancelled` and `invalid`. Polling consumes a terminal result. Use `queue:Cancel(handle)` to request cancellation and `queue:Close()` to cancel outstanding jobs and wait for cleanup. `queue:WaitForResult([timeout_ms])` is useful in headless code. A render loop can poll once per frame.
+
+Inputs and results accept finite numbers, booleans, strings, dense arrays and string-keyed records. Lua strings can contain binary data. Tables transfer by value with a 256 KiB payload cap. Each job opens an independent Lua VM with a restricted set of standard library functions and a default one-second execution timeout. Worker Lua code operates on values from the snapshot. The submitting thread owns live scene reads, changes and result delivery.
+
 ## Screenshots
 * Model Builder Iso Surface
 ![Model Builder Iso Surface](screenshots/model_builder_iso_surface.jpg)

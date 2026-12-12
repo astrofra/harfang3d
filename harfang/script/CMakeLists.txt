@@ -1,7 +1,9 @@
 set(HDRS
+	lua_jobs.h
 	lua_vm.h)
 
 set(SRCS
+	lua_jobs.cpp
 	lua_vm.cpp)
 
 add_library(script STATIC ${SRCS} ${HDRS})

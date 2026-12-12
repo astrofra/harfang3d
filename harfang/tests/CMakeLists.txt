@@ -100,6 +100,7 @@ if(HG_ENABLE_TAU_SCENE_PHYSICS)
 endif()
 
 set(TEST_SCRIPT_SRCS
+	script/lua_jobs.cpp
 	script/lua_vm.cpp
 )
 

@@ -70,6 +70,7 @@ extern void test_scene_tau_physics_contact();
 
 // script tests
 extern void test_lua_vm();
+extern void test_lua_jobs();
 
 TEST_LIST = {
 #ifdef HG_TEST_GAMECONTROLLER
@@ -141,6 +142,7 @@ TEST_LIST = {
 
 	// script
 	{"script.lua_vm", test_lua_vm},
+	{"script.lua_jobs", test_lua_jobs},
 
 	{NULL, NULL},
 };

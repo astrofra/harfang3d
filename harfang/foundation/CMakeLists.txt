@@ -88,6 +88,7 @@ set(HDRS
 	sha1.h
 	signal.h
 	smart_median_average.h
+	task_scheduler.h
 	string.h
 	sysinfo.h
 	thread.h
@@ -150,6 +151,7 @@ set(SRCS
 	rw_interface.cpp
 	sha1.cpp
 	string.cpp
+	task_scheduler.cpp
 	sysinfo.cpp
 	time.cpp
 	timer.cpp
@@ -164,6 +166,10 @@ set(SRCS
 	xxhash.c)
 
 add_library(foundation STATIC ${SRCS} ${HDRS})
+if(NOT EMSCRIPTEN)
+	find_package(Threads REQUIRED)
+	target_link_libraries(foundation PUBLIC Threads::Threads)
+endif()
 set_property(TARGET foundation PROPERTY PUBLIC_HEADER "${HDRS}")
 set_target_properties(foundation PROPERTIES FOLDER "harfang")
 

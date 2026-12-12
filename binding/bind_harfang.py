@@ -1882,6 +1882,55 @@ static hg::ScenePhysics *_CreateLegacySceneBullet3Physics(int thread_count = 1) 
 	gen.end_class(physics)
 
 
+def bind_lua_jobs(gen):
+	if gen.get_language() != 'Lua':
+		return
+
+	gen.add_include('engine/lua_job_assets.h')
+	program = gen.begin_class('hg::LuaJobProgram')
+	gen.bind_method(program, 'IsValid', 'bool', [])
+	gen.end_class(program)
+	gen.insert_binding_code('''
+static uint64_t _SubmitLuaJob(hg::LuaJobs *jobs, const hg::LuaJobProgram &program, const hg::LuaObject &input,
+	std::string &error, int timeout_ms = 1000) {
+	return jobs->Submit(program, input, timeout_ms, error);
+}
+
+static uint64_t _SubmitLuaJobForNode(hg::LuaJobs *jobs, const hg::Node &node, int script_slot, const hg::LuaJobProgram &program,
+	const hg::LuaObject &input, std::string &error, int timeout_ms = 1000) {
+	const auto owner = node.scene_ref && node.scene_ref->scene ?
+		node.scene_ref->scene->GetNodeJobOwner(node.ref, script_slot) : std::weak_ptr<void>{};
+	if (owner.expired()) {
+		error = "Lua job requires an enabled node and a valid script slot";
+		return 0;
+	}
+	return jobs->Submit(program, input, timeout_ms, error, owner);
+}
+
+static const char *_PollLuaJob(hg::LuaJobs *jobs, uint64_t id, hg::LuaObject &value, std::string &error, lua_State *L) {
+	return jobs->Poll(L, id, value, error);
+}
+''')
+	gen.bind_function('hg::LoadLuaJobProgramFromAssets', 'hg::LuaJobProgram', ['const std::string &asset'])
+
+	jobs = gen.begin_class('hg::LuaJobs', noncopyable=True)
+	gen.bind_constructor(jobs, ['?int workers'])
+	gen.bind_method(jobs, 'Submit', 'uint64_t',
+		['const hg::LuaJobProgram &program', 'const hg::LuaObject &input', 'std::string &error', '?int timeout_ms'],
+		{'route': route_lambda('_SubmitLuaJob'), 'arg_out': ['error']})
+	gen.bind_method(jobs, 'SubmitForNode', 'uint64_t',
+		['const hg::Node &node', 'int script_slot', 'const hg::LuaJobProgram &program', 'const hg::LuaObject &input',
+		 'std::string &error', '?int timeout_ms'], {'route': route_lambda('_SubmitLuaJobForNode'), 'arg_out': ['error']})
+	gen.bind_method(jobs, 'Poll', 'const char *', ['uint64_t id', 'hg::LuaObject &value', 'std::string &error'],
+		{'route': lambda args: '_PollLuaJob(%s, L);' % ', '.join(args), 'arg_out': ['value', 'error']})
+	gen.bind_method(jobs, 'Cancel', 'bool', ['uint64_t id'])
+	gen.bind_method(jobs, 'WaitForResult', 'bool', ['?int timeout_ms'])
+	gen.bind_method(jobs, 'GetWorkerCount', 'int', [])
+	gen.bind_method(jobs, 'GetPeakRunning', 'int', [])
+	gen.bind_method(jobs, 'Close', 'void', [])
+	gen.end_class(jobs)
+
+
 def bind_lua_scene_vm(gen):
 	gen.add_include('engine/scene_lua_vm.h')
 
@@ -5042,6 +5091,7 @@ def bind(gen):
 	bind_meta(gen)
 	bind_LuaObject(gen)
 	bind_scene(gen)
+	bind_lua_jobs(gen)
 	if gen.defined('HG_ENABLE_BULLET3_SCENE_PHYSICS') or gen.defined('HG_ENABLE_TAU_SCENE_PHYSICS'):
 		bind_physics_contacts(gen)
 	if gen.defined('HG_ENABLE_BULLET3_SCENE_PHYSICS'):

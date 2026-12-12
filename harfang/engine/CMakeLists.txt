@@ -26,6 +26,7 @@ set(HDRS
 	geometry.h
 	geometry_builder.h
 	iso_surface.h
+	lua_job_assets.h
 	lua_object.h
 	lua_script_parameters.h
 	load_save_scene_flags.h
@@ -90,6 +91,7 @@ set(SRCS
 	geometry.cpp
 	geometry_builder.cpp
 	iso_surface.cpp
+	lua_job_assets.cpp
 	lua_object.cpp
 	lua_script_parameters.cpp
 	scene_lua_vm.cpp

@@ -235,6 +235,8 @@ public:
 	Node CreateNode(std::string name = {});
 	void DestroyNode(NodeRef ref);
 	void DestroyNode(const Node &node) { DestroyNode(node.ref); }
+	/// Weak lifetime token for node-scoped work. Pass -1 to scope the job to the node itself.
+	std::weak_ptr<void> GetNodeJobOwner(NodeRef ref, int script_slot = -1);
 
 	Node GetNode(const std::string &name) const;
 	Node GetNode(NodeRef ref) const { return {scene_ref, ref}; }
@@ -891,6 +893,9 @@ private:
 
 	std::vector<ComponentRef> scene_scripts;
 	std::map<NodeRef, std::vector<ComponentRef>> node_scripts;
+	std::map<std::pair<NodeRef, int>, std::shared_ptr<void>> node_job_owners;
+	void InvalidateNodeJobOwners(NodeRef ref);
+	void InvalidateScriptJobOwners(ComponentRef ref);
 
 	//
 	struct Instance_ {
