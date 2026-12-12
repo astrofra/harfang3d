@@ -82,6 +82,17 @@ Windows 11 Release results from an Intel Core i7-10700. Each entry gives mean an
 
 All variants produced the same checksum at each school size. The smallest school stayed near break-even across the parallel configurations. At 1,200 fish, eight workers roughly halved mean batch latency. Graph capture and application still ran on the owning thread and took about 5 ms combined at that size. The table measures a headless fixed-step loop. The interactive worker version delivers results once per rendered frame.
 
+### Explicit GPU instancing
+
+Run the [serial rendering tutorial](scene_fish_instancing.lua) or the [worker rendering tutorial](scene_fish_instancing_workers.lua) with the same compiled resources. Both use the fish texture and a directional-light shader. The panel counts fish draws and matrix uploads.
+
+```text
+lua scene_fish_instancing.lua 1200
+lua scene_fish_instancing_workers.lua 1200 8
+```
+
+In the serial example, press **Space** to freeze the poses and **B** to switch between one draw for the school and one draw per fish. In the worker example, each complete batch uploads one array of matrices. Rendering continues while the next batch runs. Press **Esc** to exit. The [Lua instancing specification](../specifications/SPECS_LUA_EXPLICIT_GPU_INSTANCING.md) covers shader inputs, resource lifetime and range semantics.
+
 ### Lua job API
 
 - `hg.LoadLuaJobProgramFromAssets(path)` reads a compiled Lua asset. Check `program:IsValid()` before submission. The asset's chunk returns a function that receives one input value and returns one result value.

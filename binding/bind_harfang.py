@@ -2,6 +2,7 @@
 
 import lang.cpython
 
+import lib.lua.stl
 import lib.std
 import lib.stl
 import lib
@@ -34,13 +35,60 @@ def js_vector_constructors(gen, ctype, dimensions, scalar='float'):
 			(ctype, ', '.join(args + [args[0]] * (dimensions - len(args))))}) for count in range(1, dimensions)]
 
 
+# Dense render arrays keep one temporary Lua stack slot, including multi-thousand-matrix uploads.
+class LuaRenderArray(lib.lua.stl.LuaTableToStdVectorConverter):
+	def get_type_glue(self, gen, module_name):
+		t = self.T_conv
+		return f'''
+bool {self.check_func}(lua_State *L, int idx) {{
+	if (!lua_istable(L, idx)) return false;
+	idx = lua_absindex(L, idx);
+	const auto size = lua_rawlen(L, idx);
+	size_t count = 0;
+	lua_pushnil(L);
+	while (lua_next(L, idx)) {{
+		const auto key = lua_tointeger(L, -2);
+		if (!lua_isinteger(L, -2) || key < 1 || size_t(key) > size || !{t.check_func}(L, -1)) {{
+			lua_pop(L, 2);
+			return false;
+		}}
+		++count;
+		lua_pop(L, 1);
+	}}
+	return count == size;
+}}
+void {self.to_c_func}(lua_State *L, int idx, void *obj) {{
+	idx = lua_absindex(L, idx);
+	auto &items = *static_cast<std::vector<{t.ctype}> *>(obj);
+	items.resize(lua_rawlen(L, idx));
+	for (size_t i = 0; i < items.size(); ++i) {{
+		lua_rawgeti(L, idx, lua_Integer(i + 1));
+		{t.to_c_storage_ctype} item;
+		{t.to_c_func}(L, -1, &item);
+		items[i] = {t.prepare_var_from_conv('item', '')};
+		lua_pop(L, 1);
+	}}
+}}
+int {self.from_c_func}(lua_State *L, void *obj, OwnershipPolicy) {{
+	auto &items = *static_cast<std::vector<{t.ctype}> *>(obj);
+	lua_createtable(L, int(items.size()), 0);
+	for (size_t i = 0; i < items.size(); ++i) {{
+		{t.from_c_func}(L, &items[i], Copy);
+		lua_rawseti(L, -2, lua_Integer(i + 1));
+	}}
+	return 1;
+}}
+'''
+
+
 def bind_std_vector(gen, T_conv, bound_name=None):
 	if gen.get_language() == 'CPython':
 		PySequence_T_type = 'PySequenceOf%s' % T_conv.bound_name
 		gen.bind_type(lib.cpython.stl.PySequenceToStdVectorConverter(PySequence_T_type, T_conv))
 	elif gen.get_language() == 'Lua':
 		LuaTable_T_type = 'LuaTableOf%s' % T_conv.bound_name
-		gen.bind_type(lib.lua.stl.LuaTableToStdVectorConverter(LuaTable_T_type, T_conv))
+		converter = LuaRenderArray if T_conv.bound_name in ['Mat4', 'UniformSetValue', 'UniformSetTexture'] else lib.lua.stl.LuaTableToStdVectorConverter
+		gen.bind_type(converter(LuaTable_T_type, T_conv))
 	elif gen.get_language() == 'QuickJS':
 		QuickJSArray_T_type = 'QuickJSArrayOf%s' % T_conv.bound_name
 		gen.bind_type(lib.quickjs.stl.QuickJSArrayToStdVectorConverter(QuickJSArray_T_type, T_conv))
@@ -3223,6 +3271,25 @@ def bind_path_tools(gen):
 	gen.bind_function('hg::GetUserFolder', 'std::string', [])
 
 
+def bind_instancing(gen):
+	gen.add_include('engine/instancing.h')
+	gen.bind_function('bgfx::isValid', 'bool', ['bgfx::ProgramHandle program'], bound_name='IsValidProgram')
+	gen.bind_named_enum('hg::InstanceFormat', ['IF_Mat4'])
+	for name in ['InstanceBuffer', 'InstancedDraw']:
+		gen.end_class(gen.begin_class('hg::' + name))
+		gen.bind_function('hg::Destroy' + name, 'void', ['hg::' + name + ' &handle'])
+	error_out = {'arg_out': ['error']}
+	gen.bind_function('hg::IsInstancingSupported', 'bool', [])
+	gen.bind_function('hg::CreateInstanceBuffer', 'hg::InstanceBuffer', ['uint32_t capacity', 'hg::InstanceFormat format', 'std::string &error'], error_out)
+	gen.bind_function_overloads('hg::PrepareInstancedDraw', expand_std_vector_proto(gen, [
+		('hg::InstancedDraw', ['const hg::Model &model', 'uint32_t list', 'bgfx::ProgramHandle program', 'const std::vector<hg::UniformSetValue> &values',
+		 'const std::vector<hg::UniformSetTexture> &textures', 'hg::RenderState state', 'std::string &error'], error_out)]))
+	gen.bind_function_overloads('hg::UpdateInstanceBuffer', expand_std_vector_proto(gen, [
+		('bool', ['const hg::InstanceBuffer &buffer', 'uint32_t first', 'const std::vector<hg::Mat4> &matrices', 'std::string &error'], error_out)]))
+	gen.bind_function('hg::SubmitInstancedDraw', 'bool', ['bgfx::ViewId view', 'const hg::InstancedDraw &draw', 'const hg::InstanceBuffer &buffer',
+		'uint32_t first', 'uint32_t count', 'std::string &error', '?const hg::Mat4 &group_world'], error_out)
+
+
 def bind_compute(gen):
 	stats = gen.begin_class('hg::ComputeFrameStats')
 	gen.bind_members(stats, ['bool gpu_timing_available', 'int64_t gpu_timestamp', 'double gpu_ms', 'uint32_t draw_calls', 'uint32_t compute_calls'])
@@ -5084,6 +5151,8 @@ def bind(gen):
 	bind_color(gen)
 	bind_picture(gen)
 	bind_render(gen)
+	if gen.get_language() == 'Lua':
+		bind_instancing(gen)
 	bind_compute(gen)
 	bind_gaussian_splat(gen)
 	bind_forward_pipeline(gen)

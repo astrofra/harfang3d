@@ -19,6 +19,10 @@ add_library(hg_lua SHARED
 	${CMAKE_CURRENT_BINARY_DIR}/binding/bind_Lua.h
 	${CMAKE_CURRENT_BINARY_DIR}/binding/fabgen.h)
 target_compile_definitions(hg_lua PRIVATE HG_LUA_BUILD_DLL)
+if(MSVC)
+	# Match the embedded Lua binding's unwind model for luaL_error.
+	set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/binding/bind_Lua.cpp PROPERTIES COMPILE_OPTIONS /EHa)
+endif()
 target_include_directories(hg_lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../extern/lua/src)
 target_link_libraries(hg_lua engine foundation platform)
 set_target_properties(hg_lua PROPERTIES OUTPUT_NAME "harfang" PREFIX "" DEBUG_POSTFIX "")

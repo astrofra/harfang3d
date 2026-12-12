@@ -22,6 +22,12 @@ add_library(
 		${CMAKE_BINARY_DIR}/binding/bind_Lua.h
 		${CMAKE_BINARY_DIR}/binding/fabgen.h)
 
+if(MSVC)
+	# luaL_error unwinds through generated C++ overloads on Windows, even though
+	# it has C linkage. Track local object lifetimes at those calls.
+	set_source_files_properties(${CMAKE_BINARY_DIR}/binding/bind_Lua.cpp PROPERTIES COMPILE_OPTIONS "/EHa;/bigobj")
+endif()
+
 set_target_properties(bind_hg_lua PROPERTIES FOLDER "harfang")
 target_link_libraries(bind_hg_lua jsonhpp libluadll imgui)
 target_include_directories(bind_hg_lua 

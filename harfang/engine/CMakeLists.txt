@@ -1,5 +1,6 @@
 set(HDRS
 	compute.h
+	instancing.h
 	gaussian_splat_data.h
 	gaussian_splat_resource.h
 	scene_gaussian_splat.h
@@ -66,6 +67,7 @@ set(HDRS
 
 set(SRCS
 	compute.cpp
+	instancing.cpp
 	gaussian_splat_data.cpp
 	scene_gaussian_splat.cpp
 	gaussian_splat.cpp

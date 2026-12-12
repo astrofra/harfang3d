@@ -2,6 +2,7 @@
 
 #include "engine/render_pipeline.h"
 #include "engine/compute.h"
+#include "engine/instancing.h"
 #include "engine/gaussian_splat.h"
 #include "engine/assets_rw_interface.h"
 #include "engine/file_format.h"
@@ -2745,6 +2746,7 @@ void RenderShutdown() {
 	bgfx::frame();
 	ReleaseGaussianSplatResources();
 	ReleaseComputeResources();
+	ReleaseInstancingResources();
 	bgfx::shutdown();
 	bgfx_is_up = false;
 }
