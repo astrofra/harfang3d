@@ -2,6 +2,8 @@
 
 Feasibility study, 11 December 2026.
 
+Studio retired the dedicated VS Code scene playback workflow on 13 December 2026. Node script authoring remains in Studio, and projects run from their own entry points.
+
 The source review covered HARFANG3D `164f0230`, HARFANG Studio `bf66112` and NeoGS `738b720` at `S:/works/engine-neogs`.
 
 ## Recommendation

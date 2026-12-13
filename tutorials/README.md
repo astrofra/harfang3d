@@ -46,7 +46,7 @@ Alternatively, you can open the tutorial folder using [Visual Studio Code](https
 
 Compile the tutorial resources, then run `lua scene_lua_callbacks.lua` from the tutorials folder with a build that includes scene physics. The [tutorial](scene_lua_callbacks.lua) attaches the same [Lua behaviour](resources/scene_lua_callbacks/cube.lua) to two cubes. They pulse blue while falling and switch to orange on contact with the ground. Press **Space** to change the left cube's pulse rate and **Esc** to exit. The console logs attachment, collision, parameter changes, and cleanup.
 
-In Studio, add `scene_lua_callbacks/cube.lua` to a project and attach it to a node with an object and material. Use **Scene → Prepare Play in VS Code…** and set a breakpoint inside `OnUpdate`. The current Studio scene player runs the blue pulse. The tutorial runner supplies the physics update and collision tracking for the orange pulse.
+In Studio, add `scene_lua_callbacks/cube.lua` to a project and attach it to a node with an object and material. Use the script inspector to edit **Pulse rate** and check compilation. **Project → Run Node Scripts in Editor** enables the blue pulse in the viewport. The tutorial runner supplies the physics update and collision tracking for the orange pulse.
 
 ## Fish boids and Lua workers
 
