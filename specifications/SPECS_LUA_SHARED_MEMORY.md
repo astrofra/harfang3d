@@ -1,12 +1,12 @@
-# Standalone shared memory for C and Lua
+# lua-shm · Shared memory for C and Lua
 
 **Implementation specification · Windows x64 · 25 December 2026**
 
-**Decision.** Maintain one standalone repository, one CMake project and one release version for `shm.dll`. The default DLL exports a versioned C ABI and `luaopen_shm` for Lua 5.4 through FABGen. The same source tree can build a C-only variant. Build, install and test each variant without HARFANG or Demo Splat Workspace (DSW). The location of this specification is a documentation convention only.
+**Purpose.** Let two local processes exchange arbitrary bytes through a named region of memory. Either side can use Lua 5.4, the public C ABI or compatible operating system calls. Programs choose their own names, byte layouts, encodings and synchronization conventions.
 
-**First use case.** Two ordinary Lua processes exchange an arbitrary binary payload through a named memory region. Replace either process with a C executable and keep the other one unchanged. A rendering engine, an editor, a network connection and a graphics device are unnecessary.
+**Delivery.** Maintain `lua-shm` in the standalone [lua-shared-memory-adapter repository](https://github.com/astrofra/lua-shared-memory-adapter) with one CMake project and one release version. Ship a single plugin, `shm.dll`. Its default build exposes the C ABI and the FABGen binding through `luaopen_shm`. Lua code loads it with `require("shm")`. The same sources support a C-only build.
 
-This document is the implementation handoff. The [DSW integration note](SPECS_DSW_LUA_SHARED_MEMORY.md) describes one optional application of the library. It has separate deliverables and acceptance criteria.
+This document is the complete implementation handoff. A plain Lua interpreter and a small C program are sufficient to demonstrate interoperability. Application protocols and their adapters live in the projects that use the plugin.
 
 ## 1. Deliverables and dependency direction
 
@@ -19,11 +19,11 @@ This document is the implementation handoff. The [DSW integration note](SPECS_DS
 
 The Lua binding loads into an existing interpreter without starting a second VM. Native clients using the default DLL also need the Lua runtime, even when they only call C functions. They can choose `SHM_BUILD_LUA=OFF` to remove that dependency. The two builds share the same C ABI, source and tests. Install only one variant in a given application directory.
 
-Keep a single top-level CMake entry point in the plugin repository. The plugin never imports application adapters. Do not rely on parent targets, sibling checkouts, engine include paths, application-specific environment variables or access to either host repository. A downstream application can add its own Lua scripts alongside the plugin.
+Keep a single top-level CMake entry point in `lua-shm`. Build and test from a clean checkout. Avoid parent targets, sibling checkouts and application-specific SDKs, environment variables or build options. The plugin never imports application adapters.
 
 ## 2. Memory and naming model
 
-A region is a named, paging-file-backed mapping of bytes shared by local processes. The creator chooses the length and the name. **The application owns every byte, including byte zero.** Do not insert headers, magic numbers, counters, locks, terminators or alignment padding into the visible data. There is no built-in text format, packet limit, request ID, session role or camera convention.
+A region is a named, paging-file-backed mapping of bytes shared by local processes. The creator chooses the length and the name. **The application owns every byte, including byte zero.** Do not insert headers, magic numbers, counters, locks, terminators or alignment padding into the visible data. Only the region size and the validated access range bound a transfer. Applications can write binary or text data with no required framing.
 
 - **Names.** Accept a nonempty UTF-8 name with an explicit length. Reject invalid UTF-8, embedded NULs and backslashes in the logical name. On Windows, convert losslessly to UTF-16 and prefix exactly `Local\` once. Accept at most 240 UTF-16 code units before the prefix. Preserve case and spelling. Use non-inheritable handles. Use the caller's default Windows object permissions. Cross-session and remote access are outside v1.
 - **Creation.** Create exclusively. An existing name must fail without modifying the existing object or retaining a handle to it. Return a distinct error for a name already occupied by another kind of kernel object. A fresh mapping starts zero-filled. All three object types have independent caller-supplied names and share the Windows named object namespace.
@@ -85,7 +85,7 @@ A null transfer buffer is valid only for a zero-byte transfer. The caller must s
 
 ## 4. Synchronization and failure handling
 
-Mappings, mutexes and events are independently usable. Reads and writes never acquire an implicit lock. When peers update a compound value, both use the same named mutex across the entire transaction. Keep the critical section short. Do not wait for an event, run a renderer or perform blocking file I/O while holding a mutex.
+Mappings, mutexes and events are independently usable. Reads and writes never acquire an implicit lock. When peers update a compound value, both use the same named mutex across the entire transaction. Keep the critical section short. Release the mutex before waiting on an event or performing blocking file I/O.
 
 - Give each local handle one owner thread. A C client must not race an operation with close. Separate threads can open their own handles. Balance every successful lock with an unlock on the acquiring thread. Reject an unmatched unlock and explicit close while that handle owns a lock.
 - If Windows reports an abandoned mutex, release the acquired mutex and return `ABANDONED`. The caller must treat the data as suspect. The library cannot mark an application record valid. Applications needing crash recovery must define a commit marker or establish a fresh region.
@@ -125,7 +125,9 @@ The callback in `WithLock` must run through a protected call and cannot yield. N
 - Install `shm.dll`, the C header and import library. Label release packages by architecture and Lua support. Use distinct build and staging directories for the two variants to avoid overwriting the DLL. In a Lua installation make `shm.dll` discoverable via `package.cpath` and its runtime dependencies resolvable by the OS loader. Leave the global search path unchanged. Document the compiler, architecture, Lua ABI, runtime dependencies and redistribution notices.
 - Provide exact build, install and test commands for both configurations. Validate a relocated installation with the build tree unavailable. Run the installed examples without CMake, Python, FABGen or a local source checkout.
 
-## 7. Reference exchange
+## 7. Examples and interoperability
+
+### Repeated transfers with a mutex
 
 Use a fresh base name per run. Pass names and capacity to the peers as example arguments. The producer creates one 64 KiB mapping, a mutex and two auto-reset events. The consumer opens them after creation. Give the consumer read-only access to the region. The following convention belongs solely to the examples.
 
@@ -134,6 +136,62 @@ Use a fresh base name per run. Pass names and capacity to the peers as example a
 3. The producer waits for that acknowledgement before publishing another record. Exchange a zero-length payload and a maximum-length payload as well. On timeout, fail with a diagnostic and close resources.
 
 Also supply a bare region test that writes to byte zero without any metadata. A third-party native program must be able to read those bytes directly using the Windows mapping name.
+
+### One JSON document and one PNG
+
+This example shows how two ordinary Lua programs can agree on their own file layout. The first eight bytes contain two little-endian lengths. UTF-8 JSON follows, then the original PNG bytes. Only the two programs know that layout. The same calls work for a table of floats or a compressed archive. The plugin needs no JSON parser, image codec or Base64 conversion.
+
+Use a fresh name for each run. Start `lua send.lua sample42 input.png` first. Once it prints `ready`, start `lua receive.lua sample42 output.png` in another process. Use a new output file. Both scripts agree on an 8 MiB region. The writer publishes once and keeps the objects alive until the reader acknowledges its private copy. With a single writer and no further updates, the two events suffice.
+
+**Sender**
+
+```lua
+local shm = require("shm")
+local name = assert(arg[1])
+local input <close> = assert(io.open(arg[2], "rb"))
+local json = '{"media":"image/png"}'
+local png = assert(input:read("a"))
+local size = 8 * 1024 * 1024
+assert(8 + #json + #png <= size)
+local region = assert(shm.Create(name, size))
+local ready = assert(shm.CreateEvent(name .. ".ready"))
+local copied = assert(shm.CreateEvent(name .. ".copied"))
+assert(region:Write(0, string.pack("<I4I4", #json, #png)))
+assert(region:Write(8, json))
+assert(region:Write(8 + #json, png))
+assert(ready:Signal())
+print("ready")
+io.flush()
+assert(copied:Wait(30000))
+copied:Close()
+ready:Close()
+region:Close()
+```
+
+**Receiver**
+
+```lua
+local shm = require("shm")
+local name = assert(arg[1])
+local region = assert(shm.Open(name, 8 * 1024 * 1024, "r"))
+local ready = assert(shm.OpenEvent(name .. ".ready"))
+local copied = assert(shm.OpenEvent(name .. ".copied"))
+assert(ready:Wait(30000))
+local header = assert(region:Read(0, 8))
+local n, m = string.unpack("<I4I4", header)
+assert(n <= region:Size() - 8 and m <= region:Size() - 8 - n)
+local json = assert(region:Read(8, n))
+local png = assert(region:Read(8 + n, m))
+assert(copied:Signal())
+copied:Close()
+ready:Close()
+region:Close()
+print(json)
+local output <close> = assert(io.open(arg[2], "wb"))
+assert(output:write(png))
+```
+
+Verify that the printed JSON matches the input and compare the PNG files byte for byte. Replace either endpoint with a C program using `shm.h` and the same offsets. The disk files here supply the input and a convenient check. The processes exchange the bytes entirely through shared memory.
 
 ## 8. Acceptance criteria
 
@@ -145,6 +203,7 @@ Also supply a bare region test that writes to byte zero without any metadata. A 
 | Cross-build exchange | Run a C client using the C-only variant against a Lua client using the default variant in another process. Verify the same bytes and synchronization semantics. |
 | Independent interoperability | A Win32 caller using only the OS API creates a mapping the Lua module opens, and observes data in a mapping the Lua module creates. Verify the starting offset, names and extent. |
 | Binary integrity | Round-trip all 256 byte values, interior and trailing zeros, empty strings, unaligned ranges and a payload larger than 4 MiB. Check the final byte and exact-end zero-length access. |
+| Mixed payloads | Exchange a JSON document and a PNG using the example layout. Check the exact byte counts and content with Lua and C endpoints. |
 | Invalid operations | Reject an out-of-range slice, overflow-sized arguments, invalid names, a missing object, a wrong kind, a duplicate creator and writes to a read-only view. Existing data remains intact. |
 | Synchronization | Check timeout, early signal, auto-reset, cross-process exclusion and an exception inside a protected callback. Terminate a lock owner and verify abandonment handling. |
 | Process exit | Exercise event first, process exit first, both ready, timeout, invalid PID and early watch close. Verify event priority, distinct return codes and no leaked handles. Closing the watch leaves a live child running. |
@@ -152,4 +211,4 @@ Also supply a bare region test that writes to byte zero without any metadata. A 
 | Isolation | Run two independent exchanges concurrently. Closing or stalling one pair must leave the other pair usable. |
 | Compatibility | Verify version reporting and an incompatible ABI rejection. Test a relocated installation from a path containing spaces and non-ASCII characters. |
 
-Publish a validation note with revisions, commands and results. Report cold open time, median and 95th-percentile round-trip times for small messages and copy throughput for a larger buffer. Distinguish the C and Lua measurements. No particular application's frame rate or message format is a release condition.
+Publish a validation note with revisions, commands and results. Report cold open time, median and 95th-percentile round-trip times for small messages and copy throughput for a larger buffer. Distinguish the C and Lua measurements.
