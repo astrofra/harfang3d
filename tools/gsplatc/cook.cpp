@@ -63,6 +63,8 @@ bool WriteInterchange(const hg::GaussianSplatData &data, const fs::path &path) {
 			record[at++] = std::log(b[4 + a]);
 		for (unsigned a = 0; a < 4; ++a)
 			record[at++] = b[8 + a];
+		if (!hg::ConvertGaussianSplatToPLYFrame(record.data(), at))
+			return false;
 		// The supported host toolchains are little-endian, as is Graphdeco PLY.
 		out.write(reinterpret_cast<const char *>(record.data()), at * sizeof(float));
 	}

@@ -52,9 +52,15 @@ struct GaussianSplatDataResult {
 	GaussianSplatData data;
 };
 
-// Strict Graphdeco/Postshot binary_little_endian float PLY import.
+// Gaussian PLY uses right/down/forward (RDF). The CPU representation and HGS2
+// use right/up/back (RUB). Import converts the frame before normalization.
 GaussianSplatDataResult ImportGaussianSplatPLY(const Data &input, const GaussianSplatImportOptions &options = {});
 GaussianSplatDataResult ImportGaussianSplatPLYFromFile(const char *path, const GaussianSplatImportOptions &options = {});
+
+// Rotate one packed Graphdeco row from RUB to RDF in place. The layout is XYZ,
+// normal, DC, channel-major non-DC SH, opacity, log scales and WXYZ rotation.
+// Returns false for a null pointer or a row size outside SH degrees 0..3.
+bool ConvertGaussianSplatToPLYFrame(float *record, size_t float_count);
 
 // Strict gzip SPZ version 2/3 import with SH degree 0..3 and no coordinate conversion.
 GaussianSplatDataResult ImportGaussianSplatSPZ(const Data &input, const GaussianSplatImportOptions &options = {});

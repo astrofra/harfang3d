@@ -2,6 +2,14 @@
 
 Status: implemented format contract. HGS2 replaces HGS1; no compatibility reader is retained. Recompile existing `.hgs` assets with `gsplatc` or `assetc`.
 
+## Gaussian PLY coordinates
+
+The SDK treats Gaussian PLY as right, down, forward (RDF). The native splat data uses right, up, back (RUB). This is an interchange convention for Gaussian splats. A generic PLY file carries no guaranteed up axis. The HGS2 layout stays the same.
+
+`ImportGaussianSplatPLY` rotates positions by a half-turn about X before computing bounds or normalization. It left-multiplies the WXYZ quaternion by the inverse X half-turn and negates real SH coefficients 1, 2, 4, 7, 9, 11, 12 and 14 in each channel (DC is index 0). The other coefficients, scales and opacity stay unchanged. `ConvertGaussianSplatToPLYFrame` performs the reverse conversion on one packed Graphdeco row including any normal.
+
+`gsplatc` and `assetc` apply the same PLY import convention. Author pre-transforms in native space. Temporary reduction files also use RDF. Rebuild cooked assets from RDF sources to use the new axes. SPZ, binary SPLAT and existing HGS2 files keep their previous decoding.
+
 ## Pipeline and storage choice
 
 `gsplatc` imports PLY, `.splat`, or supported SPZ into the canonical CPU Gaussian representation, applies the selected count/SH/normalization options, then encodes HGS2. Quantization is therefore available directly from PLY; SPZ is not an intermediate requirement.

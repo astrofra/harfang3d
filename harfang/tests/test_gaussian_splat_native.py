@@ -115,9 +115,13 @@ def read_hgs(path):
         raise TestFailure(f'{path}: {error}') from error
 
 
+def native_position(record):
+    return [f32(record["x"]), -f32(record["y"]), -f32(record["z"])]
+
+
 def require_source_record(header, output_index, source, source_non_dc):
     base = header["base"][output_index]
-    require_sequence(base[0:3], [f32(source[name]) for name in ("x", "y", "z")],
+    require_sequence(base[0:3], native_position(source),
                      f"record {output_index} position")
     logit = f32(source["opacity"])
     require_float(base[3], 1.0 / (1.0 + math.exp(-logit)), f"record {output_index} opacity")
@@ -125,12 +129,15 @@ def require_source_record(header, output_index, source, source_non_dc):
                      f"record {output_index} scale")
     quaternion = [f32(source[f"rot_{axis}"]) for axis in range(4)]
     norm = math.sqrt(sum(value * value for value in quaternion))
-    require_sequence(base[8:12], [value / norm for value in quaternion],
+    w, x, y, z = quaternion
+    require_sequence(base[8:12], [value / norm for value in (x, -w, z, -y)],
                      f"record {output_index} quaternion")
     require_sequence(base[12:15], [f32(source[f"f_dc_{axis}"]) for axis in range(3)],
                      f"record {output_index} DC")
     for coefficient, actual in enumerate(header["higher"][output_index]):
-        expected = [f32(source[f"f_rest_{channel * source_non_dc + coefficient}"])
+        # Terms odd in Y and Z together change sign under the RDF half-turn.
+        sign = -1 if coefficient + 1 in (1, 2, 4, 7, 9, 11, 12, 14) else 1
+        expected = [sign * f32(source[f"f_rest_{channel * source_non_dc + coefficient}"])
                     for channel in range(3)] + [0.0]
         require_sequence(actual, expected, f"record {output_index} SH coefficient {coefficient}")
 
@@ -437,11 +444,11 @@ def test_midpoint_selection_and_values(h):
     h.convert("cpu_midpoint", source, destination, "--max-count", "3", "--sh-degree", "3")
     header = read_hgs(destination)
     require(header["splat_count"] == 3 and header["source_count"] == 7, "midpoint counts")
-    require(header["flags"] == 4, "identity import must not set normalize or antialiasing flags")
+    require(header["flags"] == 4, "axis conversion must not set normalize or antialiasing flags")
     retained = [1, 3, 5]
     for output_index, source_index in enumerate(retained):
         require_source_record(header, output_index, records[source_index], 15)
-    positions = [[f32(records[i][name]) for name in ("x", "y", "z")] for i in retained]
+    positions = [native_position(records[i]) for i in retained]
     expected_min = tuple(min(position[axis] for position in positions) for axis in range(3))
     expected_max = tuple(max(position[axis] for position in positions) for axis in range(3))
     require_sequence(header["bounds_min"], expected_min, "bounds min")
@@ -467,10 +474,7 @@ def test_sh_degrees_and_missing_bands(h):
         else:
             require(header["base_bytes"] == base_bytes, f"degree {degree} changed base records")
         for output_index, source_index in enumerate((1, 3, 5)):
-            for coefficient, actual in enumerate(header["higher"][output_index]):
-                expected = [f32(records[source_index][f"f_rest_{channel * 15 + coefficient}"])
-                            for channel in range(3)] + [0.0]
-                require_sequence(actual, expected, f"degree {degree} channel mapping")
+            require_source_record(header, output_index, records[source_index], 15)
     degree_one_source = root / "degree_one_only.ply"
     write_ply(degree_one_source, [make_record(2, degree=1)], degree=1)
     destination = root / "degree_one_only.hgs"
@@ -491,9 +495,9 @@ def test_explicit_normalization(h):
     plain, normalized = read_hgs(plain_path), read_hgs(normalized_path)
     require(not plain["flags"] & 2 and normalized["flags"] & 2, "normalized flag")
     require(normalized["higher_bytes"] == plain["higher_bytes"], "normalization changed SH")
-    source_records = [make_record(i) for i in range(7)]
-    source_min = [min(record[axis] for record in source_records) for axis in ("x", "y", "z")]
-    source_max = [max(record[axis] for record in source_records) for axis in ("x", "y", "z")]
+    source_records = [native_position(make_record(i)) for i in range(7)]
+    source_min = list(map(min, zip(*source_records)))
+    source_max = list(map(max, zip(*source_records)))
     center = [(lo + hi) * 0.5 for lo, hi in zip(source_min, source_max)]
     extent = max(hi - lo for lo, hi in zip(source_min, source_max))
     require(extent > 0.0, "normalization fixture has empty bounds")
@@ -591,7 +595,8 @@ def test_dropped_records_are_validated(h):
 
 def color_record(position, rgb, degree=0):
     record = {name: 0.0 for name in properties_for_degree(degree)}
-    record.update(x=position[0], y=position[1], z=position[2], opacity=0.0,
+    # GPU probes express positions in the native scene. Encode them as RDF.
+    record.update(x=position[0], y=-position[1], z=-position[2], opacity=0.0,
                   scale_0=math.log(0.25), scale_1=math.log(0.25), scale_2=math.log(0.25),
                   rot_0=1.0, rot_1=0.0, rot_2=0.0, rot_3=0.0)
     for axis in range(3):
@@ -735,7 +740,7 @@ def run_gpu_probe(h, storage):
                              [color_record((0, 0, 3), (1, 0, 0))], 0)
     fixtures["sh1"][0][0]["f_rest_2"] = 0.2 / C1  # red, coefficient k=3 (+/- x)
     fixtures["sh3"][0][1]["f_rest_2"] = 0.2 / C1
-    fixtures["sh3"][0][1]["f_rest_26"] = 0.2 / (2 * 0.3731763325901154)  # green k=12, channel stride 15
+    fixtures["sh3"][0][1]["f_rest_26"] = -0.2 / (2 * 0.3731763325901154)  # green k=12, odd in Z
     for name, (records, degree) in fixtures.items():
         source, destination = root / f"{name}.ply", root / f"{name}.hgs"
         write_ply(source, records, degree=degree)

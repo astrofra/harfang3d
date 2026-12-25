@@ -1,3 +1,14 @@
+# [3.5.0] - 2026-12-25
+
+### Gaussian PLY coordinates
+
+* Gaussian PLY import now assumes right/down/forward (RDF) axes. The SDK converts positions, orientations and directional colour to right/up/back (RUB) before computing bounds. Existing Y-up PLY files need conversion or a fresh export.
+* Added `ConvertGaussianSplatToPLYFrame` for packed Graphdeco rows with spherical harmonics through degree 3. The `gsplatc` reduction path uses the same convention. HGS2 storage and SPZ and binary SPLAT decoding are unchanged.
+
+### C++ SDK packaging
+
+* Installing the `cppsdk` component now includes both CMake package configuration files. Changing `harfang/version.txt` triggers reconfiguration on the next build.
+
 # [3.3.2] - 2026-12-07
 
 ### Gaussian splatting

@@ -906,7 +906,40 @@ bool LoadBoundedFile(const char *path, uint64_t cap, Data &data, std::string &er
 	return true;
 }
 
+// A half-turn about X preserves handedness. Each real Graphdeco SH basis
+// function is even or odd under (x, y, z) -> (x, -y, -z). DC is invariant.
+constexpr float ply_sh_sign[] = {-1, -1, 1, -1, 1, 1, -1, 1, -1, 1, -1, -1, 1, -1, 1};
+
+void FlipYZ(float *v) {
+	v[1] = -v[1];
+	v[2] = -v[2];
+}
+
+void RotateSplatFrame(float *position, float *q, bool to_ply) {
+	FlipYZ(position);
+	// Left multiply WXYZ by (+/- X, 180 degrees). The inverse restores
+	// even the original quaternion sign on a round trip.
+	const float s = to_ply ? 1.f : -1.f;
+	const float w = q[0], y = q[2];
+	q[0] = -s * q[1];
+	q[1] = s * w;
+	q[2] = -s * q[3];
+	q[3] = s * y;
+}
+
 } // namespace
+
+bool ConvertGaussianSplatToPLYFrame(float *record, size_t float_count) {
+	if (!record || (float_count != 17 && float_count != 26 && float_count != 41 && float_count != 62))
+		return false;
+	RotateSplatFrame(record, record + float_count - 4, true);
+	FlipYZ(record + 3);
+	const size_t non_dc = (float_count - 17) / 3;
+	for (size_t channel = 0; channel < 3; ++channel)
+		for (size_t k = 0; k < non_dc; ++k)
+			record[9 + channel * non_dc + k] *= ply_sh_sign[k];
+	return true;
+}
 
 GaussianSplatDataResult ImportGaussianSplatPLY(const Data &input, const GaussianSplatImportOptions &options) {
 	if (!input.GetData() || input.GetSize() < 16)
@@ -1053,6 +1086,7 @@ GaussianSplatDataResult ImportGaussianSplatPLY(const Data &input, const Gaussian
 			quaternion[j] = values[property_indices["rot_" + std::to_string(j)]];
 		if (!NormalizeQuaternion(quaternion, &base[8]))
 			return ErrorResult("Zero/invalid WXYZ quaternion at source record " + std::to_string(source));
+		RotateSplatFrame(base.data(), &base[8], false);
 		for (uint32_t axis = 0; axis < 3; ++axis) {
 			source_min[axis] = source ? std::min(source_min[axis], base[axis]) : base[axis];
 			source_max[axis] = source ? std::max(source_max[axis], base[axis]) : base[axis];
@@ -1065,7 +1099,7 @@ GaussianSplatDataResult ImportGaussianSplatPLY(const Data &input, const Gaussian
 			for (uint32_t k = 1; k <= non_dc; ++k)
 				for (uint32_t channel = 0; channel < 3; ++channel) {
 					const uint32_t source_rest = channel * (CoefficientCount(source_degree) - 1) + (k - 1);
-					data.higher_sh[(size_t(retained) * non_dc + (k - 1)) * 4 + channel] = values[rest_indices[source_rest]];
+					data.higher_sh[(size_t(retained) * non_dc + (k - 1)) * 4 + channel] = ply_sh_sign[k - 1] * values[rest_indices[source_rest]];
 				}
 			const Vec3 p{base[0], base[1], base[2]};
 			if (!retained)

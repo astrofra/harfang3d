@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.16.2)
 include(CMakePackageConfigHelpers) 
 include(CMakeDependentOption)
 
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/harfang/version.txt")
 file(READ harfang/version.txt HG_VERSION)
 string(STRIP ${HG_VERSION} HG_VERSION)
 
@@ -554,6 +555,7 @@ if(HG_BUILD_CPP_SDK)
 			${CMAKE_CURRENT_BINARY_DIR}/harfangConfigVersion.cmake
 			${CMAKE_CURRENT_BINARY_DIR}/harfangConfig.cmake
 		DESTINATION cppsdk/cmake
+		COMPONENT cppsdk
 	)
 	install(
 		EXPORT cppsdkTargets
