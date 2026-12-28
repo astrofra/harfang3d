@@ -15,6 +15,29 @@ SAMPLER2D(uOcclusionRoughnessMetalnessMap, 1);
 SAMPLER2D(uNormalMap, 2);
 SAMPLER2D(uSelfMap, 4);
 
+// Fit to assetc's cmft probes with harfang/tests/openpbr_ibl.lua. Only the
+// prefiltered environment lookup uses this mapping. Keep material roughness intact.
+float OpenPBRProbeLod(float roughness) {
+#if BGFX_SHADER_LANGUAGE_GLSL && BGFX_SHADER_LANGUAGE_GLSL < 130
+	float side = 256.0; // ESSL 1.00 lacks textureSize. Assume the tutorial probe.
+#elif BGFX_SHADER_LANGUAGE_GLSL
+	float side = float(textureSize(uRadianceMap, 0).x);
+#else
+	// bgfx's textureSize wrapper has no cube overload.
+	vec2 size;
+	uRadianceMap.m_texture.GetDimensions(size.x, size.y);
+	float side = size.x;
+#endif
+	// Up to 256px, each doubling adds a mip. Above that cmft caps the chain
+	// at nine levels, but each texel still covers a smaller solid angle.
+	side = max(side, 1.0);
+	float last = min(8.0, floor(log2(side)));
+	float ratio = min(1.0, 256.0 / side);
+	float correction = 0.1 * (8.0 - last) + 0.6 * (1.0 - ratio * ratio);
+	float lod = last - 0.313 + 1.391 * log2(max(roughness, 0.0001));
+	return clamp(lod + correction, 0.0, last);
+}
+
 #if SLOT0_SHADOWS || SLOT1_SHADOWS
 float OpenPBRShadow(sampler2DShadow map, vec4 coord, float texel, float bias, vec2 jitter) {
 	vec3 uv = coord.xyz / coord.w;
@@ -120,7 +143,7 @@ void main() {
 		color += a * OpenPBRDirect(m, d, N, V, NoV, L, uLightDiffuse[i].rgb, uLightSpecular[i].rgb);
 	}
 
-	vec3 radiance = textureCubeLod(uRadianceMap, ReprojectProbe(vWorldPos, reflect(-V, N)), m.roughness * 10.0).rgb;
+	vec3 radiance = textureCubeLod(uRadianceMap, ReprojectProbe(vWorldPos, reflect(-V, N)), OpenPBRProbeLod(m.roughness)).rgb;
 #if FORWARD_PIPELINE_AAA
 	vec2 uv = gl_FragCoord.xy / uResolution.xy;
 	vec3 irradiance = texture2D(uSSIrradianceMap, uv).rgb;

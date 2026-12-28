@@ -11,6 +11,7 @@
   h1 { font-size: clamp(22px, 3.2vw, 29px); line-height: 1.25; letter-spacing: -.03em; margin: 3px 0 0; }
   small { font-size: 11px; font-weight: 650; color: #a3b2c4; letter-spacing: .12em; }
   [role=group] { display: flex; padding: 3px; gap: 3px; border: 1px solid #39414b; border-radius: 9px; }
+  [role=group][hidden] { display: none; }
   button, select { background: transparent; color: #c1ccda; font: 550 14px/1.4 system-ui, sans-serif; padding: 7px 15px; border-radius: 6px; border: 0; cursor: pointer; }
   select { border: 1px solid #39414b; background: #101318; min-height: 41px; margin-left: auto; }
   button:hover, select:hover { background: #292f38; }
@@ -52,6 +53,11 @@
         <option value="direct">Cycles · Direct light</option>
         <option value="eevee">EEVEE · Direct light</option>
       </optgroup>
+      <optgroup label="OpenPBR · Probe calibration">
+        <option value="ibl">Before and after · Spot + HDR</option>
+        <option value="probe">Cycles · HDR only</option>
+        <option value="resolution">Probe size · HDR only</option>
+      </optgroup>
     </select>
     <div role="group" aria-label="HARFANG render path">
       <button data-mode="forward" aria-pressed="true">Forward</button>
@@ -85,10 +91,13 @@
   const views = document.querySelectorAll('[data-split]')
   const comparison = document.querySelector('select')
   const options = {
-    original: ['PBR', 'OpenPBR', '', 'Metal · 1200 × 900 · Frame 127 · Gamma 2.2'],
-    cycles: ['HARFANG', 'Cycles', 'cycles-tutorial', 'Spot + HDR · Approximate lighting · Cycles denoised'],
-    direct: ['HARFANG', 'Cycles', 'cycles-direct', 'White sun · No indirect light · Cycles 128 samples'],
-    eevee: ['HARFANG', 'EEVEE', 'eevee-direct', 'White sun · No indirect light · EEVEE 64 samples']
+    original: ['PBR', 'OpenPBR', 'pbr-{mode}', 'openpbr-{mode}', 'Metal · 1200 × 900 · Frame 127 · Gamma 2.2'],
+    cycles: ['HARFANG', 'Cycles', 'openpbr-{mode}', 'cycles-tutorial', 'openpbr.hps · Spot + HDR · Approximate lighting · Cycles denoised'],
+    direct: ['HARFANG', 'Cycles', 'openpbr-direct-{mode}', 'cycles-direct', 'openpbr.hps · White sun · No indirect light · Cycles 128 samples'],
+    eevee: ['HARFANG', 'EEVEE', 'openpbr-direct-{mode}', 'eevee-direct', 'openpbr.hps · White sun · No indirect light · EEVEE 64 samples'],
+    ibl: ['Before', 'Calibrated', 'openpbr-before-{mode}', 'openpbr-{mode}', 'openpbr.hps · Spot + HDR · BRDF lookup and probe filtering'],
+    probe: ['HARFANG', 'Cycles', 'ibl-forward', 'ibl-cycles', 'openpbr.hps · Forward · HDR only · Roughness by row · 0, .05, .1, .15 / .2, .25, .3, .4 / .5, .6, .8, 1'],
+    resolution: ['64 px', '1024 px', 'ibl-64', 'ibl-1024', 'openpbr.hps · Forward · Same HDR, different cube face sizes · Roughness .025 to .9']
   }
   function split(value) {
     slider.value = value
@@ -107,12 +116,13 @@
   }
   function show() {
     const mode = document.querySelector('[data-mode][aria-pressed=true]').dataset.mode
-    const [left, right, reference, note] = options[comparison.value]
-    const direct = reference.endsWith('-direct')
-    const source = reference ? 'openpbr-' + (direct ? 'direct-' : '') : 'pbr-'
-    document.querySelector('#before').src = 'img/grid-' + source + mode + '.png'
-    document.querySelector('#after').src = 'img/grid-' + (reference || 'openpbr-' + mode) + '.png'
-    document.querySelector('#before').alt = left + ' sphere grid in ' + mode
+    const [left, right, source, reference, note] = options[comparison.value]
+    const fixed = !source.includes('{mode}')
+    modes[0].parentElement.hidden = fixed
+    const path = name => 'img/grid-' + name.replace('{mode}', mode) + '.png'
+    document.querySelector('#before').src = path(source)
+    document.querySelector('#after').src = path(reference)
+    document.querySelector('#before').alt = left + ' sphere grid in ' + (fixed ? 'forward' : mode)
     document.querySelector('#after').alt = right + ' sphere grid, ' + comparison.selectedOptions[0].text
     document.querySelector('h1').textContent = left + ' vs ' + right
     document.querySelector('#left').textContent = views[0].textContent = left

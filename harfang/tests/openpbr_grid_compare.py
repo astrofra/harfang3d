@@ -1,4 +1,4 @@
-"""Measure the OpenPBR direct-light crops. Optionally recapture the HARFANG controls on Metal."""
+"""Measure the OpenPBR grid against Cycles. Optionally recapture direct-light controls on Metal."""
 
 import argparse
 import json
@@ -63,10 +63,29 @@ def median(image):
     return np.median(image, axis=(0, 1)).tolist()
 
 
+def compare_tutorial(grid):
+    """Keep the original spot + HDR review separate from matched lighting tests."""
+    reference = grid("cycles-tutorial")
+    y, x = np.ogrid[-96:96, -96:96]
+    disk = x*x + y*y < 96**2
+    print("Spot + HDR, mean absolute RGB error against Cycles in 8-bit codes")
+    print("Region\tForward before\tForward after\tAAA before\tAAA after")
+    errors = []
+    for mode in ("forward", "aaa"):
+        for prefix in ("before-", ""):
+            diff = np.abs(grid(f"openpbr-{prefix}{mode}") - reference)
+            errors.append([diff[y-96:y+96, x-96:x+96][disk].mean() for _, x, y in REGIONS])
+    by_region = np.asarray(errors).T
+    for (name, _, _), row in zip(REGIONS, by_region):
+        print(name, *(f"{value:.3f}" for value in row), sep="\t")
+    print("Opaque only", *(f"{value:.3f}" for value in by_region[OPAQUE].mean(axis=0)), sep="\t")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", nargs="?", type=Path, default=ROOT / "specifications/img")
     parser.add_argument("--capture", action="store_true", help="Run the tutorial and both negative controls")
+    parser.add_argument("--tutorial", action="store_true", help="Compare the stored spot + HDR grids before and after calibration")
     parser.add_argument("--lua", default="lua")
     parser.add_argument("--assetc", default="assetc")
     parser.add_argument("--repeat", type=Path, help="Second Cycles direct-light PNG")
@@ -78,6 +97,9 @@ def main():
 
     def grid(name):
         return read(args.directory / f"grid-{name}.png")
+
+    if args.tutorial:
+        compare_tutorial(grid)
 
     reference = crops(grid("cycles-direct"))
     candidates = {mode: crops(grid(f"openpbr-direct-{mode}")) for mode in ("forward", "aaa")}
