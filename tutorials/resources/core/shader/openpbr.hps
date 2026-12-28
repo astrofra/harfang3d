@@ -1,0 +1,10 @@
+{
+	"features": ["OptionalBaseColorOpacityMap", "OptionalOcclusionRoughnessMetalnessMap", "OptionalNormalMap", "OptionalSelfMap", "OptionalSkinning"],
+	"uniforms": [
+		{"name": "uOpenPBRBaseColor", "type": "Color", "value": [0.8, 0.8, 0.8, 1.0]},
+		{"name": "uOpenPBRBase", "type": "Vec4", "value": [1.0, 0.0, 0.0, 1.0]},
+		{"name": "uOpenPBRSpecularColor", "type": "Color", "value": [1.0, 1.0, 1.0, 1.0]},
+		{"name": "uOpenPBRSpecular", "type": "Vec4", "value": [1.0, 0.3, 1.5, 0.0]},
+		{"name": "uOpenPBREmission", "type": "Vec4", "value": [1.0, 1.0, 1.0, 0.0]}
+	]
+}

@@ -1,0 +1,42 @@
+input,type,default,domain,unit,harfang,texture,case,forward_metal,aaa_metal
+base_weight,float,1.0,"[0,1]",-,uOpenPBRBase.x,constant,Zero base on emissive card,exercised,exercised
+base_color,color3,"0.8, 0.8, 0.8","[0,1]^3",-,uOpenPBRBaseColor.rgb,sRGB base map replaces RGB,Mapped control and omitted defaults,checked,checked
+base_diffuse_roughness,float,0.0,"[0,1]",-,uOpenPBRBase.y,constant,Orange sphere at 1,exercised,exercised
+base_metalness,float,0.0,"[0,1]",-,uOpenPBRBase.z,linear ORM blue replaces value,Mapped control overrides 1 with 0 and copper uses 1,checked,checked
+specular_weight,float,1.0,"[0,inf) dielectric / [0,1] metal",-,uOpenPBRSpecular.x,constant,Zero on emissive card and 0.25 on mapped control,checked,checked
+specular_color,color3,"1, 1, 1","[0,1]^3",-,uOpenPBRSpecularColor.rgb,constant,Normal-incidence dielectric tint,checked,checked
+specular_roughness,float,0.3,"[0,1]",-,uOpenPBRSpecular.y,linear ORM green replaces value,Mapped control and copper pair,checked,checked
+specular_ior,float,1.5,"(0,inf)",-,uOpenPBRSpecular.z,constant,Normal-incidence 1.5 in air,checked,checked
+specular_roughness_anisotropy,float,0.0,"[0,1]",-,-,-,-,unsupported,unsupported
+transmission_weight,float,0.0,"[0,1]",-,-,-,-,unsupported,unsupported
+transmission_color,color3,"1, 1, 1","[0,1]^3",-,-,-,-,unsupported,unsupported
+transmission_depth,float,0.0,"[0,inf)",cm,-,-,-,unsupported,unsupported
+transmission_scatter,color3,"0, 0, 0","[0,1]^3",-,-,-,-,unsupported,unsupported
+transmission_scatter_anisotropy,float,0.0,"[-1,1]",-,-,-,-,unsupported,unsupported
+transmission_dispersion_scale,float,0.0,"[0,1]",-,-,-,-,unsupported,unsupported
+transmission_dispersion_abbe_number,float,20.0,"[0,inf)",-,-,-,-,unsupported,unsupported
+subsurface_weight,float,0,"[0,1]",-,-,-,-,unsupported,unsupported
+subsurface_color,color3,"0.8, 0.8, 0.8","[0,1]^3",-,-,-,-,unsupported,unsupported
+subsurface_radius,float,1.0,"[0,inf)",cm,-,-,-,unsupported,unsupported
+subsurface_radius_scale,color3,"1.0, 0.5, 0.25","[0,1]^3",-,-,-,-,unsupported,unsupported
+subsurface_scatter_anisotropy,float,0.0,"[-1,1]",-,-,-,-,unsupported,unsupported
+fuzz_weight,float,0.0,"[0,1]",-,-,-,-,unsupported,unsupported
+fuzz_color,color3,"1, 1, 1","[0,1]^3",-,-,-,-,unsupported,unsupported
+fuzz_roughness,float,0.5,"[0,1]",-,-,-,-,unsupported,unsupported
+coat_weight,float,0.0,"[0,1]",-,-,-,-,unsupported,unsupported
+coat_color,color3,"1, 1, 1","[0,1]^3",-,-,-,-,unsupported,unsupported
+coat_roughness,float,0.0,"[0,1]",-,-,-,-,unsupported,unsupported
+coat_roughness_anisotropy,float,0.0,"[0,1]",-,-,-,-,unsupported,unsupported
+coat_ior,float,1.6,"(0,inf)",-,-,-,-,unsupported,unsupported
+coat_darkening,float,1.0,"[0,1]",-,-,-,-,unsupported,unsupported
+thin_film_weight,float,0,"[0,1]",-,-,-,-,unsupported,unsupported
+thin_film_thickness,float,0.5,"[0,inf)",µm,-,-,-,unsupported,unsupported
+thin_film_ior,float,1.4,"(0,inf)",-,-,-,-,unsupported,unsupported
+emission_luminance,float,0.0,"[0,inf)",cd/m²,uOpenPBREmission.w,constant,White card at 25 cd/m²,checked,checked
+emission_color,color3,"1, 1, 1","[0,inf)^3",-,uOpenPBREmission.rgb,linear self map multiplies RGB,Mapped control,checked,checked
+geometry_opacity,float,1,"[0,1]",-,uOpenPBRBaseColor.a,linear base map alpha multiplies value,Opaque draws at 1,opaque only,opaque only
+geometry_thin_walled,boolean,false,false or true,-,-,-,-,unsupported,unsupported
+geometry_normal,vector3,Nworld,unit direction,-,a_normal,linear tangent-space normal map XY,Sphere and flat card geometric normals,exercised,exercised
+geometry_coat_normal,vector3,Nworld,unit direction,-,-,-,-,unsupported,unsupported
+geometry_tangent,vector3,Tworld,unit direction,-,a_tangent + a_bitangent,mesh frame for normal map,Need a mesh with tangent data,compiled only,compiled only
+geometry_coat_tangent,vector3,Tworld,unit direction,-,-,-,-,unsupported,unsupported

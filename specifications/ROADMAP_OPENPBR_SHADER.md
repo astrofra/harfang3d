@@ -1,10 +1,10 @@
 # Roadmap for an OpenPBR Surface shader in HARFANG
 
-Proposed on 2026-12-28 for HARFANG 3.5.0, reviewed at `590f2f5`. The [Metal captures](#visual-baseline-for-the-existing-pbr-shader) document the current `pbr.hps` renderer. The OpenPBR implementation and acceptance limits remain proposals.
+Started on 2026-12-28 for HARFANG 3.5.0, with a [legacy PBR baseline](#visual-baseline-for-the-existing-pbr-shader) reviewed at `590f2f5`. The [first opaque implementation](#mixed-scene-integration) runs in both paths on Metal. Independent reference comparisons, USD import checks and performance qualification remain open.
 
 ## Recommendation
 
-Add **`core/shader/openpbr.hps` as an opt-in ubershader**. Keep [`pbr.hps`](../core-package/core/shader/pbr.hps) as the default for existing scenes, importers and new projects. Allow both programs in one scene. A material selects its program explicitly, with no global renderer switch or automatic migration.
+Use [`core/shader/openpbr.hps`](../core-package/core/shader/openpbr.hps) as an opt-in ubershader. [`pbr.hps`](../core-package/core/shader/pbr.hps) remains the default for existing scenes, importers and new projects. A material selects its program explicitly, with no global renderer switch or automatic migration.
 
 Target [OpenPBR Surface 1.1.2](https://github.com/AcademySoftwareFoundation/OpenPBR/releases/tag/v1.1.2) in **both classic forward and forward AAA**. Start with opaque dielectrics, metals and emission. The existing passes already supply the lights, shadow maps, probes and surface attributes needed for this first implementation. Prove it with a mixed scene before considering any change to the pipeline. Coat, fuzz and anisotropy will test how far the current interfaces can go. Refraction through other objects and spatial subsurface scattering are the most likely reasons to revisit them.
 
@@ -22,6 +22,60 @@ Each milestone ends with evidence from both render paths. Work on USD conversion
 | 3. Add layered materials | Introduce coat, fuzz, anisotropy and thin film one at a time. Measure each addition with its weight at zero and at full strength. | Approve each layer separately for direct light, image-based lighting (IBL) and AAA. Record the error from representing several lobes with one SSR roughness. |
 | 4. Decide on light transport | Test partial coverage, thin walls, thick transmission, dispersion and subsurface scattering on isolated fixtures. Compare the best shader-only result with a reference. | For each unresolved case, publish the failing image and the missing data. Decide whether to retain a documented approximation or propose a separate renderer change. |
 | 5. Release and maintain | Ship a paired forward/AAA tutorial, parameter guide, conversion notes, measurements and regression tests. | A clean SDK install reproduces the claimed results. Each published claim names its version, scope, paths and backends. |
+
+## Mixed scene integration
+
+The [Lua probe](../harfang/tests/openpbr_probe.lua) builds this scene in memory using only the compiled core package. Both shots use a directional light, a spotlight, both shadow maps and the bundled HDR probe. The top row shows the OpenPBR defaults, an 18% diffuse gray card, polished copper and a white emissive card. The bottom row shows legacy PBR blue, OpenPBR blue with the same base RGB and roughness, a rough orange dielectric and rough copper. The copper colors are illustrative.
+
+| Classic forward | Forward AAA with the linear display curve |
+| --- | --- |
+| [![Forward material grid with two blue spheres, a diffuse orange sphere, gray and emissive cards and two copper finishes](img/openpbr-mixed-forward.png)](img/openpbr-mixed-forward.png) | [![AAA grid with the orange and blue spheres reflected in the polished copper](img/openpbr-mixed-aaa.png)](img/openpbr-mixed-aaa.png) |
+
+The orange reflection on the lower rim of the polished copper shows the screen-space contribution in AAA. The two blue materials differ even in classic forward. The new direct diffuse term includes the Lambert normalization factor `1/π` and the existing PBR light response uses a different normalization. The [display calibration](SPECS_FORWARD_AAA_COLOR_CALIBRATION.md) only aligns the output curve.
+
+### Reproduce the checks
+
+Build the Lua module and core assets from this branch. From the repository root, with the module on the Lua search path, run the following commands on a Mac with Metal.
+
+```sh
+assetc core-package /tmp/hg-openpbr-assets -api MTL -platform osx
+lua harfang/tests/openpbr_probe.lua /tmp/hg-openpbr-assets /tmp/hg-openpbr-images
+```
+
+The run used an Apple M3 Pro and the runtime at `e6a1a9a` with the shader sources in this revision. Each shot captures frame 63 at 1024 × 512 in RGBA8 with D24, no MSAA and fixed scene time. AAA starts with fresh history and uses half-resolution SSGI and SSR, two samples, TAA weight 0.1, exposure 1 and gamma 2.2. Bloom, motion blur and sharpening are off. Both PNGs repeated byte for byte in a second process. The legacy PBR calibration chart also remained byte-identical in classic, Reinhard and linear modes.
+
+| Metal check | Forward | AAA |
+| --- | ---: | ---: |
+| Largest sampled RGB code difference between omitted and explicit defaults | 0 | 0 |
+| White emission at 25 cd/m², center RGB | 136, 136, 136 | 136, 136, 136 |
+| Tinted dielectric at normal incidence, center RGB | 126, 121, 115 | 126, 121, 115 |
+| Base, ORM and emission maps at normal incidence, center RGB | 144, 99, 201 | 144, 99, 201 |
+| Samples darkened by directional shadows alone | 8,376 | 8,693 |
+| Samples darkened by spot shadows alone | 8,874 | 9,154 |
+| Samples darkened with both shadow maps | 11,290 | 11,794 |
+
+The direct checks disable indirect light on a flat card at roughness 1. Diffuse intensity π and specular intensity 4π cancel the respective normal-incidence denominators. For IOR 1.5 the expected linear result is `0.96 × 0.18 + 0.04 × tint`. The textured control replaces the constant inputs, uses specular weight 0.25 and adds mapped emission. Each control allows one RGB code of error. Changing only the default base RGB to 0.15 in an isolated HPS copy made the defaults check fail by 135 codes in classic forward.
+
+The shadow check samples every fourth pixel along each axis and counts green-channel drops of at least four codes from the unshadowed image. Each light must affect over 100 samples. This exercises all ten configurations, including the AAA prepass and depth pass. A separate check catches wraparound of the BRDF lookup at normal incidence on the orange sphere.
+
+### Material setup and limits
+
+```lua
+local program = hg.LoadPipelineProgramRefFromAssets("core/shader/openpbr.hps", res, hg.GetForwardPipelineInfo())
+local copper = hg.CreateMaterial(program)
+hg.SetMaterialValue(copper, "uOpenPBRBaseColor", hg.Vec4(0.95, 0.55, 0.35, 1))
+hg.SetMaterialValue(copper, "uOpenPBRBase", hg.Vec4(1, 0, 1, 1))
+hg.SetMaterialValue(copper, "uOpenPBRSpecular", hg.Vec4(1, 0.22, 1.5, 0))
+hg.UpdateMaterialPipelineProgramVariant(copper, res)
+```
+
+The [41-input manifest](OPENPBR_SURFACE_INPUTS.csv) records the [1.1.2 node](https://github.com/AcademySoftwareFoundation/OpenPBR/blob/v1.1.2/reference/open_pbr_surface.mtlx) defaults, domains, units, uniform channels and test scope. **Checked** means the named case has a numerical assertion. **Exercised** means the value contributed to a render. Tangent-space normals and skinning have compilation coverage only. Geometry opacity was held at 1. The shader does not yet support anisotropy, coat, fuzz, thin film, transmission or subsurface scattering.
+
+Use linear sRGB primaries for this fixture. Convert other color spaces offline. The base texture supplies sRGB color and linear alpha, while ORM, normal and emissive textures carry linear data. The fourth component of `uOpenPBRBase` scales indirect lighting only. One scene-linear unit corresponds to 100 cd/m² of white emission by convention. To reproduce a legacy linear `uSelfColor.rgb` without a texture, place its RGB in `uOpenPBREmission.rgb` and set `.w` to 100.
+
+The [shared lighting functions](../core-package/core/shader/openpbr.sh) implement [energy-preserving Oren–Nayar](https://arxiv.org/abs/2410.18026), isotropic GGX with height-correlated Smith visibility, weighted dielectric Fresnel and F82-tint for metals. The current model approximates dielectric layering with a single Fresnel attenuation. It uses single-scatter GGX, a minimum microfacet width of 0.0025 and the existing probe lookup with a view-angle correction for metal tint. White-furnace tests, grazing response and independent OpenPBR reference images are still required before a conformance claim.
+
+All 320 vertex/fragment pairs compiled for each of Metal, GL, GLES and Vulkan with the local macOS toolchain. Only Metal was rendered. On Metal the 640 OpenPBR binaries totaled 6,274,640 bytes, compared with 6,016,336 bytes for PBR in the same build. These figures measure package size. GPU timings remain open.
 
 ## Visual baseline for the existing PBR shader
 
@@ -84,7 +138,7 @@ Author `openpbr.hps`, `openpbr_vs.sc`, `openpbr_fs.sc` and `openpbr_varying.def`
 | 5–8 · `FPS_Advanced` | Write linear HDR for AAA opaque geometry. Use SSGI for irradiance and blend probe radiance with SSR by its confidence. Keep tone mapping and gamma in [compositing](../core-package/core/shader/compositing_fs.sc). | Repeat all shadow combinations. Compare probe-only diagnostics with active SSGI and SSR, then inspect TAA in motion. |
 | 9 · `DEPTH_ONLY` | Preserve positions and skinning. If binary cutout is enabled, use the same coverage test in depth, attributes and color. | Compare the visible silhouette with both shadow maps. |
 
-**Transparent AAA draws require linear RGB.** `SubmitAAAScene` uses `FPS_Basic` for these draws into the HDR framebuffer. The [forward pass context specification](SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md) proposes exposing the pass and required RGB encoding without adding shader variants. Keep this renderer change independent of milestones 1–3. Keep binary cutouts on the opaque path. Before qualifying blended materials in AAA, verify linear blending with the emissive test. Refraction through other objects remains a separate transport problem.
+**Transparent AAA draws require linear RGB.** `SubmitAAAScene` uses `FPS_Basic` for these draws into the HDR framebuffer. The [forward pass context](SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md) exposes the pass and required RGB encoding without adding shader variants. The new shader uses `ForwardEncodeRGB` and requires no further renderer changes. Keep binary cutouts on the opaque path. Before qualifying blended OpenPBR materials in AAA, verify linear blending with the emissive test. Refraction through other objects remains a separate transport problem.
 
 ### Cost and resource limits
 
