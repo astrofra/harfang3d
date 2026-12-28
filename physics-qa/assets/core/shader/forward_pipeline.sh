@@ -42,6 +42,27 @@ uniform mat4 uProbeMatrix;
 uniform mat4 uInvProbeMatrix;
 uniform vec4 uProbeData;
 
+// Mesh color passes only. x = opaque (1) or transparent (2), y = legacy gamma (1) or linear (2).
+// A neutral value selects the original configuration-based output for low-level draws.
+uniform vec4 uForwardPass;
+
+bool ForwardPassIsOpaque() { return uForwardPass.x == 1.0; }
+bool ForwardPassIsTransparent() { return uForwardPass.x == 2.0; }
+
+bool ForwardPassExpectsLinearRGB() {
+#if FORWARD_PIPELINE_AAA == 1
+	return uForwardPass.y == 2.0 || uForwardPass.y == 0.0;
+#else
+	return uForwardPass.y == 2.0;
+#endif
+}
+
+vec3 ForwardEncodeRGB(vec3 linearRGB) {
+	if (ForwardPassExpectsLinearRGB())
+		return linearRGB;
+	return pow(linearRGB, vec3_splat(1.0 / 2.2));
+}
+
 /*
 	Reserved texture units for the AAA forward pipeline.
 	Do not modify these slots, they are hardcoded on the C++ side.

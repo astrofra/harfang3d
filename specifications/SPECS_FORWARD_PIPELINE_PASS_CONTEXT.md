@@ -1,6 +1,12 @@
 # Forward pipeline pass context for material shaders
 
-Proposed on 2026-12-28 for HARFANG 3.5.0 at `590f2f5`. The measurements below use the existing Metal renderer. The uniform and shader changes are a proposal.
+Baseline recorded on 2026-12-28 for HARFANG 3.5.0 at `590f2f5`. The pass context and stock shader changes have since been implemented and [checked on Metal](#implementation-check). The original measurements below describe the defect before the change.
+
+## Implementation check
+
+The original mixed scene now produces pre-TAA RGB values of **0.25, 0.25 and 0.125** with and without tone mapping. The [copy output](img/forward-pass-aaa-copy-fixed.png) reads 64, 64 and 32. The [composited output](img/forward-pass-aaa-composited-fixed.png) reads 123, 123 and 94. The classic PNG matched the original byte for byte.
+
+With `HG_BUILD_TESTS=ON`, build [`test_forward_color`](../harfang/tests/forward_color.cpp) and run it with the asset root containing the compiled `core/` folder. This graphical test submits classic, AAA and classic views on the same pipeline in one frame. It checks PBR and default, alpha and additive blending, a non-black destination, an HDR source above 1 and all four shadow combinations. The Metal run failed with the original shader binaries and passed after rebuilding the core package. Skinned draws, custom shader diagnostics and other backends still require qualification.
 
 ## Decision
 
@@ -113,7 +119,7 @@ Call out the visual change for projects that tuned transparent emission or tint 
 
 ## Acceptance tests
 
-The following checks are proposed for implementation. The captures above establish the failing baseline.
+Use these checks for release qualification. The captures above retain the failing baseline alongside the implementation results.
 
 | Check | Release criterion |
 | --- | --- |
@@ -124,4 +130,4 @@ The following checks are proposed for implementation. The captures above establi
 | Stock and custom shaders | Run the PBR fixture, the [default shader check](#two-additional-checks) and a custom shader using the same helpers. Check the [existing textured scene](ROADMAP_OPENPBR_SHADER.md#textured-materials-and-transparency) for indirect changes through bloom, reflections and temporal history. |
 | Build and cost | Compile all ten configurations per supported backend. Keep PBR at 32 feature variants × 10 configurations = 320 vertex/fragment pairs per backend. Add no sampler, render target, view or draw. Measure CPU submission and GPU time on an unchanged scene and a transparency-heavy scene. Report the cost of the additional `vec4` binding and any backend limits. |
 
-Qualify each backend separately. Attach mixed-scene captures and raw HDR samples from the updated renderer before marking the defect fixed.
+Qualify each backend separately and retain its mixed-scene captures and raw HDR samples.

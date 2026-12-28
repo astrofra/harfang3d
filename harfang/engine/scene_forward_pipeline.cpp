@@ -30,6 +30,24 @@ void UpdateForwardPipelineAAA(ForwardPipeline &pipeline, const iRect &rect, cons
 	const Vec2 &jitter, bgfx::BackbufferRatio::Enum ssgi_ratio, bgfx::BackbufferRatio::Enum ssr_ratio, float temporal_aa_weight, float motion_blur_strength,
 	float exposure, float gamma, int sample_count, float max_distance, float specular_weight, float sharpen);
 void UpdateForwardPipelineAAA(ForwardPipeline &pipeline, Texture ssgi, Texture ssr);
+void UpdateForwardPipelinePass(ForwardPipeline &pipeline, float role, float encoding);
+
+namespace {
+// Match uForwardPass in forward_pipeline.sh. Only mesh color draws carry a context.
+enum class MeshPass { Opaque = 1, Transparent = 2 };
+enum class ColorOutput { LegacyGamma = 1, Linear = 2 };
+
+struct ScopedForwardPass {
+	ForwardPipeline &pipeline;
+
+	ScopedForwardPass(ForwardPipeline &pipeline, MeshPass pass, ColorOutput output) : pipeline(pipeline) {
+		UpdateForwardPipelinePass(pipeline, float(pass), float(output));
+	}
+	~ScopedForwardPass() { UpdateForwardPipelinePass(pipeline, 0.f, 0.f); }
+	ScopedForwardPass(const ScopedForwardPass &) = delete;
+	ScopedForwardPass &operator=(const ScopedForwardPass &) = delete;
+};
+} // namespace
 
 static const uint64_t attribute_texture_flags = 0 | BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
 
@@ -783,6 +801,7 @@ static void SubmitAAAScene(bgfx::ViewId &view_id, const Scene &scene, const Rect
 
 		const int pipeline_config_idx = ComputeForwardPipelineConfigurationIdx(FPS_Advanced, render_data.pipe_lights);
 
+		const ScopedForwardPass pass(pipeline, MeshPass::Opaque, ColorOutput::Linear);
 		DrawModelDisplayLists(view_id, render_data.view_opaque, pipeline_config_idx, pipeline.uniform_values, pipeline.uniform_textures,
 			scene.GetTransformWorldMatrices(), resources);
 		DrawSkinnedModelDisplayLists(view_id, render_data.view_opaque_skinned, pipeline_config_idx, pipeline.uniform_values, pipeline.uniform_textures,
@@ -825,6 +844,7 @@ static void SubmitAAAScene(bgfx::ViewId &view_id, const Scene &scene, const Rect
 
 		const int pipeline_config_idx = ComputeForwardPipelineConfigurationIdx(FPS_Basic, render_data.pipe_lights);
 
+		const ScopedForwardPass pass(pipeline, MeshPass::Transparent, ColorOutput::Linear);
 		const auto view_transparent_sort_keys = ComputeModelDisplayListSortKeys(scene, view_state, render_data.view_transparent, resources);
 		DrawModelDisplayLists(view_id, render_data.view_transparent, view_transparent_sort_keys, pipeline_config_idx, pipeline.uniform_values,
 			pipeline.uniform_textures, scene.GetTransformWorldMatrices(), resources);
@@ -988,6 +1008,7 @@ static void SubmitClassicScene(bgfx::ViewId &view_id, const Scene &scene, const 
 		bgfx::setViewMode(bgfx::ViewMode::Default);
 		bgfx::setViewTransform(view_id, to_bgfx(view_state.view).data(), to_bgfx(view_state.proj).data());
 
+		const ScopedForwardPass pass(pipeline, MeshPass::Opaque, ColorOutput::LegacyGamma);
 		DrawModelDisplayLists(view_id, render_data.view_opaque, pipeline_config_idx, pipeline.uniform_values, pipeline.uniform_textures,
 			scene.GetTransformWorldMatrices(), resources);
 		DrawSkinnedModelDisplayLists(view_id, render_data.view_opaque_skinned, pipeline_config_idx, pipeline.uniform_values, pipeline.uniform_textures,
@@ -1016,6 +1037,7 @@ static void SubmitClassicScene(bgfx::ViewId &view_id, const Scene &scene, const 
 		bgfx::setViewMode(view_id, bgfx::ViewMode::DepthDescending);
 		bgfx::setViewTransform(view_id, to_bgfx(view_state.view).data(), to_bgfx(view_state.proj).data());
 
+		const ScopedForwardPass pass(pipeline, MeshPass::Transparent, ColorOutput::LegacyGamma);
 		const auto view_transparent_sort_keys = ComputeModelDisplayListSortKeys(scene, view_state, render_data.view_transparent, resources);
 		DrawModelDisplayLists(view_id, render_data.view_transparent, view_transparent_sort_keys, pipeline_config_idx, pipeline.uniform_values,
 			pipeline.uniform_textures, scene.GetTransformWorldMatrices(), resources);

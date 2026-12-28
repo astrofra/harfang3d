@@ -52,6 +52,7 @@ enum ForwardPipelineUniformValue {
 	UV_ProbeMatrix,
 	UV_InvProbeMatrix,
 	UV_ProbeData, // x: type (0: sphere 1: cube) y: parallax
+	UV_ForwardPass, // x: mesh pass, y: RGB output encoding, zw: reserved
 
 	UV_Count
 };
@@ -176,6 +177,13 @@ void UpdateForwardPipelineProbe(
 
 void UpdateForwardPipelineNoise(ForwardPipeline &pipeline, Texture noise) { pipeline.uniform_textures[UT_NoiseMap].texture = noise; }
 void UpdateForwardPipelineAO(ForwardPipeline &pipeline, Texture ao) { /*pipeline.uniform_textures[UT_AmbientOcclusion].texture = ao;*/ }
+
+void UpdateForwardPipelinePass(ForwardPipeline &pipeline, float role, float encoding) {
+	__ASSERT__((role == 0.f && encoding == 0.f) || ((role == 1.f || role == 2.f) && (encoding == 1.f || encoding == 2.f)));
+	auto &value = pipeline.uniform_values[UV_ForwardPass].value;
+	value[0] = role;
+	value[1] = encoding;
+}
 
 //
 static float backbuffer_ratio[bgfx::BackbufferRatio::Count] = {1.f, 2.f, 4.f, 8.f, 16.f, 0.5f};
@@ -475,6 +483,7 @@ ForwardPipeline CreateForwardPipeline(int shadow_map_resolution, bool spot_16bit
 		MakeUniformSetValue("uProbeMatrix", Mat4{}),
 		MakeUniformSetValue("uInvProbeMatrix", Mat4{}),
 		MakeUniformSetValue("uProbeData", Vec4{}),
+		MakeUniformSetValue("uForwardPass", Vec4::Zero),
 	};
 
 	__ASSERT__(pipeline.uniform_values.size() == UV_Count);
