@@ -38,11 +38,20 @@ void main() {
 		N = -N;
 #if USE_NORMAL_MAP
 	vec3 T = vTangent - N * dot(N, vTangent);
+	// Some older meshes have nearly parallel tangents and bitangents. Use the UV
+	// orientation to recover the sign, including mirrored islands, before branching.
+	vec2 uvX = dFdx(vTexCoord0);
+	vec2 uvY = dFdy(vTexCoord0);
+	float uvOrientation = uvX.x * uvY.y - uvX.y * uvY.x;
+	float surfaceOrientation = dot(N, cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+	float handedness = sign(uvOrientation) * sign(surfaceOrientation);
 	vec2 xy = texture2D(uNormalMap, vTexCoord0).xy * 2.0 - 1.0;
 	if (dot(T, T) > 1e-8) {
 		T = normalize(T);
 		vec3 B = cross(N, T);
-		if (dot(B, vBinormal) < 0.0)
+		if (handedness == 0.0)
+			handedness = dot(B, vBinormal);
+		if (handedness < 0.0)
 			B = -B;
 		N = normalize(T * xy.x + B * xy.y + N * sqrt(max(1.0 - dot(xy, xy), 0.0)));
 	}
