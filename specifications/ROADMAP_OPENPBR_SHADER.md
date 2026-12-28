@@ -1,0 +1,191 @@
+# Roadmap for an OpenPBR Surface shader in HARFANG
+
+Proposed on 2026-12-28 for HARFANG 3.5.0, reviewed at `590f2f5`. The [Metal captures](#visual-baseline-for-the-existing-pbr-shader) document the current `pbr.hps` renderer. The OpenPBR implementation and acceptance limits remain proposals.
+
+## Recommendation
+
+Add **`core/shader/openpbr.hps` as an opt-in ubershader**. Keep [`pbr.hps`](../core-package/core/shader/pbr.hps) as the default for existing scenes, importers and new projects. Allow both programs in one scene. A material selects its program explicitly, with no global renderer switch or automatic migration.
+
+Target [OpenPBR Surface 1.1.2](https://github.com/AcademySoftwareFoundation/OpenPBR/releases/tag/v1.1.2) in **both classic forward and forward AAA**. Start with opaque dielectrics, metals and emission. The existing passes already supply the lights, shadow maps, probes and surface attributes needed for this first implementation. Prove it with a mixed scene before considering any change to the pipeline. Coat, fuzz and anisotropy will test how far the current interfaces can go. Refraction through other objects and spatial subsurface scattering are the most likely reasons to revisit them.
+
+Use **two complementary scenes**. The [ASWF OpenPBR Shader Playground](https://dpel.aswf.io/openpbr-shader-playground/) already exists. Import it through [HARFANG's USD importer](https://github.com/harfang3d/usd-importer) for production comparisons. Build a small, reproducible Blender scene for automated measurements. A failed USD conversion must be distinguishable from a shading error.
+
+## Delivery sequence
+
+Each milestone ends with evidence from both render paths. Work on USD conversion can proceed alongside the shader once the parameter mapping is agreed.
+
+| Milestone | Work | Evidence required to proceed |
+| --- | --- | --- |
+| 0. Establish the baseline | Freeze the OpenPBR inputs, generate the small scene, render independent references and measure `pbr.hps`. Run the USD import checks below. | Two repeatable baseline runs, calibrated tolerances, a list of import losses and a deliberately wrong reference that fails comparison. |
+| 1. Prove integration | Add the four shader files and a shared lighting implementation. Render the default material, gray card, copper and an emissive patch alongside legacy PBR. | All ten configurations compile. Both paths show the expected highlights and shadows. Legacy-only captures remain within measured repeatability. No renderer changes. |
+| 2. Qualify opaque materials | Complete the opaque inputs, textures, normal mapping, skinning, probes, AAA attributes and temporal tests. Reproduce the first Playground materials. | Publish the first coverage matrix, image comparisons and cost against PBR for each backend. Only passing rows qualify. |
+| 3. Add layered materials | Introduce coat, fuzz, anisotropy and thin film one at a time. Measure each addition with its weight at zero and at full strength. | Approve each layer separately for direct light, image-based lighting (IBL) and AAA. Record the error from representing several lobes with one SSR roughness. |
+| 4. Decide on light transport | Test partial coverage, thin walls, thick transmission, dispersion and subsurface scattering on isolated fixtures. Compare the best shader-only result with a reference. | For each unresolved case, publish the failing image and the missing data. Decide whether to retain a documented approximation or propose a separate renderer change. |
+| 5. Release and maintain | Ship a paired forward/AAA tutorial, parameter guide, conversion notes, measurements and regression tests. | A clean SDK install reproduces the claimed results. Each published claim names its version, scope, paths and backends. |
+
+## Visual baseline for the existing PBR shader
+
+Four full frames and two details establish a starting point for milestone 0. Each PNG was reproduced byte for byte in a second process on the same machine. Compare future builds with the same render path. Classic forward and AAA apply different lighting and display transforms, so a difference between paths cannot establish an OpenPBR error.
+
+### Textured materials and transparency
+
+The [tutorial scene](../tutorials/resources/materials/materials.scn) uses twelve spheres, a backing plane, a shadow-casting spotlight and the bundled environment probe. Both captures use the scene's original camera and materials. Select an image to inspect the full-resolution PNG.
+
+| Classic forward · `pbr.hps` | Forward AAA · `pbr.hps` |
+| --- | --- |
+| [![Twelve textured spheres in classic forward, with the environment visible in the polished surfaces](img/pbr-materials-forward.png)](img/pbr-materials-forward.png) | [![Same spheres in AAA, with a red reflection below the rusted metal sphere and softer shadows](img/pbr-materials-aaa.png)](img/pbr-materials-aaa.png) |
+
+The mirror-like sphere in the middle row, third column, uses [alpha blending with opacity 0.468](../tutorials/resources/materials/materials.scn#L896-L901). Its center pixel at `(730, 450)` changes from RGB `(80, 84, 90)` to `(113, 110, 109)`. The AAA run loaded basic configuration 3 alongside opaque configuration 7. A [controlled emissive test](SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md#measured-failure-and-reference) isolates the output encoding error before post-processing.
+
+### Reflection control
+
+Changing only the base color of `shiny_red` from red to blue changed the reflection on the rusted metal sphere directly above it in AAA. Both details show the same 360 × 288 pixels starting at `(810, 408)`.
+
+| AAA · original red sphere | AAA · blue control |
+| --- | --- |
+| [![Red reflection on the lower rim of the rusted metal sphere](img/pbr-aaa-reflection-red.png)](img/pbr-aaa-reflection-red.png) | [![Blue reflection on the same rim after changing the sphere below it](img/pbr-aaa-reflection-blue.png)](img/pbr-aaa-reflection-blue.png) |
+
+At `(990, 554)` on the metal rim, AAA changed from RGB `(145, 26, 25)` to `(27, 26, 125)`. Classic forward returned `(72, 66, 60)` in both runs. This gives a repeatable check for the influence of nearby geometry. Separating SSR from SSGI requires another test with those contributions isolated.
+
+### Roughness and metalness
+
+For the second pair, the capture program aligned the same spheres on a regular grid and replaced their materials in memory. All spheres use linear base RGB `(0.65, 0.24, 0.08)`, full opacity, occlusion 1, zero emission and no textures. The camera, spotlight, probe and plane are unchanged.
+
+**Columns** increase roughness from left to right through **0.08, 0.30, 0.55 and 0.85**. **Rows** increase metalness from top to bottom through **0, 0.5 and 1**.
+
+| Classic forward · `pbr.hps` | Forward AAA · `pbr.hps` |
+| --- | --- |
+| [![Classic forward grid with increasing roughness across four columns and increasing metalness across three rows](img/pbr-grid-forward.png)](img/pbr-grid-forward.png) | [![Same grid in AAA, with dark reflections along the rims of the lower metallic spheres](img/pbr-grid-aaa.png)](img/pbr-grid-aaa.png) |
+
+The bottom row shows the probe reflection broadening as roughness increases. The roughest metal has a visibly mottled upper-left rim in AAA. Revisit that region with the camera moving to separate stable shading from temporal noise. These static captures establish repeatability at one frame index only.
+
+### Capture conditions
+
+| Setting | Recorded value |
+| --- | --- |
+| Runtime | Installed HARFANG 3.5.0 C++ SDK, Apple M3 Pro, macOS 14.1, Metal verified at runtime |
+| Inputs | Fresh `assetc -api MTL -platform osx` build of `core-package/core` and `tutorials/resources/materials` under one asset root. All 1,011 outputs processed without failure. |
+| Frame | `SubmitSceneToPipeline` with horizontal camera FOV, fixed scene time, 128 frames per process, capture at index 127. Offscreen 1200 × 900 RGBA8 and D24, no MSAA. |
+| AAA | Half-resolution SSGI and SSR, `sample_count = 2`, TAA weight 0.1, tone mapping on, exposure 1, gamma 2.2. Motion blur, bloom, depth of field and sharpening disabled. |
+| Readback | RGB channels saved directly from the final target, without the framebuffer alpha channel, so the document background cannot blend the transparent sphere again. Pixel coordinates start at the upper left. |
+
+The comparison covers the legacy shader on Metal. OpenPBR accuracy, performance, other backends and the USD Playground still require the tests below.
+
+## Renderer contract for milestones 1–3
+
+Author `openpbr.hps`, `openpbr_vs.sc`, `openpbr_fs.sc` and `openpbr_varying.def` in [`core-package/core/shader`](../core-package/core/shader). Keep the BRDF and layer functions in a private include shared by both paths. Start from the vertex, shadow and output conventions in [`pbr_vs.sc`](../core-package/core/shader/pbr_vs.sc) and [`pbr_fs.sc`](../core-package/core/shader/pbr_fs.sc). Leave the legacy program, shared pipeline headers, C++ submission code, pass order, render targets, asset formats and bindings unchanged.
+
+[Pipeline configurations](../harfang/engine/forward_pipeline.cpp) and [scene submission](../harfang/engine/scene_forward_pipeline.cpp) already select the following variants.
+
+| Configuration | Shader obligation | Regression case |
+| --- | --- | --- |
+| 0 · `FPS_AttributeBuffers` | For opaque geometry, write view-space normal and `vProjPos.z` to `attr0`. Write current minus previous unjittered NDC position in `attr1.xy`, perceptual roughness in `.z` and zero in `.w`. | Static camera, moving rigid object, skinned mesh and camera pan. Check motion vectors and disocclusions. |
+| 1–4 · `FPS_Basic` | Preserve classic output encoding, currently a power of `1/2.2` in PBR. Evaluate lighting in linear space before encoding. | Exercise no shadows, directional only, spot only and both. Check fog, normal maps and probe orientation. |
+| 5–8 · `FPS_Advanced` | Write linear HDR for AAA opaque geometry. Use SSGI for irradiance and blend probe radiance with SSR by its confidence. Keep tone mapping and gamma in [compositing](../core-package/core/shader/compositing_fs.sc). | Repeat all shadow combinations. Compare probe-only diagnostics with active SSGI and SSR, then inspect TAA in motion. |
+| 9 · `DEPTH_ONLY` | Preserve positions and skinning. If binary cutout is enabled, use the same coverage test in depth, attributes and color. | Compare the visible silhouette with both shadow maps. |
+
+**Transparent AAA draws require linear RGB.** `SubmitAAAScene` uses `FPS_Basic` for these draws into the HDR framebuffer. The [forward pass context specification](SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md) proposes exposing the pass and required RGB encoding without adding shader variants. Keep this renderer change independent of milestones 1–3. Keep binary cutouts on the opaque path. Before qualifying blended materials in AAA, verify linear blending with the emissive test. Refraction through other objects remains a separate transport problem.
+
+### Cost and resource limits
+
+- [`forward_pipeline.sh`](../core-package/core/shader/forward_pipeline.sh) reserves texture stages 8–15 for probes, screen-space results, the BRDF lookup table, noise and shadows. Keep material inputs in 0–7. Retain the recognized samplers `uBaseOpacityMap` (0), `uOcclusionRoughnessMetalnessMap` (1), `uNormalMap` (2) and `uSelfMap` (4). Allocate additional stages only after checking target limits.
+- [`assetc`](../tools/assetc/assetc.cpp) enumerates every [feature state](../harfang/engine/render_pipeline.cpp) for every configuration. Four optional maps and skinning give `2^5 × 10 = 320` program pairs per backend. One more binary feature doubles that to 640. Start with the same five flags. Use material weights for layers and measure branch cost before adding permutations. The existing PBR descriptor omits `OptionalAlphaCut` despite the fragment shader guard.
+- A clean, isolated Metal build of the current PBR sources with installed `assetc -api MTL -platform osx -job 4` produced **320 vertex and 320 fragment binaries**, 5,943,504 bytes combined. This gives a packaging baseline. Runtime GPU cost still needs measurement.
+
+### Material semantics
+
+Use the [parameter table](https://github.com/AcademySoftwareFoundation/OpenPBR/blob/v1.1.2/parametrization.md.html) and the [MaterialX reference node](https://github.com/AcademySoftwareFoundation/OpenPBR/blob/v1.1.2/reference/open_pbr_surface.mtlx) at tag `v1.1.2` (`51b14a8`). Generate a test manifest covering **all 41 inputs**. For each, record type, default, domain, unit, texture interpretation, HARFANG uniform/channel, test case and result in each path. Keep MaterialX and USD tooling offline.
+
+| Scope | Implementation and checks |
+| --- | --- |
+| Opaque base and specular | Mix dielectric and metal using `base_metalness`. Distinguish diffuse roughness from specular roughness. Evaluate energy-preserving Oren–Nayar diffuse, GGX reflection, dielectric Fresnel from IOR and metal edge tint from `specular_color`. Test weights, grazing angles and rough-surface energy loss. |
+| Geometry and emission | Support geometric and mapped normals, an unperturbed tangent frame and opaque coverage. Convert `emission_luminance` in cd/m² with one documented scene calibration. Multiply by HDR `emission_color` and attenuate emission under coat and fuzz. |
+| Layers and directional response | Attenuate the substrate under coat, account for coat absorption and darkening, then add fuzz above it. Test separate base and coat normals, tangents and anisotropy, including meshes without a normal map. Test thin film at varying angles and thicknesses in µm. |
+| Transport and partial opacity | Track `geometry_opacity` separately from `geometry_thin_walled`, `transmission_*` and `subsurface_*`. Test absorption against thickness, scatter, dispersion and thin-sheet transmission. Convert default centimetres for transmission depth and subsurface radius to world units once. |
+
+Declare OpenPBR-specific `Vec4` or `Color` defaults in the HPS file. For example, the default base RGB is 0.8, metalness 0, specular roughness 0.3 and IOR 1.5. Test omitted versus explicit defaults. The legacy `CreateMissingMaterialProgramValues` supplies different values. After changing maps or flags, call `UpdateMaterialPipelineProgramVariant`.
+
+For the mixed-scene test, create a second material with `LoadPipelineProgramRefFromAssets` and `CreateMaterial`. Map base RGB, ORM green and ORM blue to `base_color`, `specular_roughness` and `base_metalness`. Keep the original material intact. Document the chosen conversion from `uSelfColor` to luminance and color. The legacy shader carries no physical luminance unit.
+
+Respect source color metadata, including the OpenPBR default of ACEScg. Convert to one declared linear working space. Decode color textures once, keep scalar maps, opacity and normals linear, and apply each authored multiplier once. A connected MaterialX image can supply the input directly. Multiplying it by the unconnected default would change the material. Treat occlusion as a HARFANG lighting option and disable it for physical tests. Follow the [texture composition roadmap](ROADMAP_TEXTURE_COMPOSITION_AT_IMPORT.md) for channel packing.
+
+## Reference scenes
+
+### OpenPBR Shader Playground via USD
+
+Use the [DPEL v1.1 release](https://github.com/DigitalProductionExampleLibrary/OpenPBRShaderPlayground/tree/v1.1) (`50afea1`, about 1.94 GB). Version 1.1 identifies the asset release. The shader target remains 1.1.2. Keep the download in a separate cache, record its checksum and review the ASWF Asset License before redistributing any source or derived asset. The [maintainers document differences between renderers](https://github.com/DigitalProductionExampleLibrary/OpenPBRShaderPlayground/blob/v1.1/README.md). Use their images for visual review and generate matched references for measurements.
+
+**Start with the existing importer.** At [`302d195`](https://github.com/harfang3d/usd-importer/blob/302d1954c693072de208dcf6b9b53929c0bca16d/usd_importer.cpp#L522-L594), it reads direct bindings, looks for a default surface or `UsdPreviewSurface` and can create a dummy material. [`ExportMaterial`](https://github.com/harfang3d/usd-importer/blob/302d1954c693072de208dcf6b9b53929c0bca16d/usd_importer.cpp#L158-L389) translates preview inputs and `UsdUVTexture`. The `-shader` option changes the program path after translation. It cannot by itself translate an `open_pbr_surface` graph. These findings come from source review. This study did not run the converter on the Playground.
+
+1. Build the converter against the selected HARFANG revision and an OpenUSD installation with [UsdMtlx](https://openusd.org/release/api/usd_mtlx_page_front.html). Open [`ShdrPlygrnd/ShdrPlygrnd_OpenPBR.usda`](https://github.com/DigitalProductionExampleLibrary/OpenPBRShaderPlayground/blob/v1.1/ShdrPlygrnd/ShdrPlygrnd_OpenPBR.usda) with its sublayers and light payload. Verify Y up, `metersPerUnit = 0.01`, hierarchy, instances, subset membership, winding and mesh counts against the composed stage.
+2. Compare the effective USD binding for each prim or subset with the exported material. Add a narrow offline translation step to the converter or its test harness. Resolve the MaterialX surface, constants, image connections, color spaces and UV primvars **before** mesh export. The importer currently [discovers UV sets through texture connections](https://github.com/harfang3d/usd-importer/blob/302d1954c693072de208dcf6b9b53929c0bca16d/usd_importer.cpp#L271-L291). Replacing a dummy material later can leave the mesh without UVs.
+3. Preserve a mapping from USD paths to HARFANG objects and slots. Resolve the tiles actually used by each mesh. The [existing fallback to tile 1001](https://github.com/harfang3d/usd-importer/blob/302d1954c693072de208dcf6b9b53929c0bca16d/usd_importer.cpp#L1012-L1041) can hide missing UDIM tiles. Bake supported graph operations offline where necessary. Report every substituted material, unsupported node, missing tile and bake.
+4. Validate framing and lighting independently. [Camera and light conversion](https://github.com/harfang3d/usd-importer/blob/302d1954c693072de208dcf6b9b53929c0bca16d/usd_importer.cpp#L742-L798) uses vertical aperture directly as a perspective angle and maps distant lights to spots. Reconstruct the camera from aperture and focal length, check landmarks and match lights and probes in both renderers. Mark any relit shot explicitly.
+
+| First Playground cases | Required observation |
+| --- | --- |
+| [Screw](https://github.com/DigitalProductionExampleLibrary/OpenPBRShaderPlayground/blob/v1.1/ShdrPlygrnd/materials/screw_mesh.mtlx) and [bulb](https://github.com/DigitalProductionExampleLibrary/OpenPBRShaderPlayground/blob/v1.1/ShdrPlygrnd/materials/lampBulb.mtlx) | Recover roughness 0.2 on the screw and emission luminance 70 on the bulb. Check values before rendering. |
+| [Metal tools](https://github.com/DigitalProductionExampleLibrary/OpenPBRShaderPlayground/blob/v1.1/ShdrPlygrnd/materials/toolsMetal.mtlx) | Verify `st`, tile coverage, base color, metalness, roughness and normal channel operations against a UV diagnostic render. |
+| [Ceramic mug](https://github.com/DigitalProductionExampleLibrary/OpenPBRShaderPlayground/blob/v1.1/ShdrPlygrnd/materials/ceramicMug.mtlx) | Compare the coat mask, fuzz and anisotropy after milestone 3. Flag a simplified earlier version as a separate fixture. |
+
+Require zero unexplained substitutions inside each scored region. If import fails, retain the failure in the report, test the same material independently on the small scene and withhold the USD integration claim.
+
+### Small Blender scene for automated tests
+
+Generate the scene from a versioned Blender script. Use a plane, identical UV spheres, a beveled plate, a skinned strip and a moving occluder. Store camera transforms, lighting, texture hashes, per-object masks and OpenPBR parameters in one manifest. Generate the HARFANG and reference materials from that manifest so the shader tests can run independently of USD. Blender's [Principled BSDF](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html) provides a useful preview. Base acceptance on the pinned OpenPBR model.
+
+- Begin with the upstream [MaterialX examples](https://github.com/AcademySoftwareFoundation/OpenPBR/tree/v1.1.2/examples) for default, gray card, copper, car paint, velvet and glass. Keep unsupported cases visible in the report. Sweep roughness from 0 to 1, metalness through 0, 0.5 and 1, and IOR through 1, 1.33, 1.5 and 2.
+- Render a single directional light, a uniform white environment, a directional HDR probe and a mixed shadowed setup separately. Add a fixed camera orbit. Use the same geometry with constant inputs and with equivalent textures to catch packing, gamma and multiplier errors.
+- Generate scene-linear EXR references using the pinned MaterialX graph and a versioned renderer, initially [MaterialX GlslRenderer](https://github.com/AcademySoftwareFoundation/MaterialX/blob/main/source/MaterialXRenderGlsl/GlslRenderer.h) with a floating-point target. Check its active node version and supported lobes. Use a converged OpenPBR path-traced reference for transport that the raster reference cannot represent. Record renderer settings, sample convergence, light units, working space and exposure.
+
+Keep authoring files, generated scene inputs, per-backend `assetc` output and reports separate. Compile the canonical package with its `core/` prefix intact. Mount only compiled resources at runtime. Synchronize tutorial assets via [`tools/sync_core_package.cmake`](../tools/sync_core_package.cmake) and run its default parity check before release.
+
+## Validation and benchmark protocol
+
+Use the [classic](../tutorials/scene_pbr.lua) and [AAA](../tutorials/scene_aaa.lua) submission paths. Adapt the [AAA capture test](../harfang/tests/gaussian_aaa_probe.lua) and [timing loop](../harfang/tests/gaussian_splat_benchmark.lua) under `harfang/tests`. Start with Metal on macOS and D3D11 on Windows. Verify the actual backend. Qualify other targets individually.
+
+### 1. Measure the material response
+
+Render the shared lighting functions to a floating-point target in a test-only program, before display encoding, fog, ambient light or temporal effects. Match incident radiance, surface orientation and view direction across implementations. Set diffuse and specular light colors equal and the global AAA specular multiplier to 1. Check direct light separately from IBL. The existing split-sum lookup and probe mip selection need validation for every added lobe.
+
+Apply the [white furnace tests](https://academysoftwarefoundation.github.io/OpenPBR/#model/whitefurnacetesting) to energy-preserving configurations. A white dielectric and a white metal under unit illumination should each return unit radiance across roughness and viewing angle. Test black, grazing and near-mirror limits separately. Check that IOR 1.5 gives 4% dielectric interface reflectance at normal incidence in air with unit specular weight.
+
+### 2. Measure the integrated image
+
+Capture legacy-only, OpenPBR-only and mixed scenes. Keep separate baselines per backend and path. Compare the classic image after its known transfer function and AAA after its own post-processing. In AAA, `use_tonemapping = false` still leaves temporal and other effects upstream of the copy. Use the isolated test above for BRDF measurements.
+
+Reset AAA history between variants, replay identical frame indices and compare fixed phases of the noise and jitter sequence. Measure temporal luminance deviation on static patches and the number of frames for newly revealed surfaces to settle after the occluder moves. Inspect SSR, SSGI, shadow boundaries and ghosting. Save the reference, result, absolute difference image and per-material statistics. Require the tests to detect a missing map, swapped roughness/metalness channels and a double color decode.
+
+### 3. Measure cost separately
+
+Run the same shots with `pbr.hps` and `openpbr.hps` on their common feature set. For effects absent from PBR, report the incremental cost against OpenPBR with the layer disabled. Lock resolution (initially 1920 × 1080), visible geometry, lights, shadow maps, anti-aliasing, AAA quality and frame sequence. Disable VSync, capture and readback during timing.
+
+Alternate run order for five paired runs with 128 warm-up frames and 512 measured frames each. Report CPU submission and GPU frame time in milliseconds at p50 and p95, valid sample count, draw calls, cold compile time, binary size and first-use stalls. [`GetComputeFrameStats`](../harfang/engine/compute.cpp) reports whole-frame GPU time. Deduplicate timestamps and mark missing timing as unmeasured. Use a GPU profiler to attribute cost to a particular pass.
+
+### 4. Issue a HARFANG qualification report
+
+Calibrate the following **provisional internal limits** against repeatability and reference error in milestone 0. Freeze limits before evaluating the candidate. Any later change requires a reason and a rerun of both baselines.
+
+| Test | Proposed acceptance rule |
+| --- | --- |
+| Correctness | All expected variants load and draw. No invalid values, missing bindings or silent substitutions. All negative controls fail for the intended reason. |
+| Energy | Maximum absolute error of 0.02 per linear RGB channel in the applicable unit white furnace cases. |
+| Appearance | For each controlled direct-light material mask, require normalized RGB error `sqrt(sum((test - ref)²) / max(sum(ref²), 1e-8)) ≤ 0.05`. For black patches use absolute RGB RMS error ≤ 0.005 at unit illumination. Inspect highlight position and width. |
+| Integration | Require per-path IBL, motion and legacy regression limits from milestone 0. Review Playground crops separately, including a list of excluded materials and why. |
+| Performance | For the common opaque workload, target at most +15% GPU p50 and +20% GPU p95 against PBR per path and backend, using the median of paired relative changes. Report absolute deltas too. |
+
+Record **verified, approximated, unsupported, failed or untested** for each input and interaction, separately for forward and AAA. Archive a machine-readable report with source revisions, toolchain, hardware, driver, scene and shader hashes, commands, metrics, images and reviewer decision. Run the small scene on shader changes and the full Playground and performance suite for releases. A failed or unmeasured required test blocks that claim. Keep `pbr.hps` available for rollback.
+
+The [specification](https://academysoftwarefoundation.github.io/OpenPBR/#flexibilityofimplementation) allows implementation trade-offs and defines complete conformance by the ideal physical appearance. [Adobe's FAQ](https://experienceleague.adobe.com/en/docs/substance-3d/general-knowledge/openpbr/openpbr-faq) reports no formal certification process. Publish **HARFANG internal validation against OpenPBR Surface 1.1.2** with the passing scope attached. Reserve a full conformance claim until the entire model and its interactions have evidence in both paths.
+
+## When to reopen the pipeline decision
+
+| Observed failure | First experiment without renderer changes | Possible change if the measured error remains unacceptable |
+| --- | --- | --- |
+| Two reflection lobes collapse into one | The [car paint example](https://github.com/AcademySoftwareFoundation/OpenPBR/blob/v1.1.2/examples/open_pbr_carpaint.mtlx) has base roughness 0.30 and coat roughness 0.02. [SSR](../core-package/core/shader/ssr_fs.sc) reads one roughness. Test SSR on the dominant lobe and probe lighting on the other. | Evaluate extra attributes and a second reflection evaluation. Measure bandwidth and temporal stability. |
+| Bright indirect light stops increasing in AAA | [SSGI](../core-package/core/shader/ssgi_fs.sc) saturates its estimate at 1 and SSR clamps at 32. Sweep a bright probe and the bulb separately. Compare the direct, probe and screen-space contributions. | Review the shared HDR limits and history filters if clipping explains a failed case. Retest legacy PBR for noise and exposure changes. |
+| Glass loses the moving background or thickness cues | Compare probe refraction and authored thickness against a checkerboard behind glass. Include overlapping panes. | Evaluate a readable opaque color/depth copy, thickness data and HDR-aware transparent submission. |
+| Subsurface color looks right head-on but fails in backlight | Compare a local diffuse approximation and a thickness map on a wedge under a moving light. | Evaluate a separate spatial diffusion pass and material mask. |
+| Directional materials fail only under IBL | Test an anisotropic lookup or a material-local correction against several probe rotations. | Revisit probe prefiltering or shared lookup data only after measuring the error and cost. |
+
+Open a separate design proposal only for a reproducible failure that matters to the target scope. Include the smallest missing input or pass, expected image improvement, GPU and memory cost, impact on legacy scenes and an opt-out. Re-run both paths before expanding the published scope.
