@@ -6,6 +6,8 @@ Baseline recorded on 2026-12-28 for HARFANG 3.5.0 at `590f2f5`. The pass context
 
 The original mixed scene now produces pre-TAA RGB values of **0.25, 0.25 and 0.125** with and without tone mapping. The [copy output](img/forward-pass-aaa-copy-fixed.png) reads 64, 64 and 32. The [composited output](img/forward-pass-aaa-composited-fixed.png) reads 123, 123 and 94. The classic PNG matched the original byte for byte.
 
+The [Blender comparison under direct light](ROADMAP_OPENPBR_SHADER.md#matched-direct-light) provides an independent check on the partially opaque tutorial mirror. AAA, Cycles and EEVEE agree on the median RGB of the central patch. Classic forward still blends gamma-encoded values and produces a darker result. Any change to that behavior needs a separate compatibility decision.
+
 With `HG_BUILD_TESTS=ON`, build [`test_forward_color`](../harfang/tests/forward_color.cpp) and run it with the asset root containing the compiled `core/` folder. This graphical test submits classic, AAA and classic views on the same pipeline in one frame. It checks PBR and default, alpha and additive blending, a non-black destination, an HDR source above 1 and all four shadow combinations. The Metal run failed with the original shader binaries and passed after rebuilding the core package. Skinned draws, custom shader diagnostics and other backends still require qualification.
 
 ## Decision

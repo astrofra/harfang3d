@@ -1,8 +1,8 @@
 # Roadmap for an OpenPBR Surface shader in HARFANG
 
-Started on 2026-12-28 for HARFANG 3.5.0, with a [legacy PBR baseline](#visual-baseline-for-the-existing-pbr-shader) reviewed at `590f2f5`. The [first opaque implementation](#mixed-scene-integration) runs in both paths on Metal. Independent reference comparisons, USD import checks and performance qualification remain open.
+Started on 2026-12-28 for HARFANG 3.5.0, with a [legacy PBR baseline](#visual-baseline-for-the-existing-pbr-shader) reviewed at `590f2f5`. The [first opaque implementation](#mixed-scene-integration) runs in both paths on Metal. A [Blender comparison](#blender-reference) covers the tutorial grid under direct light. Scene-linear qualification, USD import checks and performance measurements remain open.
 
-**[Compare the tutorial spheres](#tutorial-sphere-grid)** · [Interactive comparison](OPENPBR_SPHERE_GRID.html) · [Lua tutorial](../tutorials/scene_openpbr.lua)
+**[Compare the tutorial spheres](#tutorial-sphere-grid)** · [PBR vs OpenPBR](OPENPBR_SPHERE_GRID.html) · [HARFANG vs Cycles](OPENPBR_SPHERE_GRID.html#cycles) · [Lua tutorial](../tutorials/scene_openpbr.lua)
 
 ## Recommendation
 
@@ -10,13 +10,13 @@ Use [`core/shader/openpbr.hps`](../core-package/core/shader/openpbr.hps) as an o
 
 Target [OpenPBR Surface 1.1.2](https://github.com/AcademySoftwareFoundation/OpenPBR/releases/tag/v1.1.2) in **both classic forward and forward AAA**. Start with opaque dielectrics, metals and emission. The existing passes already supply the lights, shadow maps, probes and surface attributes needed for this first implementation. Prove it with a mixed scene before considering any change to the pipeline. Coat, fuzz and anisotropy will test how far the current interfaces can go. Refraction through other objects and spatial subsurface scattering are the most likely reasons to revisit them.
 
-Use **two complementary scenes**. The [ASWF OpenPBR Shader Playground](https://dpel.aswf.io/openpbr-shader-playground/) already exists. Import it through [HARFANG's USD importer](https://github.com/harfang3d/usd-importer) for production comparisons. Build a small, reproducible Blender scene for automated measurements. A failed USD conversion must be distinguishable from a shading error.
+Use **two complementary scenes**. Import the [ASWF OpenPBR Shader Playground](https://dpel.aswf.io/openpbr-shader-playground/) through [HARFANG's USD importer](https://github.com/harfang3d/usd-importer) for production comparisons. Use the same tutorial grid in Blender and HARFANG for automated measurements independent of USD conversion.
 
 ## Tutorial sphere grid
 
 The [OpenPBR scene](../tutorials/resources/materials/materials_openpbr.scn) duplicates the [original PBR tutorial](../tutorials/resources/materials/materials.scn). Both use the same twelve spheres, backing plane, 28 texture bindings, camera, shadow-casting spotlight and environment probe. Only the shader and its material parameters change. The original scene stays available for comparison.
 
-**Start with the concrete and wood in the bottom row.** The lit areas are darker in OpenPBR. The scratched metal at the upper left changes much less. Open the [comparison page](OPENPBR_SPHERE_GRID.html) locally in a browser and drag the divider across any sphere, or select a shader to see the whole frame. The page reads the four PNGs in `img/` and works offline.
+**Start with the concrete and wood in the bottom row.** The lit areas are darker in OpenPBR. The scratched metal at the upper left changes much less. Open the [comparison page](OPENPBR_SPHERE_GRID.html) locally in a browser and drag the divider across any sphere, or select a shader to see the whole frame. The menu also offers Cycles and EEVEE comparisons. The page reads the PNGs in `img/` and works offline.
 
 | PBR · Forward | OpenPBR · Forward |
 | --- | --- |
@@ -38,7 +38,7 @@ These are 520 × 260 crops starting at pixel (340, 580). The table gives median 
 | Wood (730, 710) | 197, 138, 89 | 156, 112, 78 | 195, 137, 88 | 154, 111, 76 |
 | Scratched metal (210, 190) | 85, 81, 77 | 85, 81, 77 | 85, 81, 77 | 85, 81, 77 |
 
-The spotlight has a black specular color. The direct diffuse normalization of `1/π` in OpenPBR therefore matters most on the dielectrics. Indirect lighting, occlusion and normal mapping also differ. In AAA the red sphere reflects in the rusted metal directly above it in both shaders. The mirror sphere in the middle row uses alpha blending at opacity 0.468 in both scenes. This checks partial coverage without modelling glass transmission. These images compare the two HARFANG implementations. Physical accuracy still needs an independent reference.
+The spotlight has a black specular color. The direct diffuse normalization of `1/π` in OpenPBR therefore matters most on the dielectrics. Indirect lighting, occlusion and normal mapping also differ. In AAA the red sphere reflects in the rusted metal directly above it in both shaders. The mirror sphere in the middle row uses alpha blending at opacity 0.468 in both scenes. This checks partial coverage without modelling glass transmission.
 
 ### Run the comparison
 
@@ -56,6 +56,67 @@ The captures use Metal on an Apple M3 Pro with HARFANG 3.5.0 at `f844db0`. Both 
 The conversion preserves base RGB and alpha. ORM green sets specular roughness, blue sets metalness and red scales indirect light. Nine spheres use base, normal and ORM textures. The orange sphere uses a base texture alone. Emission stays off. The remaining OpenPBR inputs use the [shader defaults](../core-package/core/shader/openpbr.hps).
 
 The first render exposed a vertical seam on the rock. Parts of [the original sphere](../tutorials/resources/materials/sphere.geo) store nearly parallel tangents and bitangents. [OpenPBR](../core-package/core/shader/openpbr_fs.sc) now derives the frame orientation from UV and position gradients in both color and AAA attribute passes. Between columns 461 and 462 over rows 115–245, the mean absolute red-channel step fell from 9.83 to 1.67 codes in Forward and from 6.31 to 1.37 in AAA. The mesh and both PBR captures remained unchanged.
+
+## Blender reference
+
+**Use Cycles as an independent reference for the direct-light test.** Use EEVEE as a second real-time comparison. Both rendered this fixture with Blender 5.4.0 Alpha, build [`322b32c6356a`](https://github.com/blender/blender/blob/322b32c6356a/source/blender/nodes/shader/nodes/node_shader_bsdf_open_pbr.cc) for macOS arm64. The [Blender developers](https://forum.blender.org/t/openpbr-feedback-discussion/45831) describe differences in lobe support between engines. This preliminary comparison covers only the materials below. The [ASWF specification and MaterialX implementation](https://github.com/AcademySoftwareFoundation/OpenPBR/tree/v1.1.2) remain the basis for qualification.
+
+The [Blender script](../harfang/tests/openpbr_grid_blender.py) reads the OpenPBR tutorial scene, both original `.geo` meshes, split normals, UVs and 28 texture bindings. It builds 13 native `ShaderNodeBsdfOpenPBR` materials and packs the textures into the generated `.blend`. It stops if the dedicated node is missing, as on Blender 4.0.2. The camera matches the 1200 × 900 framing with a 30° vertical field of view. UV V and tangent-space green both flip. Base maps use sRGB, normal and ORM maps use non-color data. Green drives roughness and blue drives metalness. Cycles traces occlusion, so the red channel stays out of the base color.
+
+### Tutorial lighting
+
+| HARFANG OpenPBR · AAA | Cycles · OpenPBR |
+| --- | --- |
+| [![AAA with the original spotlight and prefiltered probe](img/grid-openpbr-aaa.png)](img/grid-openpbr-aaa.png) | [![Cycles with the original HDR environment and reflections of the neighbouring spheres in the mirror](img/grid-cycles-tutorial.png)](img/grid-cycles-tutorial.png) |
+
+In the [spotlight comparison](OPENPBR_SPHERE_GRID.html#cycles), move the divider over the mirror. Cycles reflects the neighbouring spheres and the street in the HDR image. The transparent HARFANG draw uses the probe. Look next at the reflection of the red sphere in the rusted metal above it.
+
+Use this pair for visual review. HARFANG uses a zero-radius spot with no distance attenuation and a black specular term. The Blender spot keeps its position, cone, color and diffuse-only intent. Its power is scaled at the grid origin using `4π × distance² × peak diffuse intensity`. The inverse-square falloff elsewhere, cone interpolation, shadowing and light transport differ. Cycles samples the source HDR environment at strength 1 with four bounces, 128 samples per pixel and denoising. HARFANG uses filtered cubemaps and, in AAA, screen-space contributions.
+
+### Matched direct light
+
+| [HARFANG Forward](OPENPBR_SPHERE_GRID.html#direct) | HARFANG AAA | Cycles | [EEVEE](OPENPBR_SPHERE_GRID.html#eevee) |
+| --- | --- | --- | --- |
+| [![OpenPBR in Forward with one white directional light](img/grid-openpbr-direct-forward.png)](img/grid-openpbr-direct-forward.png) | [![AAA under the same directional light](img/grid-openpbr-direct-aaa.png)](img/grid-openpbr-direct-aaa.png) | [![Cycles with zero indirect bounces and no denoising](img/grid-cycles-direct.png)](img/grid-cycles-direct.png) | [![EEVEE with one white sun](img/grid-eevee-direct.png)](img/grid-eevee-direct.png) |
+
+One white directional light shines along the camera axis with equal unit diffuse and specular intensity. Shadows and ambient light are off. Blender uses a zero-angle sun and a black world. Cycles uses zero indirect bounces, 128 CPU samples per pixel, seed 0, no adaptive sampling and no denoising. EEVEE uses 64 samples. The generated HARFANG scene sets `uOpenPBRBase.w` to zero, suppressing the entire indirect term including SSR. It reuses the [Lua capture settings](#run-the-comparison) and the original source assets.
+
+The [measurement script](../harfang/tests/openpbr_grid_compare.py) takes a 64 × 64 square at every combination of x = 210, 470, 730, 990 and y = 190, 450, 710. Each entry is the mean absolute difference from Cycles over all pixels and RGB channels, in 8-bit display codes. The opaque average covers 45,056 pixels. The mirror is scored separately.
+
+| Region | Forward | AAA | EEVEE | Cycles repeat, 64 samples, seed 19 |
+| --- | ---: | ---: | ---: | ---: |
+| **Eleven opaque patches** | **2.206** | **2.300** | **0.736** | **0.102** |
+| Concrete | 1.299 | 1.431 | 0.120 | 0.062 |
+| Wood | 1.035 | 0.971 | 0.252 | 0.050 |
+| Scratched metal | 2.439 | 2.765 | 1.054 | 0.111 |
+| Metal plates | 7.037 | 6.955 | 3.277 | 0.383 |
+| Partially opaque mirror | 17.209 | 2.883 | 1.947 | 0.860 |
+
+The metal plates show the largest opaque discrepancy. Check the narrow highlight, tangent basis, texture filtering and compression separately before changing the BRDF. As a negative control, removing all nine ORM maps from HARFANG raised the opaque errors to 9.764 and 9.758 in Forward and AAA respectively.
+
+**The mirror isolates a compositing difference.** The original mesh culls the back face. Blender sets its back-face opacity to zero so a ray encounters one visible layer at opacity 0.468. Median RGB at the central patch is (56, 66, 80) in Cycles, EEVEE and AAA, and (42, 49, 59) in classic Forward. Removing the mirror gives (74, 87, 106) in both HARFANG paths in a 24 × 24 patch centered at (731, 489), away from the highlight. At that location the covered background measures (41, 47, 57) in classic and (56, 66, 80) in AAA. These results follow the [legacy gamma and linear blending rules](SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md#implementation-check). At negligible reflected radiance the predicted background multipliers are `0.532` and `0.532^(1/2.2)` respectively.
+
+**Limits of the evidence.** The Blender renders use scene-linear Rec.709, exposure 0 EV, Raw view and gamma 2.2. The script saves 32-bit float EXRs and display PNGs. The direct Cycles EXR peaks at 22.59 in one channel, while PNG clips at 1. These scores describe the displayed patches only. Acceptance still requires pre-display HARFANG floating-point captures, convergence checks on highlights and grazing angles, and comparison with the pinned OpenPBR model.
+
+### Reproduce the Blender checks
+
+From the repository root, use a [Blender build](https://builder.blender.org/download/daily/) containing the native node. The first command needs only NumPy, Pillow and the checked-in captures. The remaining commands generate packed scenes, EXRs and PNGs outside the checkout. The capture step uses the matching HARFANG Lua module and asset compiler on the search path and a compiled `tutorials/resources_compiled` for Metal.
+
+```sh
+python3 harfang/tests/openpbr_grid_compare.py
+out=$(mktemp -d)
+render_grid() {
+    blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+        -P harfang/tests/openpbr_grid_blender.py -- "$@"
+}
+render_grid "$out" --samples 128
+render_grid "$out" --direct --samples 128
+render_grid "$out" --direct --engine eevee --samples 64
+render_grid "$out/repeat" --direct --samples 64 --seed 19
+python3 harfang/tests/openpbr_grid_compare.py "$out" --capture --repeat "$out/repeat/grid-cycles-direct.png"
+```
+
+The capture step compiles temporary scene overrides for the direct light, missing mirror and missing ORM maps. It mounts each override ahead of the compiled tutorial assets and leaves both tutorial scenes intact.
 
 ## Delivery sequence
 
@@ -235,7 +296,7 @@ Require zero unexplained substitutions inside each scored region. If import fail
 
 ### Small Blender scene for automated tests
 
-Generate the scene from a versioned Blender script. Use a plane, identical UV spheres, a beveled plate, a skinned strip and a moving occluder. Store camera transforms, lighting, texture hashes, per-object masks and OpenPBR parameters in one manifest. Generate the HARFANG and reference materials from that manifest so the shader tests can run independently of USD. Blender's [Principled BSDF](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html) provides a useful preview. Base acceptance on the pinned OpenPBR model.
+Extend the [Blender reference](#blender-reference) with a beveled plate, a skinned strip and a moving occluder. Store camera transforms, lighting, texture hashes, per-object masks and OpenPBR parameters in one manifest. Generate the HARFANG and reference materials from that manifest so the shader tests can run independently of USD. Keep the native OpenPBR node explicit throughout the test.
 
 - Begin with the upstream [MaterialX examples](https://github.com/AcademySoftwareFoundation/OpenPBR/tree/v1.1.2/examples) for default, gray card, copper, car paint, velvet and glass. Keep unsupported cases visible in the report. Sweep roughness from 0 to 1, metalness through 0, 0.5 and 1, and IOR through 1, 1.33, 1.5 and 2.
 - Render a single directional light, a uniform white environment, a directional HDR probe and a mixed shadowed setup separately. Add a fixed camera orbit. Use the same geometry with constant inputs and with equivalent textures to catch packing, gamma and multiplier errors.

@@ -46,7 +46,7 @@ Alternatively, you can open the tutorial folder using [Visual Studio Code](https
 
 After compiling the tutorial resources with a matching HARFANG build, run [`lua scene_openpbr.lua`](scene_openpbr.lua). It opens the [OpenPBR sphere grid](resources/materials/materials_openpbr.scn). Press **Space** to switch to the [original PBR scene](resources/materials/materials.scn) and back. Press **A** to switch between classic forward and AAA with the linear display curve. **Esc** exits.
 
-The [side-by-side captures](../specifications/ROADMAP_OPENPBR_SHADER.md#tutorial-sphere-grid) and [offline comparison page](../specifications/OPENPBR_SPHERE_GRID.html) use the same camera and light for each shader.
+The [side-by-side captures](../specifications/ROADMAP_OPENPBR_SHADER.md#tutorial-sphere-grid) and [offline comparison page](../specifications/OPENPBR_SPHERE_GRID.html) use the same camera and light for each shader. The menu also compares HARFANG with [native OpenPBR in Cycles and EEVEE](../specifications/ROADMAP_OPENPBR_SHADER.md#blender-reference). Select **Cycles · Direct light** for the controlled test.
 
 ## Lua node callbacks
 
