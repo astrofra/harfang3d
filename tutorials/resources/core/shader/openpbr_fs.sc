@@ -135,7 +135,8 @@ void main() {
 #else
 	vec2 halfTexel = 0.5 / vec2(textureSize(uBrdfMap, 0));
 #endif
-	vec2 brdf = texture2D(uBrdfMap, clamp(vec2(NoV, m.roughness), halfTexel, 1.0 - halfTexel)).xy;
+	// core/pbr/brdf.dds stores roughness from 1 to 0 down the rows (also recorded in B).
+	vec2 brdf = texture2D(uBrdfMap, clamp(vec2(NoV, 1.0 - m.roughness), halfTexel, 1.0 - halfTexel)).xy;
 	color += orm.r * OpenPBRIndirect(m, d, NoV, irradiance + uAmbientColor.rgb, radiance, brdf);
 
 	// Scene convention for this program: white at 100 cd/m² contributes one linear unit.
