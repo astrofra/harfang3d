@@ -101,6 +101,11 @@ Formats outside this set, and HDR/EXR inputs, use the existing compilers
 toolchains without `texc` also retain this fallback. Changing the selected
 compiler invalidates the texture's compilation cache automatically.
 
+For HDR lighting probes, `max-probe-size` controls the cube face size. Start
+with 256 px for `pbr.hps` to avoid missing reflections on rough surfaces with
+large probes. See **Image-based lighting probes** in [man.Assets] for the
+metadata example and Studio settings.
+
 See [man.GLTF] and [man.FBX] to convert common 3d formats to Harfang resources.
 
 ## Gaussian PLY, splat and SPZ compilation

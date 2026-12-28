@@ -207,6 +207,10 @@ quality 0 and power-of-two dimensions, bounded by <code>max-size</code>.</p>
 (<code>texconv</code> when available and compatible, otherwise BGFX <code>texturec</code>). Custom
 toolchains without <code>texc</code> also retain this fallback. Changing the selected
 compiler invalidates the texture's compilation cache automatically.</p>
+<p>For HDR lighting probes, <code>max-probe-size</code> controls the cube face size. Start
+with 256 px for <code>pbr.hps</code> to avoid missing reflections on rough surfaces with
+large probes. See <strong>Image-based lighting probes</strong> in <a href="assets.html">Resources &amp; Assets</a> for the
+metadata example and Studio settings.</p>
 <p>See <a href="gltf.html">Importing from GLTF</a> and <a href="fbx.html">Importing from FBX</a> to convert common 3d formats to Harfang resources.</p>
 <h2 id="gaussian-ply-splat-and-spz-compilation">Gaussian PLY, splat and SPZ compilation</h2>
 <p><code>assetc</code> delegates Gaussian PLY, <code>.splat</code> and <code>.spz</code> conversion to <code>gsplatc</code>, installed in the same

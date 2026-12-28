@@ -161,7 +161,9 @@ For the shape score, scale each disk to the mean luminance of its Cycles disk an
 | --- | --- |
 | [![The bottom-right sphere renders black at roughness one](img/grid-ibl-512-before.png)](img/grid-ibl-512-before.png) | [![All twelve spheres receive radiance with the bounded lookup](img/grid-ibl-512.png)](img/grid-ibl-512.png) |
 
-**Look at the bottom right.** At roughness 1 the old shader requested level 10. Only levels 0–8 were baked. [Texture loading](../harfang/engine/render_pipeline.cpp#L1177) passes a Boolean mip flag to the cube constructor. A full 512 px chain would include level 9. On Metal this disk was black in two runs, also with the BRDF fix alone. OpenPBR now limits the requested LOD to the last level written by the current assetc recipe. The [legacy PBR shader](../core-package/core/shader/pbr_fs.sc#L231) still uses a multiplier of 10 and warrants its own regression test.
+**Look at the bottom right.** At roughness 1 the old shader requested level 10. Only levels 0–8 were baked. [Texture loading](../harfang/engine/render_pipeline.cpp#L1177) passes a Boolean mip flag to the cube constructor. A full 512 px chain would include level 9. On Metal this disk was black in two runs, also with the BRDF fix alone. OpenPBR now limits the requested LOD to the last level written by the current assetc recipe.
+
+The [legacy PBR shader](../core-package/core/shader/pbr_fs.sc#L231) still uses a multiplier of 10. Two separate Forward runs on Metal reproduced black reflections at roughness 0.9, 0.95 and 1 with both 512 and 1024 px faces. The [manual shows the 256 and 512 px captures](../docs/manual/assets.html#image-based-lighting-probes) and explains how to set the face size in Studio. Add this case to the automated pipeline checks when revising the prefilter.
 
 For face width `S` and perceptual roughness `r`, the fitted curve is
 
