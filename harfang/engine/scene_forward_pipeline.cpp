@@ -12,6 +12,7 @@
 
 #include "fabgen.h"
 
+#include <cmath>
 #include <json/json.hpp>
 
 namespace bgfx {
@@ -28,7 +29,7 @@ void UpdateForwardPipelineProbe(
 void UpdateForwardPipelineAO(ForwardPipeline &pipeline, Texture ao);
 void UpdateForwardPipelineAAA(ForwardPipeline &pipeline, const iRect &rect, const Mat4 &view, const Mat44 &proj, const Mat4 &prv_view, const Mat44 &prv_proj,
 	const Vec2 &jitter, bgfx::BackbufferRatio::Enum ssgi_ratio, bgfx::BackbufferRatio::Enum ssr_ratio, float temporal_aa_weight, float motion_blur_strength,
-	float exposure, float gamma, int sample_count, float max_distance, float specular_weight, float sharpen);
+	float exposure, float gamma, int sample_count, float max_distance, float specular_weight, float sharpen, ForwardPipelineAAAToneMappingOperator tone_mapping);
 void UpdateForwardPipelineAAA(ForwardPipeline &pipeline, Texture ssgi, Texture ssr);
 void UpdateForwardPipelinePass(ForwardPipeline &pipeline, float role, float encoding);
 
@@ -57,8 +58,20 @@ void ForwardPipelineAAA::Flip(const ViewState &view_state) {
 	prv_view_state = view_state;
 }
 
-//
+static bool ValidDisplayValue(float value) { return value > 0.f && std::isfinite(value); }
+
 bool LoadForwardPipelineAAAConfig(const json &js, ForwardPipelineAAAConfig &config) {
+	const auto op = js.find("tone_mapping_operator");
+	if (op != js.end() && *op != "reinhard" && *op != "linear") {
+		warn("Unknown AAA tone mapping operator");
+		return false;
+	}
+	if (!js.contains("exposure") || !js["exposure"].is_number() || !ValidDisplayValue(js["exposure"].get<float>()) ||
+		!js.contains("gamma") || !js["gamma"].is_number() || !ValidDisplayValue(js["gamma"].get<float>())) {
+		warn("AAA exposure and gamma must be positive finite numbers");
+		return false;
+	}
+
 	config.temporal_aa_weight = js["taa_weight"];
 
 	config.sample_count = js["sample_count"];
@@ -73,6 +86,8 @@ bool LoadForwardPipelineAAAConfig(const json &js, ForwardPipelineAAAConfig &conf
 
 	config.exposure = js["exposure"];
 	config.gamma = js["gamma"];
+	// Legacy files must also restore Reinhard when the caller reuses a linear config.
+	config.tone_mapping_operator = op != js.end() && *op == "linear" ? FPAAATM_Linear : FPAAATM_Reinhard;
 
 	if (js.contains("compositing_params0"))
 		config.compositing_params0 = js["compositing_params0"];
@@ -101,6 +116,7 @@ void SaveForwardPipelineAAAConfig(json &js, const ForwardPipelineAAAConfig &conf
 
 	js["exposure"] = config.exposure;
 	js["gamma"] = config.gamma;
+	js["tone_mapping_operator"] = config.tone_mapping_operator == FPAAATM_Linear ? "linear" : "reinhard";
 
 	js["compositing_params0"] = config.compositing_params0;
 	js["compositing_params1"] = config.compositing_params1;
@@ -121,6 +137,11 @@ bool LoadForwardPipelineAAAConfigFromAssets(const char *name, ForwardPipelineAAA
 }
 
 bool SaveForwardPipelineAAAConfigToFile(const char *path, const ForwardPipelineAAAConfig &config) {
+	if (!ValidDisplayValue(config.exposure) || !ValidDisplayValue(config.gamma) ||
+		(config.tone_mapping_operator != FPAAATM_Reinhard && config.tone_mapping_operator != FPAAATM_Linear)) {
+		warn("Invalid AAA display settings");
+		return false;
+	}
 	json js;
 	SaveForwardPipelineAAAConfig(js, config);
 	return SaveJsonToFile(js, path);
@@ -656,8 +677,9 @@ static void SubmitAAAScene(bgfx::ViewId &view_id, const Scene &scene, const Rect
 	// update pipeline
 	UpdateForwardPipeline(pipeline, render_data.shadow_data, scene.environment.ambient, render_data.pipe_lights, render_data.fog, fb_size);
 	UpdateForwardPipelineAAA(pipeline, rect, view_state.view, view_state.proj, aaa.prv_view_state.view, aaa.prv_view_state.proj, TAAHaltonJitter8(frame),
-		aaa.ssgi_ratio, aaa.ssr_ratio, aaa_config.temporal_aa_weight, aaa_config.motion_blur, aaa_config.exposure, aaa_config.gamma, aaa_config.sample_count,
-		aaa_config.max_distance, aaa_config.specular_weight, aaa_config.sharpen); // [todo] ssgi_ratio/ssr_ratio ([EJ] what is wrong with ssgi_ratio/ssr_ratio)
+		aaa.ssgi_ratio, aaa.ssr_ratio, aaa_config.temporal_aa_weight, aaa_config.motion_blur,
+		ValidDisplayValue(aaa_config.exposure) ? aaa_config.exposure : 1.f, ValidDisplayValue(aaa_config.gamma) ? aaa_config.gamma : 2.2f,
+		aaa_config.sample_count, aaa_config.max_distance, aaa_config.specular_weight, aaa_config.sharpen, aaa_config.tone_mapping_operator);
 	UpdateForwardPipelineProbe(pipeline, scene.environment.probe, scene.environment.brdf_map, resources);
 
 	// TAA jittered projection matrix

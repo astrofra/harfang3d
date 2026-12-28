@@ -80,7 +80,7 @@ void Run(hg::Window *window) {
 	const float expected[] = {0.25f, 0.25f, 0.125f, 0.175f, 0.25f, 0.25f, 2.f};
 	const int classic[] = {136, 136, 68, 113, 136, 136}; // Skip the over-range source on the normalized target.
 	bool passed = true;
-	for (int frame = 0; frame < 8; ++frame) {
+	for (int frame = 0; frame < 12; ++frame) {
 		if (frame & 1)
 			sun.Enable();
 		else
@@ -89,7 +89,8 @@ void Run(hg::Window *window) {
 			spot.Enable();
 		else
 			spot.Disable();
-		config.use_tonemapping = frame < 4;
+		config.use_tonemapping = frame < 8;
+		config.tone_mapping_operator = frame < 4 ? FPAAATM_Reinhard : FPAAATM_Linear;
 		scene.Update(0);
 		bgfx::ViewId view = 0;
 		SceneForwardPipelinePassViewId passes{};

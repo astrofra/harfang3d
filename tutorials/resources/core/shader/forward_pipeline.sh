@@ -35,7 +35,7 @@ uniform mat4 uPreviousModel[BGFX_CONFIG_MAX_BONES];
 uniform mat4 uViewProjUnjittered;
 uniform vec4 uAAAParams[3]; // [0].x: ssgi ratio, [0].y: ssr ratio, [0].z: temporal AA weight, [0].w: motion blur strength,
 							// [1].x: exposure, [1].y: 1/gamma, [1].z: sample count, [1].w: screenspace ray max length
-							// [2].x: specular weight, [2].y: sharpen
+							// [2].x: specular weight, [2].y: sharpen, [2].z: linear tone mapping
 
 uniform mat4 uMainInvView; // inversion view matrix
 uniform mat4 uProbeMatrix;

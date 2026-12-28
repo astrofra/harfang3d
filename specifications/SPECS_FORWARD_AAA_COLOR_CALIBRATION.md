@@ -1,6 +1,27 @@
 # Color calibration between classic forward and forward AAA
 
-Proposed on 2026-12-28 for HARFANG 3.5.0 at `84cecbe`. The measurements use the Metal renderer. The linear comparison uses a temporary build of the compositing shader. The project defaults and renderer sources remain unchanged.
+Baseline recorded on 2026-12-28 for HARFANG 3.5.0 at `84cecbe`. The original comparison used a temporary Metal shader build. The runtime selector and Lua tool now reproduce the recorded chart without a separate shader build.
+
+## Using the implementation
+
+Rebuild the runtime, bindings and core assets together. Press **T** in [the AAA tutorial](../tutorials/scene_aaa.lua) to switch curves. The default constructor and existing `.aaa` files retain Reinhard. To select the classic display curve in Lua, keep final compositing enabled.
+
+```lua
+local config = hg.ForwardPipelineAAAConfig()
+config.tone_mapping_operator = hg.FPAAATM_Linear
+config.exposure, config.gamma = 1, 2.2
+```
+
+In C++ set `config.tone_mapping_operator = hg::FPAAATM_Linear`. The corresponding JSON property accepts `"linear"` or `"reinhard"`. The raw copy override still bypasses both gamma and tone mapping.
+
+Run [the calibration tool](../harfang/tests/aaa_calibration.lua) from the repository root with the matching HARFANG module on the Lua search path. The asset root must contain the compiled `core/` folder. Choose separate output directories for each run.
+
+```sh
+lua harfang/tests/aaa_calibration.lua /path/to/compiled-assets /tmp/aaa-check verify
+lua harfang/tests/aaa_calibration.lua /path/to/compiled-assets /tmp/aaa-fit fit
+```
+
+`verify` checks classic, Reinhard, linear and raw copy against fixed targets. `fit` also evaluates the gray anchor and both searches after verification. Inspect `run.txt`, `summary.csv`, `measurements.csv`, the captures and their absolute differences. On Metal the runtime selector reproduced every channel of all six recorded runs. The verification failed as expected with the original shader binaries.
 
 ## Recommended default
 
@@ -81,13 +102,13 @@ The experiment ran Lua 5.4 through the HARFANG 3.5.0 C++ SDK's embedded binding 
 2. Use a 768 × 576 backbuffer and a matching RGBA8/D24 offscreen target without MSAA or hardware sRGB conversion. Clear to black. Use the same camera and target dimensions for both paths. Start each run with fresh AAA history, fixed scene time and frame index zero.
 3. Lay out eight columns and six rows of opaque boxes, each `0.94 × 0.94 × 0.02`. For zero-based column `c` and row `r`, use position `(c - 3.5, 2.5 - r, 0)`. Place the camera at `(0, 0, -6.01)` facing +Z with FOV `2 × atan(0.5)`, near 0.01 and far 100. Pass `true` for the FOV axis in `SubmitSceneToPipeline`.
 4. Read the CSV in row order. Use texture-free `pbr.hps` with `uBaseOpacityColor = (0,0,0,1)`, `uOcclusionRoughnessMetalnessColor = (0,0.5,0,1)` and `uSelfColor = (input_r,input_g,input_b,1)`. The [shader adds emission after occlusion](../core-package/core/shader/pbr_fs.sc#L265-L271). Use the stock probe and BRDF map, no lights and no fog.
-5. In AAA use half-resolution SSGI and SSR, sample count 2, zero bloom intensity, motion blur, depth-of-field focus length and vignette strength. Capture the chart at frame 15 with TAA weight 1. For the materials scene use frame 63 with TAA weight 0.1. The [Lua binding](../binding/bind_harfang.py#L1759-L1775) exposes exposure and gamma. It leaves `sharpen` at 0.1 and `use_tonemapping` at true. Sharpening cancels on uniform patch interiors and can affect edges.
+5. In AAA use half-resolution SSGI and SSR, sample count 2, zero bloom intensity, motion blur, depth-of-field focus length and vignette strength. Capture the chart at frame 15 with TAA weight 1. For the materials scene use frame 63 with TAA weight 0.1. Leave `sharpen` at 0.1 and `use_tonemapping` at true except for the raw copy check. Sharpening cancels on uniform patch interiors and can affect edges.
 6. Follow [the capture tutorial](../tutorials/scene_capture_texture.lua#L16-L26) with `aa = 0`. Use the next view returned by [scene submission](../binding/bind_harfang.py#L1791-L1797) for `hg.CaptureTexture`. Wait until `hg.Frame()` reaches the returned ready frame before reading or reusing the picture. Reject invalid captures and time out after 32 additional frames.
 7. For each patch take the per-channel median of a 16 × 16 square centered on `(48 + 96c, 48 + 96r)`, using offsets −8 through +7. Convert `Picture:GetPixelRGBA` channels to integer codes with `floor(255 × channel + 0.5)`. The measured spread in every sampled square was zero. Keep RGB for comparison and ignore framebuffer alpha.
 
 ### Fit and verify
 
-The proposed `aaa_calibration.lua` tool should render the classic reference once, solve the two searches on the CPU and render only the finalists. Fit the red channel of the neutral patches after checking channel equality. Give patches from 0.08 through 0.50 weight 4 and the others weight 1. Keep the eight colors, four extra grays and four HDR patches out of the fit. Freeze these weights before evaluating a new shader.
+The `aaa_calibration.lua` tool renders the classic reference once, solves the two searches on the CPU and renders the finalists. Fit the red channel of the neutral patches after checking channel equality. Give patches from 0.08 through 0.50 weight 4 and the others weight 1. Keep the eight colors, four extra grays and four HDR patches out of the fit. Freeze these weights before evaluating a new shader.
 
 Save the following block as `fit.lua` alongside the CSV and run `lua fit.lua` from that directory with Lua 5.4. The solver uses floating-point predictions against measured classic codes. The results table uses the captured AAA codes, so its errors include quantization.
 
@@ -154,4 +175,4 @@ The expected pairs are `(1.326, 2.2)` and `(1.521, 1.823)`. Flag a minimum on a 
 | Transparency | Keep blended materials out of the fit. After the [pass context fix](SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md#acceptance-tests), verify linear blending before TAA with both profiles, then inspect the displayed result. Classic blending in display space can still differ from AAA linear blending. |
 | Migration | Check old and new `.aaa` files, save/load round trips, alternating views, Lua scripts, the raw copy path and a clean core package rebuild. Record the selected curve and exposure in [OpenPBR image comparisons](ROADMAP_OPENPBR_SHADER.md#2-measure-the-integrated-image). |
 
-The current evidence covers a static chart and one static materials scene on Metal. The temporary linear build demonstrates the curve. A runtime selector, project migration, the automated capture tool and qualification on other backends remain implementation work.
+The current evidence covers a static chart and one static materials scene on Metal. The renderer and calibration tool are available for opt-in testing. Other backends, moving scenes and the project template change remain open.

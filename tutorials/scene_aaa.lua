@@ -7,7 +7,7 @@ hg.InputInit()
 hg.WindowSystemInit()
 
 res_x, res_y = 1280, 720
-win = hg.RenderInit('AAA Scene', res_x, res_y, hg.RF_VSync | hg.RF_MSAA4X)
+win = hg.RenderInit('AAA Scene - Reinhard (T to switch curve)', res_x, res_y, hg.RF_VSync | hg.RF_MSAA4X)
 
 hg.AddAssetsFolder("resources_compiled")
 
@@ -27,8 +27,15 @@ pipeline_aaa_config.sample_count = 1
 
 -- main loop
 frame = 0
+local keyboard = hg.Keyboard()
 
-while not hg.ReadKeyboard():Key(hg.K_Escape) and hg.IsWindowOpen(win) do
+while not keyboard:Down(hg.K_Escape) and hg.IsWindowOpen(win) do
+	keyboard:Update()
+	if keyboard:Pressed(hg.K_T) then
+		local linear = pipeline_aaa_config.tone_mapping_operator == hg.FPAAATM_Reinhard
+		pipeline_aaa_config.tone_mapping_operator = linear and hg.FPAAATM_Linear or hg.FPAAATM_Reinhard
+		hg.SetWindowTitle(win, 'AAA Scene - ' .. (linear and 'Forward Compatible' or 'Reinhard') .. ' (T to switch curve)')
+	end
 	dt = hg.TickClock()
 
 	trs = scene:GetNode('engine_master'):GetTransform()

@@ -52,10 +52,11 @@ struct ForwardPipelineAAAConfig {
 	Vec4 compositing_params2 = Vec4::Zero;
 	Vec4 compositing_params3 = Vec4::Zero;
 
-	bool use_tonemapping = true;
+	bool use_tonemapping = true; // false copies the scene buffer without applying the display curve or gamma
 	float specular_weight = 1.f;
 
 	ForwardPipelineAAADebugBuffer debug_buffer = FPAAADB_None;
+	ForwardPipelineAAAToneMappingOperator tone_mapping_operator = FPAAATM_Reinhard;
 };
 
 bool LoadForwardPipelineAAAConfigFromFile(const char *path, ForwardPipelineAAAConfig &config);

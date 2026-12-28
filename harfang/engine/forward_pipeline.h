@@ -98,6 +98,9 @@ const PipelineInfo &GetForwardPipelineInfo();
 //
 enum ForwardPipelineStage { FPS_AttributeBuffers, FPS_Basic, FPS_Advanced, FPS_DepthOnly };
 
+/// Curve applied to scene-linear RGB before display gamma in AAA compositing.
+enum ForwardPipelineAAAToneMappingOperator { FPAAATM_Reinhard, FPAAATM_Linear };
+
 //
 enum ForwardPipelineShadowPass { FPSP_Slot0LinearSplit0, FPSP_Slot0LinearSplit1, FPSP_Slot0LinearSplit2, FPSP_Slot0LinearSplit3, FPSP_Slot1Spot, FPSP_Count };
 

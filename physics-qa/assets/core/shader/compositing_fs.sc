@@ -60,6 +60,12 @@ vec3 Uncharted2ToneMapping(vec3 color, float exposure) {
 	return color;
 }
 
+vec3 ApplyToneMapping(vec3 color, float exposure) {
+	if (uAAAParams[2].z > 0.5)
+		return LinearToneMapping(color, exposure);
+	return SimpleReinhardToneMapping(color, exposure);
+}
+
 vec4 Sharpen(vec2 uv, float strength) {
 	vec4 up = texture2D(u_copyColor, uv + vec2(0, 1) / uResolution.xy);
 	vec4 left = texture2D(u_copyColor, uv + vec2(-1, 0) / uResolution.xy);
@@ -68,11 +74,11 @@ vec4 Sharpen(vec2 uv, float strength) {
 	vec4 down = texture2D(u_copyColor, uv + vec2(0, -1) / uResolution.xy);
 
 	float exposure = uAAAParams[1].x;
-	up.xyz = SimpleReinhardToneMapping(up.xyz, exposure);
-	left.xyz = SimpleReinhardToneMapping(left.xyz, exposure);
-	center.xyz = SimpleReinhardToneMapping(center.xyz, exposure);
-	right.xyz = SimpleReinhardToneMapping(right.xyz, exposure);
-	down.xyz = SimpleReinhardToneMapping(down.xyz, exposure);
+	up.xyz = ApplyToneMapping(up.xyz, exposure);
+	left.xyz = ApplyToneMapping(left.xyz, exposure);
+	center.xyz = ApplyToneMapping(center.xyz, exposure);
+	right.xyz = ApplyToneMapping(right.xyz, exposure);
+	down.xyz = ApplyToneMapping(down.xyz, exposure);
 
 	vec4 res = (1.0 + 4.0 * strength) * center - strength * (up + left + right + down);
 	return vec4(res.xyz, center.w);
@@ -91,7 +97,7 @@ void main() {
 	float alpha = in_sample.w;
 
 	float exposure = uAAAParams[1].x;
-	color = SimpleReinhardToneMapping(color, exposure);
+	color = ApplyToneMapping(color, exposure);
 	//color = lumaBasedReinhardToneMapping(color);
 	//color = FilmicToneMapping(color);
 	//color = Uncharted2ToneMapping(color, exposure);
@@ -99,7 +105,7 @@ void main() {
 
 	// gamma correction
 	float inv_gamma = uAAAParams[1].y;
-	color = pow(color, vec3_splat(inv_gamma));
+	color = pow(max(color, vec3_splat(0.0)), vec3_splat(inv_gamma));
 
 	gl_FragColor = vec4(color, alpha);
 	gl_FragDepth = texture2D(u_copyDepth, v_texcoord0).r;

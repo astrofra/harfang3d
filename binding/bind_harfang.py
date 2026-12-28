@@ -1755,6 +1755,7 @@ static std::vector<hg::ForwardPipelineLight> _GetSceneForwardPipelineLights(cons
 
 	# ForwardPipelineAAA
 	gen.bind_named_enum('hg::ForwardPipelineAAADebugBuffer', ['FPAAADB_None', 'FPAAADB_SSGI', 'FPAAADB_SSR'])
+	gen.bind_named_enum('hg::ForwardPipelineAAAToneMappingOperator', ['FPAAATM_Reinhard', 'FPAAATM_Linear'])
 		
 	forward_pipeline_aaa_config = gen.begin_class('hg::ForwardPipelineAAAConfig')
 	gen.bind_constructor(forward_pipeline_aaa_config, [])
@@ -1763,7 +1764,8 @@ static std::vector<hg::ForwardPipelineLight> _GetSceneForwardPipelineLights(cons
 		'int sample_count', 'float max_distance', 'float z_thickness',
 		'float bloom_threshold', 'float bloom_bias', 'float bloom_intensity',
 		'float motion_blur',
-		'float exposure', 'float gamma',
+		'float exposure', 'float gamma', 'float sharpen',
+		'bool use_tonemapping', 'hg::ForwardPipelineAAAToneMappingOperator tone_mapping_operator',
 		'float dof_focus_point', 'float dof_focus_length',
 		'hg::Vec4 compositing_params0', 'hg::Vec4 compositing_params1',
 		'hg::Vec4 compositing_params2', 'hg::Vec4 compositing_params3'
@@ -2452,6 +2454,11 @@ def bind_render(gen):
 	gen.bind_named_enum('bgfx::RendererType::Enum', [
 		'Noop', 'Direct3D9', 'Direct3D11', 'Direct3D12', 'Gnm', 'Metal', 'Nvn', 'OpenGLES', 'OpenGL', 'Vulkan', 'Count'
 	], bound_name='RendererType', prefix='RT_')
+
+	gen.add_include('foundation/build_info.h')
+	gen.bind_function('hg::get_build_sha', 'const char *', [], bound_name='GetBuildSHA')
+	gen.bind_function('bgfx::getRendererType', 'bgfx::RendererType::Enum', [], bound_name='GetRendererType')
+	gen.bind_function('bgfx::getRendererName', 'const char *', ['bgfx::RendererType::Enum type'], bound_name='GetRendererName')
 
 	gen.bind_function_overloads('hg::RenderInit', [
 		('bool', ['hg::Window *window'], []),
