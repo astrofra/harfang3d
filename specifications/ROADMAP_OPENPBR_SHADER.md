@@ -152,7 +152,7 @@ Apply the [white furnace tests](https://academysoftwarefoundation.github.io/Open
 
 ### 2. Measure the integrated image
 
-Capture legacy-only, OpenPBR-only and mixed scenes. Keep separate baselines per backend and path. Compare the classic image after its known transfer function and AAA after its own post-processing. In AAA, `use_tonemapping = false` still leaves temporal and other effects upstream of the copy. Use the isolated test above for BRDF measurements.
+Capture legacy-only, OpenPBR-only and mixed scenes. Keep separate baselines per backend and path. Compare the classic image after its known transfer function and AAA after its own post-processing. Record the display curve, exposure and gamma with each capture. Run the [forward and AAA calibration chart](SPECS_FORWARD_AAA_COLOR_CALIBRATION.md#measured-chart-response) before attributing a brightness shift to the material. In AAA, `use_tonemapping = false` still leaves temporal and other effects upstream of the copy. Use the isolated test above for BRDF measurements.
 
 Reset AAA history between variants, replay identical frame indices and compare fixed phases of the noise and jitter sequence. Measure temporal luminance deviation on static patches and the number of frames for newly revealed surfaces to settle after the occluder moves. Inspect SSR, SSGI, shadow boundaries and ghosting. Save the reference, result, absolute difference image and per-material statistics. Require the tests to detect a missing map, swapped roughness/metalness channels and a double color decode.
 

@@ -87,7 +87,7 @@ gl_FragColor = vec4(ForwardEncodeRGB(color), opacity);
 
 Apply the helper once after lighting, emission and fog. Preserve input texture decoding, opacity, discard tests, blend factors, premultiplication conventions and depth state. Attribute configuration 0 and shadow configuration 9 keep their existing `FORWARD_PIPELINE_AAA_PREPASS` and `DEPTH_ONLY` branches, with a neutral context and no color conversion.
 
-The renderer chooses the encoding from the submission path. A caller-supplied floating-point target in classic mode retains the classic convention. AAA always requests linear mesh output, including when the final step copies to the destination. A future classic linear-output option would need an explicit API decision.
+The renderer chooses the encoding from the submission path. A caller-supplied floating-point target in classic mode retains the classic convention. AAA always requests linear mesh output, including when the final step copies to the destination. Both [proposed display profiles](SPECS_FORWARD_AAA_COLOR_CALIBRATION.md#recommended-default) operate after blending and leave this requirement unchanged. A future classic linear-output option would need an explicit API decision.
 
 ## Implementation boundaries
 
