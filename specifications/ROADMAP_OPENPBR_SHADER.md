@@ -258,6 +258,18 @@ The shadow check samples every fourth pixel along each axis and counts green-cha
 
 ### Material setup and limits
 
+#### Editing the grid in Studio
+
+Open `materials/materials_openpbr.scn` in the tutorial project and expand **Object → Material 0**. The [OpenPBR descriptor](../core-package/core/shader/openpbr.hps) defines twelve controls in three sections using the [material inspector fields](../docs/manual/pipelineshader.html#material-inspector-fields) convention. Existing projects need the updated descriptor in their own `core/shader` folder and a Studio build that reads these fields.
+
+| `shiny_red` · constants | `rocks` · base and ORM textures |
+|---|---|
+| ![OpenPBR inspector for the red sphere with all twelve controls enabled](img/openpbr-inspector-red.png) | ![OpenPBR inspector for the rock sphere with base color, metalness and specular roughness disabled](img/openpbr-inspector-rocks.png) |
+
+These macOS captures use the same Studio build and scene. The capture fixture selects each node and scrolls to the material. The greyed values on the right are the stored fallbacks. Removing the corresponding texture makes them editable again. Opacity and indirect occlusion still scale the sampled values. The emission map also multiplies the color and luminance. The reserved fourth component of each specular uniform stays hidden.
+
+#### Setting the same uniforms in Lua
+
 ```lua
 local program = hg.LoadPipelineProgramRefFromAssets("core/shader/openpbr.hps", res, hg.GetForwardPipelineInfo())
 local copper = hg.CreateMaterial(program)

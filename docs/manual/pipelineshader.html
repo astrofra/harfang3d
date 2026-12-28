@@ -79,6 +79,7 @@
 <li><a href="#feature-stages-combinations">Feature &amp; Stages Combinations</a></li>
 <li><a href="#writing-a-pipeline-shader">Writing a Pipeline Shader</a><ul>
 <li><a href="#user-uniforms">User Uniforms</a></li>
+<li><a href="#material-inspector-fields">Material inspector fields</a></li>
 <li><a href="#uniform-naming-convention">Uniform Naming Convention</a></li>
 </ul>
 </li>
@@ -296,6 +297,52 @@
 <span class="p">}</span>
 </code></pre></div>
 
+<h3 id="material-inspector-fields">Material inspector fields</h3>
+<p>Studio reads optional <code>ui</code> metadata from the compiled <code>.hps</code> file. A single <code>Vec4</code> or <code>Color</code> can expose several named controls. The following example gives the artist a linear RGB picker and a luminance control while the shader and Lua still read and write one <code>vec4</code>.</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"uniforms"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"uOpenPBREmission"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Vec4"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"ui"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"group"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Emission"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"fields"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">"channel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"rgb"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Emission color"</span><span class="p">,</span><span class="w"> </span><span class="nt">"hdr"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">"channel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"w"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Luminance"</span><span class="p">,</span><span class="w"> </span><span class="nt">"min"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"step"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cd/m²"</span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Declare each control in display order in <code>ui.fields</code>. Each field requires a nonempty <code>label</code> and a <code>channel</code>. Adjacent annotated uniforms with the same <code>ui.group</code> share a section. The group defaults to the uniform name.</p>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Control</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code>, <code>y</code>, <code>z</code>, <code>w</code></td>
+<td>One scalar</td>
+<td>Give both <code>min</code> and <code>max</code> for a slider. A single bound, no bounds or an explicit positive <code>step</code> gives a draggable number. The default drag speed is 0.01 per pixel. <code>unit</code> adds a label without converting the value.</td>
+</tr>
+<tr>
+<td><code>rgb</code></td>
+<td>One color picker for <code>xyz</code></td>
+<td><code>hdr</code> allows values above 1. The picker edits the stored RGB values directly and preserves <code>w</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Use each component at most once. Leave reserved components out of the list. Studio preserves them when editing a field, including across selected materials. Missing or invalid fields, overlapping channels and invalid ranges fall back to the standard editor for that uniform. Existing shaders can omit <code>ui</code> entirely.</p>
+<p>Set <code>replaced_by</code> on a field to the name of a texture that supplies its value. Studio disables that field while the material has the texture. For example, OpenPBR assigns <code>uBaseOpacityMap</code> to the RGB field only. Opacity stays editable because it multiplies the texture alpha.</p>
+<p>At the top level, <code>"ui": {"feature_colors": false}</code> tells Studio that the shader provides its own values for optional texture features. Studio keeps the texture slots and skips the implicit albedo, ORM, diffuse, specular and self color controls. This option takes effect when at least one valid uniform has fields. It defaults to <code>true</code>.</p>
+<p>Hover a label to see its shader channel. Right-click it to reset just that field or remove the entire uniform override. Studio uses the shader default until the first edit. Recompile the project assets after changing the descriptor. The renderer ignores this metadata, so the material format and shader variants stay the same.</p>
 <h3 id="uniform-naming-convention">Uniform Naming Convention</h3>
 <p>Uniforms are named differently whether they originate from the Bgfx backend or not.</p>
 <ul>

@@ -119,6 +119,44 @@ You can also provide a default value for uniforms at this point.
 }
 ```
 
+### Material inspector fields
+
+Studio reads optional `ui` metadata from the compiled `.hps` file. A single `Vec4` or `Color` can expose several named controls. The following example gives the artist a linear RGB picker and a luminance control while the shader and Lua still read and write one `vec4`.
+
+```json
+{
+  "uniforms": [
+    {
+      "name": "uOpenPBREmission",
+      "type": "Vec4",
+      "value": [1, 1, 1, 0],
+      "ui": {
+        "group": "Emission",
+        "fields": [
+          {"channel": "rgb", "label": "Emission color", "hdr": true},
+          {"channel": "w", "label": "Luminance", "min": 0, "step": 1, "unit": "cd/m²"}
+        ]
+      }
+    }
+  ]
+}
+```
+
+Declare each control in display order in `ui.fields`. Each field requires a nonempty `label` and a `channel`. Adjacent annotated uniforms with the same `ui.group` share a section. The group defaults to the uniform name.
+
+| Channel | Control | Options |
+|---|---|---|
+| `x`, `y`, `z`, `w` | One scalar | Give both `min` and `max` for a slider. A single bound, no bounds or an explicit positive `step` gives a draggable number. The default drag speed is 0.01 per pixel. `unit` adds a label without converting the value. |
+| `rgb` | One color picker for `xyz` | `hdr` allows values above 1. The picker edits the stored RGB values directly and preserves `w`. |
+
+Use each component at most once. Leave reserved components out of the list. Studio preserves them when editing a field, including across selected materials. Missing or invalid fields, overlapping channels and invalid ranges fall back to the standard editor for that uniform. Existing shaders can omit `ui` entirely.
+
+Set `replaced_by` on a field to the name of a texture that supplies its value. Studio disables that field while the material has the texture. For example, OpenPBR assigns `uBaseOpacityMap` to the RGB field only. Opacity stays editable because it multiplies the texture alpha.
+
+At the top level, `"ui": {"feature_colors": false}` tells Studio that the shader provides its own values for optional texture features. Studio keeps the texture slots and skips the implicit albedo, ORM, diffuse, specular and self color controls. This option takes effect when at least one valid uniform has fields. It defaults to `true`.
+
+Hover a label to see its shader channel. Right-click it to reset just that field or remove the entire uniform override. Studio uses the shader default until the first edit. Recompile the project assets after changing the descriptor. The renderer ignores this metadata, so the material format and shader variants stay the same.
+
 ### Uniform Naming Convention
 
 Uniforms are named differently whether they originate from the Bgfx backend or not.

@@ -1,10 +1,43 @@
 {
 	"features": ["OptionalBaseColorOpacityMap", "OptionalOcclusionRoughnessMetalnessMap", "OptionalNormalMap", "OptionalSelfMap", "OptionalSkinning"],
+	"ui": {"feature_colors": false},
 	"uniforms": [
-		{"name": "uOpenPBRBaseColor", "type": "Color", "value": [0.8, 0.8, 0.8, 1.0]},
-		{"name": "uOpenPBRBase", "type": "Vec4", "value": [1.0, 0.0, 0.0, 1.0]},
-		{"name": "uOpenPBRSpecularColor", "type": "Color", "value": [1.0, 1.0, 1.0, 1.0]},
-		{"name": "uOpenPBRSpecular", "type": "Vec4", "value": [1.0, 0.3, 1.5, 0.0]},
-		{"name": "uOpenPBREmission", "type": "Vec4", "value": [1.0, 1.0, 1.0, 0.0]}
+		{
+			"name": "uOpenPBRBaseColor", "type": "Color", "value": [0.8, 0.8, 0.8, 1.0],
+			"ui": {"group": "Base", "fields": [
+				{"channel": "rgb", "label": "Base color", "replaced_by": "uBaseOpacityMap"},
+				{"channel": "w", "label": "Opacity", "min": 0, "max": 1}
+			]}
+		},
+		{
+			"name": "uOpenPBRBase", "type": "Vec4", "value": [1.0, 0.0, 0.0, 1.0],
+			"ui": {"group": "Base", "fields": [
+				{"channel": "x", "label": "Base weight", "min": 0, "max": 1},
+				{"channel": "y", "label": "Diffuse roughness", "min": 0, "max": 1},
+				{"channel": "z", "label": "Metalness", "min": 0, "max": 1, "replaced_by": "uOcclusionRoughnessMetalnessMap"},
+				{"channel": "w", "label": "Indirect occlusion", "min": 0, "max": 1}
+			]}
+		},
+		{
+			"name": "uOpenPBRSpecularColor", "type": "Color", "value": [1.0, 1.0, 1.0, 1.0],
+			"ui": {"group": "Specular", "fields": [
+				{"channel": "rgb", "label": "Specular color"}
+			]}
+		},
+		{
+			"name": "uOpenPBRSpecular", "type": "Vec4", "value": [1.0, 0.3, 1.5, 0.0],
+			"ui": {"group": "Specular", "fields": [
+				{"channel": "x", "label": "Specular weight", "min": 0},
+				{"channel": "y", "label": "Specular roughness", "min": 0, "max": 1, "replaced_by": "uOcclusionRoughnessMetalnessMap"},
+				{"channel": "z", "label": "IOR", "min": 0.0001}
+			]}
+		},
+		{
+			"name": "uOpenPBREmission", "type": "Vec4", "value": [1.0, 1.0, 1.0, 0.0],
+			"ui": {"group": "Emission", "fields": [
+				{"channel": "rgb", "label": "Emission color", "hdr": true},
+				{"channel": "w", "label": "Luminance", "min": 0, "step": 1, "unit": "cd/m²"}
+			]}
+		}
 	]
 }
