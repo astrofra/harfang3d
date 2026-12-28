@@ -42,6 +42,12 @@ Alternatively, you can open the tutorial folder using [Visual Studio Code](https
 
 **If you want to know more about HARFANG**, please visit the [official website](https://www.harfang3d.com).
 
+## Compare PBR and OpenPBR
+
+After compiling the tutorial resources with a matching HARFANG build, run [`lua scene_openpbr.lua`](scene_openpbr.lua). It opens the [OpenPBR sphere grid](resources/materials/materials_openpbr.scn). Press **Space** to switch to the [original PBR scene](resources/materials/materials.scn) and back. Press **A** to switch between classic forward and AAA with the linear display curve. **Esc** exits.
+
+The [side-by-side captures](../specifications/ROADMAP_OPENPBR_SHADER.md#tutorial-sphere-grid) and [offline comparison page](../specifications/OPENPBR_SPHERE_GRID.html) use the same camera and light for each shader.
+
 ## Lua node callbacks
 
 Compile the tutorial resources, then run `lua scene_lua_callbacks.lua` from the tutorials folder with a build that includes scene physics. The [tutorial](scene_lua_callbacks.lua) attaches the same [Lua behaviour](resources/scene_lua_callbacks/cube.lua) to two cubes. They pulse blue while falling and switch to orange on contact with the ground. Press **Space** to change the left cube's pulse rate and **Esc** to exit. The console logs attachment, collision, parameter changes, and cleanup.

@@ -2,6 +2,8 @@
 
 Started on 2026-12-28 for HARFANG 3.5.0, with a [legacy PBR baseline](#visual-baseline-for-the-existing-pbr-shader) reviewed at `590f2f5`. The [first opaque implementation](#mixed-scene-integration) runs in both paths on Metal. Independent reference comparisons, USD import checks and performance qualification remain open.
 
+**[Compare the tutorial spheres](#tutorial-sphere-grid)** · [Interactive comparison](OPENPBR_SPHERE_GRID.html) · [Lua tutorial](../tutorials/scene_openpbr.lua)
+
 ## Recommendation
 
 Use [`core/shader/openpbr.hps`](../core-package/core/shader/openpbr.hps) as an opt-in ubershader. [`pbr.hps`](../core-package/core/shader/pbr.hps) remains the default for existing scenes, importers and new projects. A material selects its program explicitly, with no global renderer switch or automatic migration.
@@ -10,7 +12,54 @@ Target [OpenPBR Surface 1.1.2](https://github.com/AcademySoftwareFoundation/Open
 
 Use **two complementary scenes**. The [ASWF OpenPBR Shader Playground](https://dpel.aswf.io/openpbr-shader-playground/) already exists. Import it through [HARFANG's USD importer](https://github.com/harfang3d/usd-importer) for production comparisons. Build a small, reproducible Blender scene for automated measurements. A failed USD conversion must be distinguishable from a shading error.
 
+## Tutorial sphere grid
+
+The [OpenPBR scene](../tutorials/resources/materials/materials_openpbr.scn) duplicates the [original PBR tutorial](../tutorials/resources/materials/materials.scn). Both use the same twelve spheres, backing plane, 28 texture bindings, camera, shadow-casting spotlight and environment probe. Only the shader and its material parameters change. The original scene stays available for comparison.
+
+**Start with the concrete and wood in the bottom row.** The lit areas are darker in OpenPBR. The scratched metal at the upper left changes much less. Open the [comparison page](OPENPBR_SPHERE_GRID.html) locally in a browser and drag the divider across any sphere, or select a shader to see the whole frame. The page reads the four PNGs in `img/` and works offline.
+
+| PBR · Forward | OpenPBR · Forward |
+| --- | --- |
+| [![Original twelve spheres in classic forward](img/grid-pbr-forward.png)](img/grid-pbr-forward.png) | [![Same twelve spheres using OpenPBR in classic forward](img/grid-openpbr-forward.png)](img/grid-openpbr-forward.png) |
+| **PBR · Forward AAA** | **OpenPBR · Forward AAA** |
+| [![PBR grid in AAA, with a red reflection on the rusted metal](img/grid-pbr-aaa.png)](img/grid-pbr-aaa.png) | [![OpenPBR grid in AAA with the same reflection and darker diffuse materials](img/grid-openpbr-aaa.png)](img/grid-openpbr-aaa.png) |
+
+### Concrete and wood at the same exposure
+
+| PBR · Forward detail | OpenPBR · Forward detail |
+| --- | --- |
+| [![Bright concrete and wood on the bottom row](img/grid-pbr-forward-detail.png)](img/grid-pbr-forward-detail.png) | [![OpenPBR concrete and wood at the same pixel coordinates](img/grid-openpbr-forward-detail.png)](img/grid-openpbr-forward-detail.png) |
+
+These are 520 × 260 crops starting at pixel (340, 580). The table gives median 8-bit RGB in a 64 × 64 square centered at each listed coordinate. Coordinates start at the upper left of the full image.
+
+| Material and center | PBR forward | OpenPBR forward | PBR AAA | OpenPBR AAA |
+| --- | --- | --- | --- | --- |
+| Concrete (470, 710) | 188, 171, 150 | 148, 137, 127 | 186, 170, 149 | 146, 135, 125 |
+| Wood (730, 710) | 197, 138, 89 | 156, 112, 78 | 195, 137, 88 | 154, 111, 76 |
+| Scratched metal (210, 190) | 85, 81, 77 | 85, 81, 77 | 85, 81, 77 | 85, 81, 77 |
+
+The spotlight has a black specular color. The direct diffuse normalization of `1/π` in OpenPBR therefore matters most on the dielectrics. Indirect lighting, occlusion and normal mapping also differ. In AAA the red sphere reflects in the rusted metal directly above it in both shaders. The mirror sphere in the middle row uses alpha blending at opacity 0.468 in both scenes. This checks partial coverage without modelling glass transmission. These images compare the two HARFANG implementations. Physical accuracy still needs an independent reference.
+
+### Run the comparison
+
+Use the Lua module and asset compiler from the same revision. From [`tutorials/`](../tutorials), compile the resources and start the viewer.
+
+```sh
+assetc resources resources_compiled -api MTL -platform osx
+lua scene_openpbr.lua
+```
+
+Press **Space** to alternate between OpenPBR and PBR, **A** to switch between Forward and AAA, and **Esc** to exit. To reproduce all six PNGs, run `lua scene_openpbr.lua resources_compiled /tmp/hg-sphere-grid`. Each AAA run starts with fresh history.
+
+The captures use Metal on an Apple M3 Pro with HARFANG 3.5.0 at `f844db0`. Both paths render frame 127 at 1200 × 900 in RGBA8 with D24, fixed scene time and no MSAA. AAA uses the [linear display curve](SPECS_FORWARD_AAA_COLOR_CALIBRATION.md), exposure 1, gamma 2.2, half-resolution SSGI and SSR, two samples and TAA weight 0.1. Bloom, motion blur and sharpening are off. Both shaders were recaptured with these settings. The historical AAA baseline below used Reinhard. All four full frames repeated byte for byte in separate processes.
+
+The conversion preserves base RGB and alpha. ORM green sets specular roughness, blue sets metalness and red scales indirect light. Nine spheres use base, normal and ORM textures. The orange sphere uses a base texture alone. Emission stays off. The remaining OpenPBR inputs use the [shader defaults](../core-package/core/shader/openpbr.hps).
+
+The first render exposed a vertical seam on the rock. Parts of [the original sphere](../tutorials/resources/materials/sphere.geo) store nearly parallel tangents and bitangents. [OpenPBR](../core-package/core/shader/openpbr_fs.sc) now derives the frame orientation from UV and position gradients in both color and AAA attribute passes. Between columns 461 and 462 over rows 115–245, the mean absolute red-channel step fell from 9.83 to 1.67 codes in Forward and from 6.31 to 1.37 in AAA. The mesh and both PBR captures remained unchanged.
+
 ## Delivery sequence
+
+**HARFANG 4.0.0 is the proposed release target.** The measurements here use 3.5.0 builds from `render-accurate`. Before changing any defaults, load a 3.x project with its original PBR materials and Reinhard settings, then compare it with a fresh project using the [linear AAA profile](SPECS_FORWARD_AAA_COLOR_CALIBRATION.md#recommended-default). Document any conversion the user must make, including how to rebuild the core shaders and how the [transparent pass](SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md) affects existing tints.
 
 Each milestone ends with evidence from both render paths. Work on USD conversion can proceed alongside the shader once the parameter mapping is agreed.
 
@@ -69,13 +118,13 @@ hg.SetMaterialValue(copper, "uOpenPBRSpecular", hg.Vec4(1, 0.22, 1.5, 0))
 hg.UpdateMaterialPipelineProgramVariant(copper, res)
 ```
 
-The [41-input manifest](OPENPBR_SURFACE_INPUTS.csv) records the [1.1.2 node](https://github.com/AcademySoftwareFoundation/OpenPBR/blob/v1.1.2/reference/open_pbr_surface.mtlx) defaults, domains, units, uniform channels and test scope. **Checked** means the named case has a numerical assertion. **Exercised** means the value contributed to a render. Tangent-space normals and skinning have compilation coverage only. Geometry opacity was held at 1. The shader does not yet support anisotropy, coat, fuzz, thin film, transmission or subsurface scattering.
+The [41-input manifest](OPENPBR_SURFACE_INPUTS.csv) records the [1.1.2 node](https://github.com/AcademySoftwareFoundation/OpenPBR/blob/v1.1.2/reference/open_pbr_surface.mtlx) defaults, domains, units, uniform channels and test scope. **Checked** means the named case has a numerical assertion. **Exercised** means the value contributed to a render. The mixed scene uses opaque materials. The [tutorial grid](#tutorial-sphere-grid) also exercises tangent-space normals and partial opacity. Skinning has compilation coverage only. The shader does not yet support anisotropy, coat, fuzz, thin film, transmission or subsurface scattering.
 
 Use linear sRGB primaries for this fixture. Convert other color spaces offline. The base texture supplies sRGB color and linear alpha, while ORM, normal and emissive textures carry linear data. The fourth component of `uOpenPBRBase` scales indirect lighting only. One scene-linear unit corresponds to 100 cd/m² of white emission by convention. To reproduce a legacy linear `uSelfColor.rgb` without a texture, place its RGB in `uOpenPBREmission.rgb` and set `.w` to 100.
 
 The [shared lighting functions](../core-package/core/shader/openpbr.sh) implement [energy-preserving Oren–Nayar](https://arxiv.org/abs/2410.18026), isotropic GGX with height-correlated Smith visibility, weighted dielectric Fresnel and F82-tint for metals. The current model approximates dielectric layering with a single Fresnel attenuation. It uses single-scatter GGX, a minimum microfacet width of 0.0025 and the existing probe lookup with a view-angle correction for metal tint. White-furnace tests, grazing response and independent OpenPBR reference images are still required before a conformance claim.
 
-All 320 vertex/fragment pairs compiled for each of Metal, GL, GLES and Vulkan with the local macOS toolchain. Only Metal was rendered. On Metal the 640 OpenPBR binaries totaled 6,274,640 bytes, compared with 6,016,336 bytes for PBR in the same build. These figures measure package size. GPU timings remain open.
+All 320 vertex/fragment pairs compiled for each of Metal, GL, GLES and Vulkan with the local macOS toolchain. Only Metal was rendered. On Metal the 640 OpenPBR binaries totaled 6,334,976 bytes after the tangent fix, compared with 6,016,336 bytes for PBR in the same build. These figures measure package size. GPU timings remain open.
 
 ## Visual baseline for the existing PBR shader
 

@@ -34,9 +34,9 @@ thin_film_thickness,float,0.5,"[0,inf)",µm,-,-,-,unsupported,unsupported
 thin_film_ior,float,1.4,"(0,inf)",-,-,-,-,unsupported,unsupported
 emission_luminance,float,0.0,"[0,inf)",cd/m²,uOpenPBREmission.w,constant,White card at 25 cd/m²,checked,checked
 emission_color,color3,"1, 1, 1","[0,inf)^3",-,uOpenPBREmission.rgb,linear self map multiplies RGB,Mapped control,checked,checked
-geometry_opacity,float,1,"[0,1]",-,uOpenPBRBaseColor.a,linear base map alpha multiplies value,Opaque draws at 1,opaque only,opaque only
+geometry_opacity,float,1,"[0,1]",-,uOpenPBRBaseColor.a,linear base map alpha multiplies value,Opaque draws and tutorial mirror at 0.468,exercised,exercised
 geometry_thin_walled,boolean,false,false or true,-,-,-,-,unsupported,unsupported
-geometry_normal,vector3,Nworld,unit direction,-,a_normal,linear tangent-space normal map XY,Sphere and flat card geometric normals,exercised,exercised
+geometry_normal,vector3,Nworld,unit direction,-,a_normal,linear tangent-space normal map XY,Geometric normals and nine normal-mapped tutorial spheres,exercised,exercised
 geometry_coat_normal,vector3,Nworld,unit direction,-,-,-,-,unsupported,unsupported
-geometry_tangent,vector3,Tworld,unit direction,-,a_tangent + a_bitangent,mesh frame for normal map,Need a mesh with tangent data,compiled only,compiled only
+geometry_tangent,vector3,Tworld,unit direction,-,a_tangent + UV orientation with a_bitangent fallback,mesh frame for normal map,Tutorial rock and brick spheres,exercised,exercised
 geometry_coat_tangent,vector3,Tworld,unit direction,-,-,-,-,unsupported,unsupported

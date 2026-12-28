@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PBR and OpenPBR · HARFANG sphere grid</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; background: #101318; color: #f1f3f6; }
+  body { margin: 0; padding: 22px 4vw; }
+  main { width: min(100%, 1200px, max(700px, calc((100svh - 195px) * 4 / 3))); margin: auto; }
+  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: clamp(22px, 3.2vw, 29px); line-height: 1.25; letter-spacing: -.03em; margin: 3px 0 0; }
+  small { font-size: 11px; font-weight: 650; color: #a3b2c4; letter-spacing: .12em; }
+  [role=group] { display: flex; padding: 3px; gap: 3px; border: 1px solid #39414b; border-radius: 9px; }
+  button { background: transparent; color: #c1ccda; font: 550 14px/1.4 system-ui, sans-serif; padding: 7px 15px; border-radius: 6px; border: 0; cursor: pointer; }
+  button:hover { background: #292f38; }
+  button[aria-pressed=true] { color: #101820; background: #c0e0fc; }
+  figure { --split: 61%; position: relative; overflow: hidden; aspect-ratio: 4/3; margin: 18px 0 14px; border-radius: 8px; background: #202936; }
+  img, input { position: absolute; width: 100%; height: 100%; inset: 0; margin: 0; }
+  img { pointer-events: none; }
+  #pbr { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  .label { position: absolute; top: 2%; padding: 4px 10px; font-size: 12px; font-weight: 650; letter-spacing: .03em;
+           border-radius: 5px; background: #101318cf; }
+  #left { left: 1.7%; }
+  #right { right: 1.7%; }
+  #divider { position: absolute; left: var(--split); top: 0; bottom: 0; width: 2px; margin-left: -1px; background: white; box-shadow: 0 0 4px #0007; }
+  #divider svg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 3px #0005); }
+  input { opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  figure:has(:focus-visible), button:focus-visible { outline: 3px solid #81c9ff; outline-offset: 3px; }
+  footer { color: #b6c1cf; font-size: 14px; }
+  footer span { display: block; font-size: 12px; color: #95a4b7; margin-top: 3px; }
+  @media (max-width: 580px) {
+    body { padding: 16px 3vw; }
+    header, footer { gap: 10px; }
+    button { padding: 6px 10px; }
+    .label { font-size: 10px; padding: 2px 6px; }
+    #divider svg { width: 28px; }
+    footer div:first-child { order: 2; }
+  }
+</style>
+<main>
+  <header>
+    <div><small>HARFANG 3D &nbsp; / &nbsp; MATERIALS</small><h1>PBR vs OpenPBR</h1></div>
+    <div role="group" aria-label="Render path">
+      <button data-mode="forward" aria-pressed="true">Forward</button>
+      <button data-mode="aaa" aria-pressed="false">AAA</button>
+    </div>
+  </header>
+  <figure>
+    <img id="openpbr" src="img/grid-openpbr-forward.png" alt="OpenPBR render of the twelve tutorial spheres">
+    <img id="pbr" src="img/grid-pbr-forward.png" alt="Original PBR render of the same spheres">
+    <span class="label" id="left">PBR</span><span class="label" id="right">OpenPBR</span>
+    <div id="divider" aria-hidden="true">
+      <svg width="38" height="38" viewBox="0 0 38 38">
+        <circle cx="19" cy="19" r="18" fill="#fff"/>
+        <path d="M15 14L10 19L15 24M23 14L28 19L23 24" fill="none" stroke="#1b2b3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <input type="range" min="0" max="100" value="61" aria-label="Share of the image showing PBR" aria-describedby="hint">
+  </figure>
+  <footer>
+    <div id="hint">Drag across a sphere or use the arrow keys.<span>Metal &nbsp;·&nbsp; 1200 × 900 &nbsp;·&nbsp; Frame 127 &nbsp;·&nbsp; Gamma 2.2</span></div>
+    <div role="group" aria-label="Shader view">
+      <button data-split="100">PBR</button>
+      <button data-split="61">Split</button>
+      <button data-split="0">OpenPBR</button>
+    </div>
+  </footer>
+</main>
+<script>
+  const slider = document.querySelector('input')
+  const modes = document.querySelectorAll('[data-mode]')
+  const views = document.querySelectorAll('[data-split]')
+  function split(value) {
+    slider.value = value
+    const n = slider.valueAsNumber
+    slider.setAttribute('aria-valuetext', n + '% PBR, ' + (100 - n) + '% OpenPBR')
+    document.querySelector('figure').style.setProperty('--split', n + '%')
+    document.querySelector('#divider').hidden = n === 0 || n === 100
+    document.querySelector('#left').hidden = n < 18
+    document.querySelector('#right').hidden = n > 75
+    for (const button of views) {
+      const position = Number(button.dataset.split)
+      const active = position > 0 && position < 100 ? n > 0 && n < 100 : position === n
+      button.setAttribute('aria-pressed', active)
+    }
+  }
+  for (const button of modes) button.onclick = () => {
+    for (const other of modes) other.setAttribute('aria-pressed', button === other)
+    for (const image of document.images) image.src = 'img/grid-' + image.id + '-' + button.dataset.mode + '.png'
+  }
+  for (const button of views) button.onclick = () => split(button.dataset.split)
+  slider.oninput = () => split(slider.value)
+  split(slider.value)
+</script>
+</html>
