@@ -40,7 +40,9 @@ These are 520 × 260 crops starting at pixel (340, 580). The table gives median 
 | Wood (730, 710) | 197, 138, 89 | 154, 110, 73 | 195, 137, 88 | 152, 108, 72 |
 | Scratched metal (210, 190) | 85, 81, 77 | 99, 96, 95 | 85, 81, 77 | 99, 96, 96 |
 
-The spotlight has a black specular color. The direct diffuse normalization of `1/π` in OpenPBR therefore matters most on the dielectrics. Indirect lighting, occlusion and normal mapping also differ. In AAA the red sphere reflects in the rusted metal directly above it in both shaders. The mirror sphere in the middle row uses alpha blending at opacity 0.468 in both scenes. This checks partial coverage without modelling glass transmission.
+The spot + HDR captures and tables use the scenes at `b487b3e`, with a black specular color on the spotlight. Both tutorial scenes now use white specular, so fresh captures include the spot highlight. The direct-light and HDR-only checks set their own lighting.
+
+The direct diffuse normalization of `1/π` in OpenPBR matters most on the dielectrics. Indirect lighting, occlusion and normal mapping also differ. In AAA the red sphere reflects in the rusted metal directly above it in both shaders. The mirror sphere in the middle row uses alpha blending at opacity 0.468 in both scenes. This checks partial coverage without modelling glass transmission.
 
 ### Run the comparison
 
@@ -51,7 +53,7 @@ assetc resources resources_compiled -api MTL -platform osx
 lua scene_openpbr.lua
 ```
 
-Press **Space** to alternate between OpenPBR and PBR, **A** to switch between Forward and AAA, and **Esc** to exit. To reproduce all six PNGs, run `lua scene_openpbr.lua resources_compiled /tmp/hg-sphere-grid`. Each AAA run starts with fresh history.
+Press **Space** to alternate between OpenPBR and PBR, **A** to switch between Forward and AAA, and **Esc** to exit. To capture all six PNGs with the current lighting, run `lua scene_openpbr.lua resources_compiled /tmp/hg-sphere-grid`. Each AAA run starts with fresh history.
 
 The captures use Metal on an Apple M3 Pro with the HARFANG 3.5.0 runtime at `f844db0` and the calibrated shader in this revision. Both paths render frame 127 at 1200 × 900 in RGBA8 with D24, fixed scene time and no MSAA. AAA uses the [linear display curve](SPECS_FORWARD_AAA_COLOR_CALIBRATION.md), exposure 1, gamma 2.2, half-resolution SSGI and SSR, two samples and TAA weight 0.1. Bloom, motion blur and sharpening are off. Both shaders were recaptured with these settings. The historical AAA baseline below used Reinhard. All four full frames repeated byte for byte in separate processes.
 

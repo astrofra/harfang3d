@@ -134,13 +134,18 @@ def material(name, source):
     return mat
 
 
+def probe_settings(env):
+    # Older tutorial scenes stored both map names directly under environment.
+    return env.get("probe", env)
+
+
 def world(scene, env, direct):
     tree = scene.world.node_tree
     background = tree.nodes.get("Background")
     if direct:
         background.inputs["Strength"].default_value = 0
         return
-    probe = env["radiance_map"].removesuffix(".radiance")
+    probe = probe_settings(env)["radiance_map"].removesuffix(".radiance")
     tex = tree.nodes.new("ShaderNodeTexEnvironment")
     tex.location = (-540, 300)
     tex.image = bpy.data.images.load(str(ASSETS / probe))
@@ -170,7 +175,8 @@ def lighting(lamp, trs, light, direct):
         lamp.spot_blend = ((math.cos(light["inner_angle"]) - math.cos(light["outer_angle"])) /
                            (1 - math.cos(light["outer_angle"])))
         lamp.shadow_soft_size = 0
-        lamp.specular_factor = 0
+        # The tutorial uses an achromatic specular color, black in earlier captures.
+        lamp.specular_factor = max(light["specular"][:3]) / 255 * light.get("specular_intensity", 1)
         # Match the HG incident intensity at the grid origin only. Cycles uses inverse square falloff.
         lamp.energy = 4 * math.pi * Vector(trs["pos"]).length_squared * max(color)
 
@@ -179,7 +185,8 @@ def build(scene, data, direct):
     world(scene, data["environment"], direct)
     meshes = {}
     for node in data["nodes"]:
-        ti, ci, oi, li, _ = node["components"]
+        # Studio can append a Gaussian splat slot after the rigid body.
+        ti, ci, oi, li = node["components"][:4]
         trs = data["transforms"][ti]
         if ci < len(data["cameras"]):
             camera = data["cameras"][ci]
@@ -203,7 +210,7 @@ def build(scene, data, direct):
         if obj.type == 'CAMERA':
             scene.camera = obj
         elif obj.type == 'LIGHT':
-            obj.visible_glossy = direct
+            obj.visible_glossy = direct or item.specular_factor > 0
         else:
             src = source["materials"][0]
             obj.material_slots[0].link = 'OBJECT'

@@ -12,7 +12,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from openpbr_grid_blender import ASSETS, GRID, build
+from openpbr_grid_blender import ASSETS, GRID, build, probe_settings
 
 # Use interleaved roughness values for a separate validation render.
 TRAIN = (0, .05, .1, .15, .2, .25, .3, .4, .5, .6, .8, 1)
@@ -34,7 +34,7 @@ def probe_sources(directory):
 
 def fixture(probe, roughness):
     data = json.loads((ASSETS / GRID).read_text())
-    data["environment"]["radiance_map"] = f"core/pbr/{probe}.hdr.radiance"
+    probe_settings(data["environment"])["radiance_map"] = f"core/pbr/{probe}.hdr.radiance"
     objects = data["objects"]
     nodes = data["nodes"]
     camera, = (n for n in nodes if n["components"][1] == 0)
