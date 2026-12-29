@@ -79,10 +79,14 @@ class CookingTests(unittest.TestCase):
     def test_rotation_covariance_and_all_sh_bands(self):
         # The first four centres form a basis, so transformed geometry supplies
         # the rotation independently of the coefficient rotation implementation.
-        for record, point in zip(self.records, [(0,0,0), (1,0,0), (0,1,0), (0,0,1)]):
-            record.update(zip(('x','y','z'), point))
+        axes = [(0,0,0), (1,0,0), (0,1,0), (0,0,1)]
+        for record, (x, y, z) in zip(self.records, axes):
+            # Encode the native right/up/back basis in PLY's right/down/forward frame.
+            record.update(x=x, y=-y, z=-z)
         native.write_ply(self.input, self.records)
         ref = self.cook()
+        for b, point in zip(ref['base'], axes):
+            native.require_sequence(b[:3], point, 'PLY basis after import')
         for angles in ('180,0,0', '0,90,0', '0,0,90', '23,-37,71'):
             rotated = self.cook('--pre-rotate', angles)
             r = transpose([b[:3] for b in rotated['base'][1:4]])

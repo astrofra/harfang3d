@@ -1,5 +1,7 @@
 # Gaussian splats in the scene graph
 
+To inspect a single plant in Studio, open [gaussian_splatting/gsplat0.scn](resources/gaussian_splatting/gsplat0.scn) in the tutorial project. The model path `gaussian_splatting/source/plant.hgs` is relative to the asset root. The [binary SPLAT source](resources/gaussian_splatting/ATTRIBUTION.md) uses −Y up, so the node rotates 180° around X. Leave the import pre-rotation at zero. The [PLY axis conversion](../specifications/SPECS_GAUSSIAN_SPLATTING_HGS2.md#gaussian-ply-coordinates) applies only to PLY data.
+
 [gaussian_splatting_scene.lua](gaussian_splatting_scene.lua) demonstrates the `GaussianSplat` node component in the **classic forward pipeline**. Three Houseplant nodes share one cached asset. Two start in view, alongside an opaque floor and moving blue cube; the third starts far outside the camera frustum. An ImGui panel controls their common parent, separation, opacity, culling and explicit point preview.
 
 The cube moves between the plants with `x = separation * sin(phase)` and `z = 0.8 * cos(phase)`. This path crosses both plant volumes, alternating in front and behind them over a roughly nine-second cycle. It follows the same parent transform as the plants. Pause its motion to inspect the opaque mesh/Gaussian depth interaction at a particular position.
