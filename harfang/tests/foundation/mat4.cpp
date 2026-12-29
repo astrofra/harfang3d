@@ -172,9 +172,10 @@ void test_mat4() {
 	}
 	{
 		Vec4 v = Mat4(1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f, 8.f, 9.f, 10.f, 11.f, 12.f) * Vec4(0.1f,-0.2f, 0.3f,-0.4f);
-		TEST_CHECK(Equal(v.x, -2.6f));
-		TEST_CHECK(Equal(v.y, -2.8f));
-		TEST_CHECK(AlmostEqual(v.z, -3.f));
+		// The three dot products can round differently when the compiler reassociates terms.
+		TEST_CHECK(AlmostEqual(v.x, -2.6f, 1.e-6f));
+		TEST_CHECK(AlmostEqual(v.y, -2.8f, 1.e-6f));
+		TEST_CHECK(AlmostEqual(v.z, -3.f, 1.e-6f));
 		TEST_CHECK(Equal(v.w, -0.4f));
 	}
 	{

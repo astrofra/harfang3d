@@ -1,9 +1,32 @@
-# Unreleased
+# [4.0.0] - 2026-12-29
+
+HARFANG 4.0.0 adds an opt-in OpenPBR material shader, corrects transparent mesh blending in Forward AAA and introduces a linear display curve for matching classic Forward. Binary `.splat` files now follow the same coordinate convention as Gaussian PLY.
+
+**Upgrading from 3.x** — Rebuild native applications against the 4.0 SDK. Update the project's `core/` folder from [the core package](core-package/core) and recompile shaders with the matching AssetC. Existing shader binaries lack the new pass information and display curve. Check the source axes before reimporting binary splats.
+
+### Forward and AAA rendering
+
+* Fixed alpha and additive blending in the stock PBR and default shaders. Transparent meshes now write scene-linear RGB into the AAA HDR buffer before temporal anti-aliasing and bloom. Classic Forward retains its existing gamma-encoded output.
+* Custom mesh shaders can use `ForwardPassIsOpaque()`, `ForwardPassIsTransparent()` and `ForwardPassExpectsLinearRGB()` to query the current pass. Use `ForwardEncodeRGB(linearRGB)` for the final RGB output and keep alpha separate. See [the shader pass documentation](specifications/SPECS_FORWARD_PIPELINE_PASS_CONTEXT.md).
+* Set `ForwardPipelineAAAConfig.tone_mapping_operator` to `FPAAATM_Linear` or use `"tone_mapping_operator": "linear"` in a `.aaa` file to apply exposure and display gamma without Reinhard compression. Reinhard remains the default for older files. Setting `use_tonemapping` to `false` bypasses both the display curve and gamma.
+* The scripting bindings now expose `tone_mapping_operator`, `use_tonemapping`, `sharpen`, `GetBuildSHA()`, `GetRendererType()` and `GetRendererName()`. Press **T** in [the AAA tutorial](tutorials/scene_aaa.lua) to compare the two curves.
+
+### OpenPBR materials
+
+* Added [`openpbr.hps`](core-package/core/shader/openpbr.hps) for opaque, isotropic materials in Forward and AAA. It supports rough diffuse reflection, dielectric and metallic specular reflection, emission and normal maps. Existing PBR materials keep their original shader and can share a scene with OpenPBR materials.
+* OpenPBR derives normal map orientation from mesh UVs, accounts for probe resolution when sampling rough reflections and compensates for multiple scattering in GGX environment lighting.
+* Optional [`.hps` inspector metadata](doc/doc/man.PipelineShader.md#material-inspector-fields) gives packed uniform channels names, ranges and units in Studio without changing the material format.
+* Run [`scene_openpbr.lua`](tutorials/scene_openpbr.lua) to compare twelve materials under the same camera and lighting. **Space** switches between PBR and OpenPBR. **A** switches between Forward and linear AAA. The [comparison gallery](specifications/OPENPBR_SPHERE_GRID.html) includes Blender Cycles and EEVEE references.
 
 ### Binary Gaussian splat coordinates
 
 * Binary `.splat` import now assumes right/down/forward (Y down) and converts to right/up/back (Y up), like Gaussian PLY. Recompile with matching `assetc` and `gsplatc` tools and remove any compensating 180° X rotation. The Houseplant tutorials now use an identity rotation.
 * For `.splat` files already in right/up/back coordinates, use `"splat-axes": "rub"` in the import profile, `gsplatc --splat-axes rub` or `options.binary_axes = hg::GaussianSplatAxes::RUB` in C++. PLY, SPZ and existing HGS2 files retain their previous decoding.
+
+### Packaging and validation
+
+* Added [`zip_install.sh`](zip_install.sh) to create a separate ZIP archive for each installation folder on macOS.
+* Added GPU regression tests for transparent HDR blending, display calibration and mixed PBR/OpenPBR scenes. On Windows with Direct3D 11, classic Forward and linear AAA produced identical RGB samples across all 48 [calibration patches](harfang/tests/aaa_calibration.lua).
 
 # [3.5.0] - 2026-12-25
 
