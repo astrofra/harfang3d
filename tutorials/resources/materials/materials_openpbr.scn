@@ -37,8 +37,27 @@
 		],
 		"fog_far": 0.0,
 		"fog_near": 0.0,
-		"irradiance_map": "core/pbr/probe.hdr.irradiance",
-		"radiance_map": "core/pbr/probe.hdr.radiance"
+		"probe": {
+			"irradiance_map": "core/pbr/probe.hdr.irradiance",
+			"parallax": 0.0,
+			"pos": [
+				0.0,
+				0.0,
+				0.0
+			],
+			"radiance_map": "core/pbr/probe.hdr.radiance",
+			"rot": [
+				0.0,
+				0.0,
+				0.0
+			],
+			"scl": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"type": "sphere"
+		}
 	},
 	"key_values": null,
 	"lights": [
@@ -49,6 +68,7 @@
 				250,
 				255
 			],
+			"diffuse_intensity": 1.0,
 			"inner_angle": 0.0872664600610733,
 			"outer_angle": 0.3490658402442932,
 			"priority": 1.0,
@@ -60,13 +80,16 @@
 			],
 			"radius": 0.0,
 			"shadow_bias": 9.999999747378752e-05,
+			"shadow_far": 100.0,
+			"shadow_near": 0.10000000149011612,
 			"shadow_type": "map",
 			"specular": [
-				0,
-				0,
-				0,
+				255,
+				255,
+				255,
 				255
 			],
+			"specular_intensity": 1.0,
 			"type": "spot"
 		}
 	],
@@ -76,6 +99,7 @@
 				0,
 				4294967295,
 				0,
+				4294967295,
 				4294967295,
 				4294967295
 			],
@@ -87,6 +111,7 @@
 			"components": [
 				1,
 				0,
+				4294967295,
 				4294967295,
 				4294967295,
 				4294967295
@@ -101,6 +126,7 @@
 				4294967295,
 				1,
 				4294967295,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -113,6 +139,7 @@
 				4294967295,
 				4294967295,
 				0,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -124,6 +151,7 @@
 				4,
 				4294967295,
 				2,
+				4294967295,
 				4294967295,
 				4294967295
 			],
@@ -137,6 +165,7 @@
 				4294967295,
 				3,
 				4294967295,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -148,6 +177,7 @@
 				6,
 				4294967295,
 				4,
+				4294967295,
 				4294967295,
 				4294967295
 			],
@@ -161,6 +191,7 @@
 				4294967295,
 				5,
 				4294967295,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -172,6 +203,7 @@
 				10,
 				4294967295,
 				8,
+				4294967295,
 				4294967295,
 				4294967295
 			],
@@ -185,6 +217,7 @@
 				4294967295,
 				7,
 				4294967295,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -196,6 +229,7 @@
 				12,
 				4294967295,
 				9,
+				4294967295,
 				4294967295,
 				4294967295
 			],
@@ -209,6 +243,7 @@
 				4294967295,
 				10,
 				4294967295,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -220,6 +255,7 @@
 				11,
 				4294967295,
 				11,
+				4294967295,
 				4294967295,
 				4294967295
 			],
@@ -233,6 +269,7 @@
 				4294967295,
 				12,
 				4294967295,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -245,6 +282,7 @@
 				4294967295,
 				6,
 				4294967295,
+				4294967295,
 				4294967295
 			],
 			"disabled": false,
@@ -254,6 +292,7 @@
 	],
 	"objects": [
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -264,6 +303,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -277,16 +317,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.058644458651542664,
-								0.1290893405675888,
-								0.2573840022087097,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -297,13 +327,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.058644458651542664,
+								0.1290893405675888,
+								0.2573840022087097,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -317,13 +357,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -337,6 +377,7 @@
 			"name": "materials/plane.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -347,6 +388,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -367,16 +409,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.544303834438324,
-								0.5442984104156494,
-								0.5442984104156494,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -387,13 +419,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.544303834438324,
+								0.5442984104156494,
+								0.5442984104156494,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -407,13 +449,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -427,6 +469,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -437,6 +480,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -457,16 +501,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								1.0,
-								0.999997079372406,
-								0.9999899864196777,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -477,13 +511,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								1.0,
+								0.999997079372406,
+								0.9999899864196777,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -497,13 +541,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -517,6 +561,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -527,6 +572,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -547,16 +593,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								1.0,
-								0.999997079372406,
-								0.9999899864196777,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -567,13 +603,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								1.0,
+								0.999997079372406,
+								0.9999899864196777,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -587,13 +633,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -607,6 +653,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -617,6 +664,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -637,16 +685,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								1.0,
-								0.0,
-								0.0,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -657,13 +695,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								1.0,
+								0.0,
+								0.0,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -677,13 +725,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -697,6 +745,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -707,6 +756,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -727,16 +777,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								1.0,
-								0.9999899864196777,
-								0.9999899864196777,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -747,13 +787,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								1.0,
+								0.9999899864196777,
+								0.9999899864196777,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -767,13 +817,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -787,6 +837,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -797,19 +848,10 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								1.0,
-								0.0,
-								0.0,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -820,13 +862,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								1.0,
+								0.0,
+								0.0,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -840,13 +892,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -860,6 +912,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -870,6 +923,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -890,16 +944,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.75,
-								0.75,
-								0.75,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -910,13 +954,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.75,
+								0.75,
+								0.75,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -930,13 +984,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -950,6 +1004,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -960,6 +1015,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -980,16 +1036,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.75,
-								0.75,
-								0.75,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -1000,13 +1046,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.75,
+								0.75,
+								0.75,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -1020,13 +1076,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -1040,6 +1096,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -1050,6 +1107,7 @@
 					"blend_mode": "alpha",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -1071,16 +1129,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.75,
-								0.75,
-								0.75,
-								0.46799999475479126
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -1091,13 +1139,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.75,
+								0.75,
+								0.75,
+								0.46799999475479126
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -1111,13 +1169,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -1131,6 +1189,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -1141,6 +1200,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -1161,16 +1221,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.75,
-								0.75,
-								0.75,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -1181,13 +1231,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.75,
+								0.75,
+								0.75,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -1201,13 +1261,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -1221,6 +1281,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -1231,6 +1292,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -1251,16 +1313,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.75,
-								0.75,
-								0.75,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -1271,13 +1323,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.75,
+								0.75,
+								0.75,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -1291,13 +1353,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -1311,6 +1373,7 @@
 			"name": "materials/sphere.geo"
 		},
 		{
+			"bones": [],
 			"material_infos": [
 				{
 					"name": ""
@@ -1321,6 +1384,7 @@
 					"blend_mode": "opaque",
 					"depth_test": "less",
 					"face_culling": "cw",
+					"flags": [],
 					"program": "core/shader/openpbr.hps",
 					"textures": [
 						{
@@ -1335,16 +1399,6 @@
 					],
 					"values": [
 						{
-							"name": "uOpenPBRBaseColor",
-							"type": "vec4",
-							"value": [
-								0.5822784900665283,
-								0.5272014737129211,
-								0.39309942722320557,
-								1.0
-							]
-						},
-						{
 							"name": "uOpenPBRBase",
 							"type": "vec4",
 							"value": [
@@ -1355,13 +1409,23 @@
 							]
 						},
 						{
-							"name": "uOpenPBRSpecularColor",
+							"name": "uOpenPBRBaseColor",
+							"type": "vec4",
+							"value": [
+								0.5822784900665283,
+								0.5272014737129211,
+								0.39309942722320557,
+								1.0
+							]
+						},
+						{
+							"name": "uOpenPBREmission",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								1.0
+								0.0
 							]
 						},
 						{
@@ -1375,13 +1439,13 @@
 							]
 						},
 						{
-							"name": "uOpenPBREmission",
+							"name": "uOpenPBRSpecularColor",
 							"type": "vec4",
 							"value": [
 								1.0,
 								1.0,
 								1.0,
-								0.0
+								1.0
 							]
 						}
 					],
@@ -1423,7 +1487,7 @@
 			],
 			"rot": [
 				-0.0,
-				2.231179860245902e-05,
+				2.2311796783469617e-05,
 				0.0
 			],
 			"scl": [
@@ -1602,7 +1666,7 @@
 				0.0
 			],
 			"rot": [
-				-6.578793525695801,
+				-6.578793048858643,
 				0.0,
 				0.0
 			],
