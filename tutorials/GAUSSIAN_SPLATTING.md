@@ -55,8 +55,10 @@ The runtime or launcher supplies module search paths; the tutorial does not modi
 
 | Model | Compiled resource | Default retained data | Initial pose |
 |---|---|---|---|
-| Houseplant | `gaussian_splatting/source/plant.hgs` | All 113,648 splats, SH0 | Bounds-based framing; 180-degree X rotation converts -Y up |
+| Houseplant | `gaussian_splatting/source/plant.hgs` | All 113,648 splats, SH0 | Bounds-based framing, zero rotation |
 | Saari | `gaussian_splatting/source/saari-probe.hgs` | All 1,307,339 splats, SH3 | Inside the sky shell, facing the island; -90-degree X rotation converts Z up |
+
+Recompile Houseplant with the updated `assetc` and `gsplatc`. The importer converts Y-down `.splat` files to Y up by default. Remove any older 180° X correction. For a different `.splat` already in right/up/back coordinates, set `"splat-axes": "rub"` in the import profile. The SPZ importer keeps Saari's original axes.
 
 The model transforms apply to positions, covariances and SH directions together. The GUI shows the retained count and stored SH degree. Both models' native buffers are loaded during setup. Per-view GPU scratch is allocated on first submission and retained independently for each model.
 

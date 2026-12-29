@@ -264,9 +264,14 @@ loads this compiled asset through the native Gaussian model API.</p>
 <td><code>quantized</code> for adaptive quantization and block compression; <code>float32</code> for lossless canonical attributes with block compression.</td>
 </tr>
 <tr>
+<td><code>splat-axes</code></td>
+<td><code>rdf</code></td>
+<td>Binary <code>.splat</code> only. Convert right/down/forward (<code>rdf</code>) to right/up/back, or preserve coordinates already in right/up/back (<code>rub</code>).</td>
+</tr>
+<tr>
 <td><code>normalize</code></td>
 <td>false</td>
-<td>Boolean. Center the full source position bounds and uniformly scale their largest extent to two units; otherwise preserve source coordinates.</td>
+<td>Center the full position bounds after axis conversion and uniformly scale their largest extent to two units.</td>
 </tr>
 <tr>
 <td><code>reduction</code></td>
@@ -290,25 +295,23 @@ loads this compiled asset through the native Gaussian model API.</p>
 </tr>
 </tbody>
 </table>
-<p>For example, reduce an upside-down source and correct its orientation at cooking:</p>
+<p>This example caps a Y-down <code>.splat</code> at 250,000 splats and normalizes its size.</p>
 <div class="codehilite"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">&quot;profiles&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">&quot;default&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gaussian-splat&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;splat-axes&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;rdf&quot;</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">&quot;reduction&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gauss-simplify&quot;</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">&quot;max-count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">250000</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;sh-degree&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;sh-degree&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">&quot;storage&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;quantized&quot;</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;normalize&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">&quot;pre-translate&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span>
-<span class="w">      </span><span class="nt">&quot;pre-rotate&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">180</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span>
-<span class="w">      </span><span class="nt">&quot;pre-scale&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">      </span><span class="nt">&quot;normalize&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Cooking applies <strong>reduction → optional normalization → uniform scale → rotation →
+<p>Cooking applies <strong>axis conversion → reduction → optional normalization → uniform scale → rotation →
 translation</strong>. Normalization uses the original complete source position bounds,
 even when reduction changes the resulting bounds. Pre-rotation is about the
 origin after optional normalization. A node's Transform applies afterwards;
@@ -327,9 +330,8 @@ the input count skips merging. Missing/failing reducers fail the build; there
 is no automatic fallback to uniform selection. Reducer executable contents,
 converter contents and all cooking fields participate in the incremental cache.</p>
 <p>Equivalent direct invocation:</p>
-<div class="codehilite"><pre><span></span><code>gsplatc<span class="w"> </span>plant.splat<span class="w"> </span>plant.hgs<span class="w"> </span>--max-count<span class="w"> </span><span class="m">250000</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--gauss-simplify<span class="w"> </span>/path/to/toolchain/gauss_simplify<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--normalize<span class="w"> </span>--pre-rotate<span class="w"> </span><span class="m">180</span>,0,0<span class="w"> </span>--pre-scale<span class="w"> </span><span class="m">1</span><span class="w"> </span>--pre-translate<span class="w"> </span><span class="m">0</span>,0,0
+<div class="codehilite"><pre><span></span><code>gsplatc<span class="w"> </span>plant.splat<span class="w"> </span>plant.hgs<span class="w"> </span>--splat-axes<span class="w"> </span>rdf<span class="w"> </span>--max-count<span class="w"> </span><span class="m">250000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--gauss-simplify<span class="w"> </span>/path/to/toolchain/gauss_simplify<span class="w"> </span>--normalize
 </code></pre></div>
 
 <p>Building the reducer requires CMake 3.26+, C++17 and OpenMP; see
@@ -356,6 +358,17 @@ RGB becomes SH0 coefficients; alpha is linear, including zero. No higher SH
 bands are invented. Every source record is validated before output is written.
 Two opted-in <code>.ply</code>/<code>.splat</code>/<code>.spz</code> sources with the same basename are rejected because
 they would produce the same HGS file.</p>
+<p><strong>Source axes and migration.</strong> The binary <code>.splat</code> layout has no axis metadata.
+By default, the importer assumes Y down and Z forward, as for Gaussian PLY.
+It rotates positions and orientations 180° about X before computing bounds.
+For files already in right/up/back coordinates, set <code>"splat-axes": "rub"</code> in
+the import profile or use <code>gsplatc --splat-axes rub</code> to preserve the old behaviour.
+The option is invalid for PLY and SPZ.</p>
+<p>Update <code>assetc</code> and <code>gsplatc</code> together and recompile. The converter and the
+selected axes both participate in cache invalidation. After reimporting a
+Y-down source, remove any 180° X correction previously added for this purpose
+in <code>pre-rotate</code>, the scene or application code. Existing HGS2 files keep their
+stored orientation until you rebuild them.</p>
 <p>Gzip SPZ versions 2 and 3 use the same metadata: <code>island.spz.meta</code> produces
 <code>island.hgs</code>. Import preserves SH0-3, antialiasing and stored coordinate axes,
 with the same decimation and normalization options. Gzip integrity and exact

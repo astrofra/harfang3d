@@ -744,6 +744,7 @@ void Copy(std::map<std::string, Hash> &hashes, const std::string &path);
 struct GaussianSplatConfig {
 	std::string storage = "quantized";
 	std::string reduction = "uniform";
+	std::string splat_axes;
 	std::array<float, 3> pre_translate{}, pre_rotate{};
 	float pre_scale = 1.f;
 	bool enabled = false;
@@ -781,6 +782,11 @@ static bool ValidateGaussianInteger(const json &profile_js, const char *key, int
 }
 
 static bool ValidateGaussianProfileValues(const json &profile_js, const std::string &profile_name, std::string &error_message) {
+	const auto axes = profile_js.find("splat-axes");
+	if (axes != profile_js.end() && (!axes->is_string() || (*axes != "rdf" && *axes != "rub"))) {
+		error_message = "Profile '" + profile_name + "' field 'splat-axes' must be rdf or rub";
+		return false;
+	}
 	const auto reduction = profile_js.find("reduction");
 	if (reduction != profile_js.end() && (!reduction->is_string() || (*reduction != "uniform" && *reduction != "gauss-simplify"))) {
 		error_message = "Profile '" + profile_name + "' field 'reduction' must be uniform or gauss-simplify";
@@ -824,7 +830,8 @@ static bool ValidateGaussianProfileValues(const json &profile_js, const std::str
 }
 
 static bool ValidateGaussianProfileKeys(const json &profile_js, const std::string &profile_name, std::string &error_message) {
-	static const std::set<std::string> allowed_keys = {"type", "max-count", "sh-degree", "normalize", "storage", "reduction", "pre-translate", "pre-rotate", "pre-scale"};
+	static const std::set<std::string> allowed_keys = {
+		"type", "max-count", "sh-degree", "normalize", "storage", "splat-axes", "reduction", "pre-translate", "pre-rotate", "pre-scale"};
 	for (const auto &i : profile_js.items())
 		if (allowed_keys.find(i.key()) == std::end(allowed_keys)) {
 			error_message = "Unknown Gaussian splat field '" + i.key() + "' in profile '" + profile_name + "'";
@@ -921,10 +928,20 @@ static bool LoadGaussianSplatConfig(const std::string &path, GaussianSplatConfig
 	GetGaussianProfileValue(selected_profile, "normalize", config.normalize);
 	GetGaussianProfileValue(selected_profile, "storage", config.storage);
 	for (const auto *p : {default_profile, selected_profile}) {
+		GetGaussianProfileValue(p, "splat-axes", config.splat_axes);
 		GetGaussianProfileValue(p, "reduction", config.reduction);
 		GetGaussianProfileValue(p, "pre-translate", config.pre_translate);
 		GetGaussianProfileValue(p, "pre-rotate", config.pre_rotate);
 		GetGaussianProfileValue(p, "pre-scale", config.pre_scale);
+	}
+	if (config.enabled) {
+		if (tolower(GetFileExtension(path)) == "splat") {
+			if (config.splat_axes.empty())
+				config.splat_axes = "rdf";
+		} else if (!config.splat_axes.empty()) {
+			error_message = "'splat-axes' only applies to binary .splat files";
+			return false;
+		}
 	}
 	return true;
 }
@@ -1056,6 +1073,8 @@ static void GaussianSplatSource(std::map<std::string, Hash> &hashes, const std::
 	for (float v : config.pre_translate) Write(build_ctx, v);
 	for (float v : config.pre_rotate) Write(build_ctx, v);
 	Write(build_ctx, config.pre_scale);
+	if (!config.splat_axes.empty())
+		Write(build_ctx, config.splat_axes);
 
 	std::set<std::string> inputs = {path};
 	const auto meta_path = path + ".meta";
@@ -1075,6 +1094,9 @@ static void GaussianSplatSource(std::map<std::string, Hash> &hashes, const std::
 					   .arg(config.sh_degree)
 					   .arg(config.storage)
 					   .str();
+		// Pass the default explicitly so an older gsplatc cannot silently use the previous frame.
+		if (!config.splat_axes.empty())
+			cmd += " --splat-axes " + config.splat_axes;
 		if (config.max_count > 0)
 			cmd += " --max-count " + std::to_string(config.max_count);
 		if (config.normalize)

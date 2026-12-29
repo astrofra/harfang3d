@@ -1,3 +1,10 @@
+# Unreleased
+
+### Binary Gaussian splat coordinates
+
+* Binary `.splat` import now assumes right/down/forward (Y down) and converts to right/up/back (Y up), like Gaussian PLY. Recompile with matching `assetc` and `gsplatc` tools and remove any compensating 180° X rotation. The Houseplant tutorials now use an identity rotation.
+* For `.splat` files already in right/up/back coordinates, use `"splat-axes": "rub"` in the import profile, `gsplatc --splat-axes rub` or `options.binary_axes = hg::GaussianSplatAxes::RUB` in C++. PLY, SPZ and existing HGS2 files retain their previous decoding.
+
 # [3.5.0] - 2026-12-25
 
 ### Gaussian PLY coordinates

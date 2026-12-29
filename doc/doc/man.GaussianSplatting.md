@@ -20,7 +20,15 @@ In Studio, **Max splats = 0** retains every source splat and bypasses reduction,
 
 Reduction is lossy: compare silhouettes, thin details and view-dependent appearance at the intended viewing distances. A hard point budget can still remove visible detail; increasing it is preferable to accepting blurred silhouettes or holes. Keep the original SH degree while judging count reduction. Existing `gauss-simplify` metadata uses the new method automatically after updating the toolchain and recooking; AssetC tracks the reducer binary in its cache.
 
-`pre-translate` (XYZ), `pre-rotate` (XYZ degrees, YXZ Euler order) and positive uniform `pre-scale` bake a transform during cooking. Rotation updates the covariance and SH appearance as well as positions. Node transforms apply afterwards. For an upside-down capture, a pre-rotation of `[180, 0, 0]` may be appropriate; do not repeat that correction on the node. These fields are also available in Studio's Gaussian asset inspector.
+## Orient a capture
+
+Gaussian PLY and binary `.splat` imports default to right/down/forward (RDF). The importer rotates the capture 180° around X to reach right/up/back (RUB). SPZ preserves its stored axes.
+
+Binary `.splat` files carry no axis metadata. In Studio, select the source in the Project browser and check **Source axes**. Keep **Y down (RDF)** for the Houseplant tutorial. Choose **Y up (RUB)** for a file already in HARFANG coordinates, then click **Apply Gaussian import**. This saves `"splat-axes": "rub"` in the default import profile.
+
+If you previously corrected a Y-down `.splat` by hand, recompile it and remove that extra half-turn from the import settings, node or script. Existing HGS2 assets keep their orientation until rebuilt.
+
+Use `pre-translate` (XYZ), `pre-rotate` (XYZ degrees, YXZ Euler order) and positive uniform `pre-scale` for additional placement adjustments. Studio exposes these fields in the Gaussian asset inspector. Rotation updates the covariance and SH appearance as well as positions. Node transforms apply afterwards.
 
 ## Add a scene component
 

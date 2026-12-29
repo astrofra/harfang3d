@@ -63,6 +63,7 @@ void Usage() {
 				 "Default storage: quantized HGS2 with compressed blocks. Omitted or zero --max-count retains all source splats; explicit reduction requires 1.."
 			  << hg::GaussianSplatMaxCount
 			  << ". Reduction defaults to deterministic midpoint uniform selection.\n"
+				 "  --splat-axes rdf|rub   .splat input only. Right/down/forward (default) or right/up/back (already Y-up).\n"
 				 "  --gauss-simplify PATH   External reducer; skipped when --max-count is omitted or zero.\n"
 				 "  --pre-translate X,Y,Z  Translation baked after normalization and rotation.\n"
 				 "  --pre-rotate X,Y,Z     Euler rotation in degrees (HARFANG default order), including covariance and SH.\n"
@@ -86,14 +87,20 @@ int main(int argc, char **argv) {
 	bool max_seen = false, degree_seen = false, normalize_seen = false, storage_seen = false;
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
-		if (arg == "--gauss-simplify" || arg == "--pre-translate" || arg == "--pre-rotate" || arg == "--pre-scale") {
+		if (arg == "--splat-axes" || arg == "--gauss-simplify" || arg == "--pre-translate" || arg == "--pre-rotate" || arg == "--pre-scale") {
 			if (!cook_seen.insert(arg).second || i + 1 >= argc) {
 				std::cerr << arg << " must be unique and followed by a value\n";
 				return 2;
 			}
 			const std::string value = argv[++i];
 			bool valid = true;
-			if (arg == "--gauss-simplify") {
+			if (arg == "--splat-axes") {
+				if (value != "rdf" && value != "rub") {
+					std::cerr << "--splat-axes must be rdf or rub\n";
+					return 2;
+				}
+				options.binary_axes = value == "rdf" ? hg::GaussianSplatAxes::RDF : hg::GaussianSplatAxes::RUB;
+			} else if (arg == "--gauss-simplify") {
 				reducer = value;
 				valid = !value.empty();
 			} else if (arg == "--pre-scale")
@@ -175,6 +182,10 @@ int main(int argc, char **argv) {
 		options.normalize = false;
 	}
 	const std::string extension = InputExtension(input);
+	if (extension != "splat" && cook_seen.count("--splat-axes")) {
+		std::cerr << "--splat-axes only applies to binary .splat files\n";
+		return 2;
+	}
 	hg::GaussianSplatDataResult imported;
 	if (extension == "ply")
 		imported = hg::ImportGaussianSplatPLYFromFile(input.c_str(), options);

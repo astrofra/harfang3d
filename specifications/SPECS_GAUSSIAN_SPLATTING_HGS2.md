@@ -8,7 +8,15 @@ The SDK treats Gaussian PLY as right, down, forward (RDF). The native splat data
 
 `ImportGaussianSplatPLY` rotates positions by a half-turn about X before computing bounds or normalization. It left-multiplies the WXYZ quaternion by the inverse X half-turn and negates real SH coefficients 1, 2, 4, 7, 9, 11, 12 and 14 in each channel (DC is index 0). The other coefficients, scales and opacity stay unchanged. `ConvertGaussianSplatToPLYFrame` performs the reverse conversion on one packed Graphdeco row including any normal.
 
-`gsplatc` and `assetc` apply the same PLY import convention. Author pre-transforms in native space. Temporary reduction files also use RDF. Rebuild cooked assets from RDF sources to use the new axes. SPZ, binary SPLAT and existing HGS2 files keep their previous decoding.
+`gsplatc` and `assetc` apply the same PLY import convention. Author pre-transforms in native space. Temporary reduction files also use RDF.
+
+## Binary SPLAT coordinates
+
+The 32-byte `.splat` record has no field for the source frame. HARFANG defaults to RDF, matching Gaussian PLY. `ImportGaussianSplatBinary` maps positions to `(x, -y, -z)` and normalized WXYZ quaternions to `(x, -w, z, -y)` before computing bounds, selecting samples or normalizing. Axis lengths, opacity and SH0 colour are unchanged.
+
+For data already in RUB, set `options.binary_axes = hg::GaussianSplatAxes::RUB`, use `gsplatc --splat-axes rub` or specify `"splat-axes": "rub"` in the AssetC profile. This preserves the former binary import behaviour. The default is `rdf`. The command-line and metadata options apply only to `.splat`.
+
+Rebuild Y-down sources and remove any compensating half-turn about X from pre-transforms, nodes or scripts. SPZ and existing HGS2 files keep their previous decoding. The renderer never infers source axes from an HGS2 file.
 
 ## Pipeline and storage choice
 

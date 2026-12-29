@@ -915,11 +915,11 @@ void FlipYZ(float *v) {
 	v[2] = -v[2];
 }
 
-void RotateSplatFrame(float *position, float *q, bool to_ply) {
+void RotateSplatFrame(float *position, float *q, bool to_rdf) {
 	FlipYZ(position);
 	// Left multiply WXYZ by (+/- X, 180 degrees). The inverse restores
 	// even the original quaternion sign on a round trip.
-	const float s = to_ply ? 1.f : -1.f;
+	const float s = to_rdf ? 1.f : -1.f;
 	const float w = q[0], y = q[2];
 	q[0] = -s * q[1];
 	q[1] = s * w;
@@ -1142,6 +1142,8 @@ GaussianSplatDataResult ImportGaussianSplatBinary(const Data &input, const Gauss
 	if (!ValidateImportOptions(options, error))
 		return ErrorResult(error);
 
+	if (options.binary_axes != GaussianSplatAxes::RDF && options.binary_axes != GaussianSplatAxes::RUB)
+		return ErrorResult("Invalid .splat source axes");
 	const uint32_t source_count = uint32_t(input.GetSize() / SplatRecordSize);
 	GaussianSplatData data;
 	if (!PrepareImport(data, source_count, 0, options, error))
@@ -1173,6 +1175,8 @@ GaussianSplatDataResult ImportGaussianSplatBinary(const Data &input, const Gauss
 			quaternion[j] = float((int(record[28 + j]) - 128) / 128.0);
 		if (!NormalizeQuaternion(quaternion, &base[8]))
 			return ErrorResult("Zero/invalid packed WXYZ quaternion at source record " + std::to_string(source));
+		if (options.binary_axes == GaussianSplatAxes::RDF)
+			RotateSplatFrame(base.data(), &base[8], false);
 		for (uint32_t axis = 0; axis < 3; ++axis) {
 			source_min[axis] = source ? std::min(source_min[axis], base[axis]) : base[axis];
 			source_max[axis] = source ? std::max(source_max[axis], base[axis]) : base[axis];

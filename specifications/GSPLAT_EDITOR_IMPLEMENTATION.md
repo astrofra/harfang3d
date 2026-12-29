@@ -68,7 +68,7 @@ Bounds are computed during bounded HGS loading. Native GPU upload and debug geom
 - Bounding-box picking and center-on-selection work for Gaussian nodes. Captures contain the scene's Gaussian stage before editor overlays. Scene thumbnails also supply the Gaussian context. Compiled `.hgs` changes trigger shared-resource reload.
 - Selecting AAA displays an unsupported-renderer message for Gaussian scenes. Orthographic native views also explain that the explicit points mode is available.
 
-Source coordinates are preserved. Apply any asset-specific orientation through its node. In particular, the Houseplant Studio fixture uses a **180-degree X rotation**. Scene JSON stores degrees, while the runtime transform API uses radians; writing `pi` directly into JSON incorrectly applied only 3.14 degrees and left the plant upside down. Off-center native/point projection alignment is covered by the GPU probe.
+Gaussian PLY and binary SPLAT default to [RDF conversion at import](SPECS_GAUSSIAN_SPLATTING_HGS2.md#binary-splat-coordinates). For binary SPLAT, Studio exposes **Source axes** and saves `splat-axes` in the default profile. Select **Y up (RUB)** to preserve an already converted capture. The Houseplant fixture uses **Y down (RDF)** with zero pre-rotation and zero node rotation. SPZ keeps its stored axes. Scene JSON stores degrees and the runtime transform API uses radians. Off-center native/point projection alignment is covered by the GPU probe.
 
 ## Verification
 

@@ -16,6 +16,7 @@ See the [Asset Compiler manual](../doc/doc/man.AssetCompiler.md) for the complet
 
 | Field | Default | Contract |
 | --- | --- | --- |
+| `splat-axes` | `rdf` | Binary SPLAT only. Select `rub` for sources already in right/up/back coordinates |
 | `reduction` | `uniform` | Legacy midpoint selection, or explicit `gauss-simplify` merging |
 | `pre-translate` | `[0,0,0]` | Finite XYZ translation in output units |
 | `pre-rotate` | `[0,0,0]` | Finite XYZ Euler angles in degrees, HARFANG default YXZ order |
@@ -25,8 +26,8 @@ GaussSimplify runs for a positive `max-count`. Zero or omission keeps every sour
 
 ## Cooking contract
 
-1. Import and validate source attributes, with the selected maximum SH degree.
-2. Reduce in source coordinates when requested, starting from the complete input rather than a midpoint subset. Exchange float32 Graphdeco PLY files in a separate temporary directory per job. Disable opacity threshold pruning. Select `--metric appearance --opacity-mode coverage` to rank by covariance/opacity/SH and fit projected alpha coverage; see the [fork quality report](GSPLAT_FORK_QUALITY.md).
+1. Import and validate source attributes with the selected maximum SH degree. Resolve the [source axes](SPECS_GAUSSIAN_SPLATTING_HGS2.md#binary-splat-coordinates) before computing bounds. Gaussian PLY and binary SPLAT default to RDF. SPZ retains the stored axes.
+2. For external reduction, exchange the complete input as float32 Graphdeco PLY in RDF coordinates in a separate temporary directory per job. Convert the result back to the native frame. Disable opacity threshold pruning. Select `--metric appearance --opacity-mode coverage` to rank by covariance/opacity/SH and fit projected alpha coverage. See the [fork quality report](GSPLAT_FORK_QUALITY.md).
 3. Restore source count and antialiasing metadata omitted by the external PLY writer.
 4. Optionally normalize using the **complete original source** position bounds.
 5. Bake uniform scale, then rotation, then translation.
@@ -34,11 +35,17 @@ GaussSimplify runs for a positive `max-count`. Zero or omission keeps every sour
 
 For the similarity transform `p' = s R p + t`, covariance becomes `Σ' = s² R Σ Rᵀ`. Axis scales are multiplied by `s`, and `R` is composed with the stored Gaussian quaternion. SH coefficients are rotated within each band so `f_new(d) = f_old(Rᵀ d)`; DC is unchanged. The real SH basis matches the native projection shader. A 4-latitude × 8-azimuth spherical quadrature integrates all products through degree six, giving the SH0–3 rotation to floating-point precision. There is no directional warp approximation with uniform scale.
 
-Source files are never rewritten. An existing node orientation correction must be removed when the same correction is baked into the resource. Defaults keep the previous import behavior. A redundant reduction target skips merging.
+Source files are never rewritten. After recompiling a Y-down SPLAT, remove any 180° X correction previously applied in pre-rotation, node transforms or scripts. A redundant reduction target skips merging.
 
 Unknown/invalid fields, a missing reducer, nonzero subprocess status or invalid output fail the cook. There is no fallback to another reduction method. External output is validated for count and SH degree before serialization. Temporary files are removed on normal success or failure; forced process termination can leave temporary files. Conversion errors leave an existing direct CLI output untouched. AssetC removes stale outputs when scheduling a rebuild and retries failed jobs. Both executable hashes and all effective cooking fields participate in its cache. POSIX subprocess arguments preserve literal spaces, quotes, dollars and backticks.
 
-## Validation
+## Binary SPLAT migration checks
+
+On macOS ARM64 with Metal, the Houseplant scene rendered upright with zero rotation. Compared with the previous import and a 180° node rotation, the maximum absolute difference per RGB8 channel was 1 in Forward and 3 in AAA for all 113,648 splats. With GaussSimplify reducing the capture to 10,000 splats, the maxima were 2 and 1 respectively. The camera and scene were unchanged apart from the node rotation.
+
+An existing AssetC cache rebuilt the plant once and reused it on the next run. Selecting `rub` on the same input reproduced the old HGS2 bytes. The cooking test also compares equivalent RDF and RUB sources through reduction, normalization and a nontrivial baked transform.
+
+## Original validation on 2026-12-07
 
 All of the following passed with real executables:
 
