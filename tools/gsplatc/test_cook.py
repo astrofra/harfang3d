@@ -4,6 +4,7 @@ import argparse
 import math
 from pathlib import Path
 import random
+import struct
 import subprocess
 import sys
 import tempfile
@@ -79,10 +80,14 @@ class CookingTests(unittest.TestCase):
     def test_rotation_covariance_and_all_sh_bands(self):
         # The first four centres form a basis, so transformed geometry supplies
         # the rotation independently of the coefficient rotation implementation.
-        for record, point in zip(self.records, [(0,0,0), (1,0,0), (0,1,0), (0,0,1)]):
-            record.update(zip(('x','y','z'), point))
+        axes = [(0,0,0), (1,0,0), (0,1,0), (0,0,1)]
+        for record, (x, y, z) in zip(self.records, axes):
+            # Encode the native right/up/back basis in PLY's right/down/forward frame.
+            record.update(x=x, y=-y, z=-z)
         native.write_ply(self.input, self.records)
         ref = self.cook()
+        for b, point in zip(ref['base'], axes):
+            native.require_sequence(b[:3], point, 'PLY basis after import')
         for angles in ('180,0,0', '0,90,0', '0,0,90', '23,-37,71'):
             rotated = self.cook('--pre-rotate', angles)
             r = transpose([b[:3] for b in rotated['base'][1:4]])
@@ -104,14 +109,14 @@ class CookingTests(unittest.TestCase):
                             a = sum(source_basis[k]*ref['higher'][i][k-1][channel] for k in range(band*band,(band+1)**2))
                             z = sum(target_basis[k]*rotated['higher'][i][k-1][channel] for k in range(band*band,(band+1)**2))
                             self.assertAlmostEqual(a, z, delta=3e-6)
-        # Known half turn fixes the upside-down plant convention.
+        # A user-specified half turn is applied in native space after import.
         rotated = self.cook('--pre-rotate', '180,0,0')
         for b, t in zip(ref['base'], rotated['base']):
             native.require_sequence(t[:3], [b[0], -b[1], -b[2]], 'half turn')
         self.cook('--sh-degree', 0, '--pre-rotate', '23,-37,71')
 
     def test_invalid_arguments_preserve_destination(self):
-        for args in [('--pre-scale', '0'), ('--pre-scale','-1'), ('--pre-scale','nan'), ('--pre-scale','1e40'),
+        for args in [('--splat-axes', 'rub'), ('--pre-scale', '0'), ('--pre-scale','-1'), ('--pre-scale','nan'), ('--pre-scale','1e40'),
                      ('--pre-scale','1','--pre-scale','2'), ('--pre-rotate','0,0'), ('--pre-rotate','0,0,0,0'),
                      ('--pre-translate','0,inf,0'), ('--pre-translate','a,b,c'), ('--max-count', '-1'),
                      ('--max-count','3','--gauss-simplify',str(self.root/'missing'))]:
@@ -147,6 +152,24 @@ class CookingTests(unittest.TestCase):
         (self.root / 'gpu.log').write_text(result.stdout + result.stderr)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('PASS baked/node', result.stdout)
+
+    def test_splat_axes_before_reduction_and_baking(self):
+        # Encode the same ellipsoids in the two supported source frames.
+        self.input = self.root / 'input.splat'
+        rdf = native.splat_bytes()
+        self.input.write_bytes(rdf)
+        args = ('--max-count', 3, '--gauss-simplify', REDUCER, '--normalize',
+                '--pre-rotate', '23,-37,71', '--pre-translate', '1,2,3')
+        expected = self.cook(*args)
+        self.assertEqual((expected['splat_count'], expected['source_count']), (3, 7))
+        rub = bytearray()
+        for x, y, z, *attributes, qw, qx, qy, qz in struct.iter_unpack('<6f8B', rdf):
+            # Quaternion bytes have a bias of 128. This fixture has no -128 components.
+            rub.extend(struct.pack('<6f8B', x, -y, -z, *attributes, qx, 256 - qw, qz, 256 - qy))
+        self.input.write_bytes(rub)
+        actual = self.cook('--splat-axes', 'rub', *args)
+        for a, b in zip(actual['base'], expected['base']):
+            native.require_sequence(a, b, 'RDF and RUB after reduction and baking')
 
     def test_reduction_spz_metadata_and_source_normalization(self):
         self.input = self.root / 'input.spz'

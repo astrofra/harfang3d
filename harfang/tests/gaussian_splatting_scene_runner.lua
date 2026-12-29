@@ -89,7 +89,7 @@ hg.SubmitSceneToPipeline = function(first, scene, rect, view, pipeline, resource
     local left, right = scene:GetNode('Left plant'), scene:GetNode('Right plant')
     assert(left:GetGaussianSplat():GetModelRef() == right:GetGaussianSplat():GetModelRef())
     assert(left:GetGaussianSplat():GetModelRef() == scene:GetNode('Off-screen plant'):GetGaussianSplat():GetModelRef())
-    assert(math.abs(left:GetTransform():GetRot().x - math.pi) < 0.001, 'Houseplant must be upright')
+    assert(math.abs(left:GetTransform():GetRot().x) < 0.001, 'Houseplant is already upright after import')
     local cube_pos = scene:GetNode('Opaque occluder'):GetTransform():GetPos()
     if frame < 80 then
         local separation = frame >= 24 and frame < 32 and 0.3 or 1.2

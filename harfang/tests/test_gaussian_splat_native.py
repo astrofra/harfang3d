@@ -403,22 +403,34 @@ def test_binary_splat(h):
     data = read_hgs(destination)
     require((data['splat_count'], data['source_count'], data['sh_degree'], data['flags']) == (3, 7, 0, 0),
             "binary counts, SH0 or flags")
+    require_sequence(data['bounds_min'], (-2, -1.25, -10), "RDF retained minimum")
+    require_sequence(data['bounds_max'], (2, -.25, -2), "RDF retained maximum")
+    norm = math.sqrt(127 ** 2 + 32 ** 2 + 32 ** 2)
     for output, index in enumerate((1, 3, 5)):
         base = data['base'][output]
-        require_sequence(base[:3], (index - 3, index * .25, index * 2), "binary midpoint")
+        require_sequence(base[:3], (index - 3, -index * .25, -index * 2), "binary RDF midpoint")
         require_sequence(base[4:7], (.25, .5, 1), "linear scales")
         require_float(base[3], 0 if index == 1 else 128 / 255, "linear opacity")
         require_sequence([.5 + C0 * value for value in base[12:15]], (1, 64 / 255, 0), "SH0 RGB")
-        norm = math.sqrt(127 ** 2 + 32 ** 2 + 32 ** 2)
-        require_sequence(base[8:12], [127 / norm, 32 / norm, 0, -32 / norm], "packed WXYZ")
+        require_sequence(base[8:12], [32 / norm, -127 / norm, -32 / norm, 0], "RDF packed WXYZ")
+    h.convert("splat_rdf", source, destination, "--max-count", "3", "--splat-axes", "rdf")
+    require(destination.read_bytes() == data['raw'], "explicit RDF should match the default")
+    h.convert("splat_rub", source, destination, "--max-count", "3", "--splat-axes", "rub")
+    for base, index in zip(read_hgs(destination)['base'], (1, 3, 5)):
+        require_sequence(base[:3], (index - 3, index * .25, index * 2), "native RUB midpoint")
+        require_sequence(base[8:12], [127 / norm, 32 / norm, 0, -32 / norm], "native RUB WXYZ")
     h.convert("splat_normalized", source, destination, "--max-count", "3", "--normalize")
     normalized = read_hgs(destination)
     for index, base in enumerate(normalized['base']):
         original = data['base'][index]
-        require_sequence(base[:3], [(original[j] - (0, .75, 6)[j]) / 6 for j in range(3)],
+        require_sequence(base[:3], [(original[j] - (0, -.75, -6)[j]) / 6 for j in range(3)],
                          "full source normalization")
         require_sequence(base[4:7], [v / 6 for v in original[4:7]], "normalized linear scales")
     invalid = {'empty': b'', 'partial': splat_bytes() + b'x'}
+    for label, args in [('unknown', ['--splat-axes', 'xyz']), ('duplicate', ['--splat-axes', 'rdf', '--splat-axes', 'rub'])]:
+        destination.write_bytes(SENTINEL)
+        h.convert('splat_axes_' + label, source, destination, *args, expected='nonzero')
+        require(destination.read_bytes() == SENTINEL, 'Invalid axes overwrote destination')
     for name, offset, fmt, value in [('nan_dropped', 0, '<f', float('nan')),
                                     ('scale_dropped', 12, '<f', 0),
                                     ('quat_dropped', 28, '<I', 0x80808080)]:

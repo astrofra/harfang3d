@@ -71,7 +71,8 @@ local function main()
 		assets .. "/gaussian_splatting/source/plant.hgs",
 		assets .. "/gaussian_splatting/source/saari-probe.hgs"
 	}
-	local model_rotations = {hg.Vec3(math.pi, 0, 0), hg.Vec3(-math.pi / 2, 0, 0)}
+	-- Houseplant is already Y-up after import. Saari's SPZ uses Z up.
+	local model_rotations = {hg.Vec3.Zero, hg.Vec3(-math.pi / 2, 0, 0)}
 
 	for index, path in ipairs(model_paths) do
 		local loaded = hg.LoadGaussianSplatModelFromFile(path)

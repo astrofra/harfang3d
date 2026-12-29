@@ -7,6 +7,11 @@ add_executable(test_compute_probe compute_probe.cpp)
 target_link_libraries(test_compute_probe PRIVATE engine foundation platform)
 set_target_properties(test_compute_probe PROPERTIES FOLDER "harfang")
 
+# Requires a graphics device and the compiled core package.
+add_executable(test_forward_color forward_color.cpp)
+target_link_libraries(test_forward_color PRIVATE engine foundation platform)
+set_target_properties(test_forward_color PROPERTIES FOLDER "harfang")
+
 add_library(DummyVideoStream SHARED dummy_video_stream.cpp)
 target_include_directories(DummyVideoStream PRIVATE ${CMAKE_SOURCE_DIR}/harfang/engine ${CMAKE_CURRENT_BINARY_DIR})
 set_target_properties(DummyVideoStream PROPERTIES

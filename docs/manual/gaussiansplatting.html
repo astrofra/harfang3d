@@ -73,6 +73,7 @@
 <div class="toc">
 <ul>
 <li><a href="#compile-a-capture">Compile a capture</a></li>
+<li><a href="#orient-a-capture">Orient a capture</a></li>
 <li><a href="#add-a-scene-component">Add a scene component</a></li>
 <li><a href="#draw-with-forward-or-forward-aaa">Draw with Forward or Forward AAA</a></li>
 <li><a href="#fog-and-the-main-point-light">Fog and the main point light</a></li>
@@ -89,7 +90,11 @@
 <p>The asset's <code>.meta</code> file can select uniform reduction or the external <code>gauss_simplify</code> tool. HARFANG uses the Astrofra fork with appearance ranking and projected coverage fitting enabled. Merge selection considers covariance shape and orientation, opacity, projected area and all retained SH coefficients. Merged opacity and scale are fitted to reduce changes in coverage. The tool runs offline beside <code>gsplatc</code>; it is not linked into the renderer.</p>
 <p>In Studio, <strong>Max splats = 0</strong> retains every source splat and bypasses reduction, even when <strong>GaussSimplify</strong> is selected. The selected method is preserved for a later positive budget. The same applies to a zero or omitted <code>max-count</code> in metadata or <code>--max-count</code> on the <code>gsplatc</code> command line. Normalization, pre-transforms, SH degree and storage settings still apply. The native count and memory limits remain in force.</p>
 <p>Reduction is lossy: compare silhouettes, thin details and view-dependent appearance at the intended viewing distances. A hard point budget can still remove visible detail; increasing it is preferable to accepting blurred silhouettes or holes. Keep the original SH degree while judging count reduction. Existing <code>gauss-simplify</code> metadata uses the new method automatically after updating the toolchain and recooking; AssetC tracks the reducer binary in its cache.</p>
-<p><code>pre-translate</code> (XYZ), <code>pre-rotate</code> (XYZ degrees, YXZ Euler order) and positive uniform <code>pre-scale</code> bake a transform during cooking. Rotation updates the covariance and SH appearance as well as positions. Node transforms apply afterwards. For an upside-down capture, a pre-rotation of <code>[180, 0, 0]</code> may be appropriate; do not repeat that correction on the node. These fields are also available in Studio's Gaussian asset inspector.</p>
+<h2 id="orient-a-capture">Orient a capture</h2>
+<p>Gaussian PLY and binary <code>.splat</code> imports default to right/down/forward (RDF). The importer rotates the capture 180° around X to reach right/up/back (RUB). SPZ preserves its stored axes.</p>
+<p>Binary <code>.splat</code> files carry no axis metadata. In Studio, select the source in the Project browser and check <strong>Source axes</strong>. Keep <strong>Y down (RDF)</strong> for the Houseplant tutorial. Choose <strong>Y up (RUB)</strong> for a file already in HARFANG coordinates, then click <strong>Apply Gaussian import</strong>. This saves <code>"splat-axes": "rub"</code> in the default import profile.</p>
+<p>If you previously corrected a Y-down <code>.splat</code> by hand, recompile it and remove that extra half-turn from the import settings, node or script. Existing HGS2 assets keep their orientation until rebuilt.</p>
+<p>Use <code>pre-translate</code> (XYZ), <code>pre-rotate</code> (XYZ degrees, YXZ Euler order) and positive uniform <code>pre-scale</code> for additional placement adjustments. Studio exposes these fields in the Gaussian asset inspector. Rotation updates the covariance and SH appearance as well as positions. Node transforms apply afterwards.</p>
 <h2 id="add-a-scene-component">Add a scene component</h2>
 <p>Load the asset once into <a href="../api/cpython/classes.html#pipelineresources">PipelineResources</a>. Components can share that reference while retaining independent transforms, enabled states and opacity.</p>
 <div class="codehilite"><pre><span></span><code><span class="n">hg</span><span class="p">.</span><span class="n">AddAssetsFolder</span><span class="p">(</span><span class="s2">&quot;resources_compiled&quot;</span><span class="p">)</span>

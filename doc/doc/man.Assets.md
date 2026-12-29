@@ -51,7 +51,36 @@ Key            | Description                        | Possible Values         | 
 `max-size`     | Resize input if any axis exceeds the specified limit. | - | 16384
 `compression`  | Explicit compression format. | `RAW`, `BC1`, `BC2`, `BC3`, `BC4`, `BC5`, `BC6H`, `BC7` | `RAW`
 `generate-mips` | Generate mip levels. | `true`/`false` | `true`
-`generate-probe` | For HDR latlong envmap, generate radiance/irradiance probes. | `true`/`false` | `false`
+`generate-probe` | Generate radiance and irradiance cubemaps from an HDR environment. | `true`/`false` | `false`
+`max-probe-size` | Face size in pixels for the generated cubemaps. | Use a power of two, typically 256 | 512
+`radiance-edge-fixup` | Warp the radiance filter at cube edges to reduce seams. | `true`/`false` | `false`
+
+### Image-based lighting probes
+
+**Use 256 px per face as a starting point for `pbr.hps`.** Keep this size consistent when comparing materials or switching probes. Changing it can change the width of reflections even when the HDR image and material roughness stay the same. The setting controls each cube face, independently of the source image dimensions and the texture's `max-size`.
+
+**Rough surfaces can reflect black with large probes.** The current probe compiler writes at most nine radiance levels. The original `pbr.hps` can request a level beyond the last one stored. The calibrated `openpbr.hps` bounds this lookup for the standard compiler settings. Larger faces can still change the reflection.
+
+256 px per face | 512 px per face
+----------------|----------------
+![All twelve metals reflect the HDR environment](/images/docs/${HG_VERSION}/pbr-probe-256.png) | ![The last three metals reflect black against the black background](/images/docs/${HG_VERSION}/pbr-probe-512.png)
+
+Both captures use `pbr.hps` in Forward on Metal with the same HDR and no direct light. The bottom row has roughness 0.8, 0.9, 0.95 and 1 from left to right. At 512 px the last three spheres blend into the black background. The same issue occurred at 1024 px.
+
+In **Harfang Studio**, select the source HDR in the resource browser. Under **Probe (IBL)**, enable **Generate Probe**, set **Max Size** to **256** and click **Apply**. Let the asset compiler rebuild the probe. Generating a new HDR from the scene or the viewport camera writes **1024** to the probe metadata, including when overwriting a previous capture. Check the setting again after each capture.
+
+For a command-line build, place the following settings in the source file's `.meta` alongside the HDR, for example `courtyard.hdr.meta`. Merge them into the profile used for the build. Recompile with [man.AssetCompiler] and check the same rough material under the same lighting.
+
+```json
+{
+    "profiles": {
+        "default": {
+            "generate-probe": true,
+            "max-probe-size": 256
+        }
+    }
+}
+```
 
 ### Geometry
 

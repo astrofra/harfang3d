@@ -46,12 +46,13 @@ enum ForwardPipelineUniformValue {
 	UV_ViewProjUnjittered, // for TAA
 	UV_AAAParams, // [0].x: ssgi ratio, [0].y: ssr ratio, [0].z: temporal AA weight, [0].w: motion blur strength
 				  // [1].x: exposure,   [1].y: 1/gamma,   [1].z: sample count,       [1].w: screen-space ray max len
-				  // [2].x: spec weight [2].y: sharpen
+				  // [2].x: spec weight [2].y: sharpen [2].z: linear tone mapping
 
 	UV_MainInvView,
 	UV_ProbeMatrix,
 	UV_InvProbeMatrix,
 	UV_ProbeData, // x: type (0: sphere 1: cube) y: parallax
+	UV_ForwardPass, // x: mesh pass, y: RGB output encoding, zw: reserved
 
 	UV_Count
 };
@@ -177,12 +178,19 @@ void UpdateForwardPipelineProbe(
 void UpdateForwardPipelineNoise(ForwardPipeline &pipeline, Texture noise) { pipeline.uniform_textures[UT_NoiseMap].texture = noise; }
 void UpdateForwardPipelineAO(ForwardPipeline &pipeline, Texture ao) { /*pipeline.uniform_textures[UT_AmbientOcclusion].texture = ao;*/ }
 
+void UpdateForwardPipelinePass(ForwardPipeline &pipeline, float role, float encoding) {
+	__ASSERT__((role == 0.f && encoding == 0.f) || ((role == 1.f || role == 2.f) && (encoding == 1.f || encoding == 2.f)));
+	auto &value = pipeline.uniform_values[UV_ForwardPass].value;
+	value[0] = role;
+	value[1] = encoding;
+}
+
 //
 static float backbuffer_ratio[bgfx::BackbufferRatio::Count] = {1.f, 2.f, 4.f, 8.f, 16.f, 0.5f};
 
 void UpdateForwardPipelineAAA(ForwardPipeline &pipeline, const iRect &rect, const Mat4 &view, const Mat44 &proj, const Mat4 &prv_view, const Mat44 &prv_proj,
 	const Vec2 &jitter, bgfx::BackbufferRatio::Enum ssgi_ratio, bgfx::BackbufferRatio::Enum ssr_ratio, float temporal_aa_weight, float motion_blur_strength,
-	float exposure, float gamma, int sample_count, float max_distance, float specular_weight, float sharpen) {
+	float exposure, float gamma, int sample_count, float max_distance, float specular_weight, float sharpen, ForwardPipelineAAAToneMappingOperator tone_mapping) {
 	pipeline.uniform_values[UV_Projection].value = {1.f / proj.m[0][0], 1.f / proj.m[1][1], proj.m[2][2], proj.m[2][3]};
 
 	memcpy(pipeline.uniform_values[UV_ViewProjUnjittered].value.data(), to_bgfx(proj * view).data(), sizeof(float) * 16);
@@ -192,7 +200,7 @@ void UpdateForwardPipelineAAA(ForwardPipeline &pipeline, const iRect &rect, cons
 	memcpy(pipeline.uniform_values[UV_MainInvProjection].value.data(), to_bgfx(Inverse(proj)).data(), sizeof(float) * 16);
 
 	pipeline.uniform_values[UV_AAAParams].value = {backbuffer_ratio[ssgi_ratio], backbuffer_ratio[ssr_ratio], temporal_aa_weight, motion_blur_strength,
-		exposure, 1.f / gamma, float(sample_count), max_distance, specular_weight, sharpen, 0.f, 0.f};
+		exposure, 1.f / gamma, float(sample_count), max_distance, specular_weight, sharpen, tone_mapping == FPAAATM_Linear ? 1.f : 0.f, 0.f};
 
 	memcpy(pipeline.uniform_values[UV_MainInvView].value.data(), to_bgfx(InverseFast(view)).data(), sizeof(float) * 16);
 }
@@ -475,6 +483,7 @@ ForwardPipeline CreateForwardPipeline(int shadow_map_resolution, bool spot_16bit
 		MakeUniformSetValue("uProbeMatrix", Mat4{}),
 		MakeUniformSetValue("uInvProbeMatrix", Mat4{}),
 		MakeUniformSetValue("uProbeData", Vec4{}),
+		MakeUniformSetValue("uForwardPass", Vec4::Zero),
 	};
 
 	__ASSERT__(pipeline.uniform_values.size() == UV_Count);

@@ -116,6 +116,9 @@ hg.SubmitGaussianSplats = function(first, viewport, view_state, instances, rende
     assert(hg.GetComputeCaps().renderer == expected_renderer, 'Unexpected actual tutorial renderer')
     local index = expected_model + 1
     assert(#instances == 1 and instances[1].id == index, 'Wrong model submitted after GUI switch')
+    if index == 1 then
+        assert(hg.GetY(instances[1].world).y > 0.999, 'Houseplant must not be flipped again at runtime')
+    end
     assert(hg.GetGaussianSplatCount(instances[1].model) == hg.GetGaussianSplatCount(loaded_models[index]))
     if submitted_data[index] then assert(submitted_data[index] == data, 'Render data must survive switching') end
     submitted_data[index] = data

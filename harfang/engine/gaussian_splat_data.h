@@ -40,10 +40,14 @@ struct GaussianSplatWriteStats {
 		max_quaternion_error{0};
 };
 
+// Only headerless .splat files need a choice of source frame.
+enum class GaussianSplatAxes : uint8_t { RDF, RUB };
+
 struct GaussianSplatImportOptions {
 	uint32_t max_count{GaussianSplatDefaultImportCount}; // 0 retains all source splats; positive values explicitly cap the import.
 	uint32_t sh_degree{3}; // maximum retained degree; never invents missing bands
 	bool normalize{false};
+	GaussianSplatAxes binary_axes{GaussianSplatAxes::RDF}; // RUB preserves already Y-up .splat coordinates.
 };
 
 struct GaussianSplatDataResult {
@@ -66,7 +70,8 @@ bool ConvertGaussianSplatToPLYFrame(float *record, size_t float_count);
 GaussianSplatDataResult ImportGaussianSplatSPZ(const Data &input, const GaussianSplatImportOptions &options = {});
 GaussianSplatDataResult ImportGaussianSplatSPZFromFile(const char *path, const GaussianSplatImportOptions &options = {});
 
-// Strict headerless 32-byte .splat import: LE float32 position/linear scale, RGBA and packed WXYZ bytes.
+// Headerless 32-byte .splat: LE float32 position/linear scale, RGBA and packed WXYZ bytes.
+// The default RDF input is rotated to RUB before computing bounds, just like Gaussian PLY.
 GaussianSplatDataResult ImportGaussianSplatBinary(const Data &input, const GaussianSplatImportOptions &options = {});
 GaussianSplatDataResult ImportGaussianSplatBinaryFromFile(const char *path, const GaussianSplatImportOptions &options = {});
 

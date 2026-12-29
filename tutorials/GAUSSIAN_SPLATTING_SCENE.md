@@ -1,5 +1,7 @@
 # Gaussian splats in the scene graph
 
+To inspect a single plant in Studio, open [gaussian_splatting/gsplat0.scn](resources/gaussian_splatting/gsplat0.scn) in the tutorial project. The model path `gaussian_splatting/source/plant.hgs` is relative to the asset root. The [binary SPLAT source](resources/gaussian_splatting/ATTRIBUTION.md) uses Y down. The [importer converts it to Y up](../specifications/SPECS_GAUSSIAN_SPLATTING_HGS2.md#binary-splat-coordinates). Recompile with the updated tools and leave both import and node rotations at zero.
+
 [gaussian_splatting_scene.lua](gaussian_splatting_scene.lua) demonstrates the `GaussianSplat` node component in the **classic forward pipeline**. Three Houseplant nodes share one cached asset. Two start in view, alongside an opaque floor and moving blue cube; the third starts far outside the camera frustum. An ImGui panel controls their common parent, separation, opacity, culling and explicit point preview.
 
 The cube moves between the plants with `x = separation * sin(phase)` and `z = 0.8 * cos(phase)`. This path crosses both plant volumes, alternating in front and behind them over a roughly nine-second cycle. It follows the same parent transform as the plants. Pause its motion to inspect the opaque mesh/Gaussian depth interaction at a particular position.
@@ -41,13 +43,13 @@ local scene = hg.Scene()
 local asset = hg.LoadGaussianSplatAssetFromAssets("gaussian_splatting/source/plant.hgs", resources)
 
 local node = scene:CreateNode("Plant")
-node:SetTransform(scene:CreateTransform(hg.Vec3(0, 0, 0), hg.Vec3(math.pi, 0, 0)))
+node:SetTransform(scene:CreateTransform(hg.Vec3(0, 0, 0)))
 node:SetGaussianSplat(scene:CreateGaussianSplat(asset))
 node:GetGaussianSplat():SetOpacity(0.8)
 -- node:GetTransform():SetParent(parent_node) applies the parent transform too.
 ```
 
-Houseplant's source is -Y up, so each plant receives a 180-degree X rotation. **Lua transform angles are radians**: use `math.pi`, or `hg.Deg(180)`. Serialized scene JSON uses degrees. Native Gaussian rendering supports positive, uniform world scale; nonuniform or mirrored transforms are unsupported.
+Use node rotations for scene placement. Lua transform angles are in radians and serialized scene JSON uses degrees. Native Gaussian rendering supports positive, uniform world scale. Nonuniform or mirrored transforms are unsupported.
 
 Keep one context per camera/rendering consumer and pass it to the forward submission each frame:
 

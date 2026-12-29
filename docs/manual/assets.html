@@ -76,6 +76,7 @@
 <li><a href="#resource-formats">Resource Formats</a></li>
 <li><a href="#fine-tuning-resource-compilation">Fine-tuning Resource Compilation</a><ul>
 <li><a href="#texture">Texture</a></li>
+<li><a href="#image-based-lighting-probes">Image-based lighting probes</a></li>
 <li><a href="#geometry">Geometry</a></li>
 </ul>
 </li>
@@ -184,12 +185,54 @@
 </tr>
 <tr>
 <td><code>generate-probe</code></td>
-<td>For HDR latlong envmap, generate radiance/irradiance probes.</td>
+<td>Generate radiance and irradiance cubemaps from an HDR environment.</td>
+<td><code>true</code>/<code>false</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>max-probe-size</code></td>
+<td>Face size in pixels for the generated cubemaps.</td>
+<td>Use a power of two, typically 256</td>
+<td>512</td>
+</tr>
+<tr>
+<td><code>radiance-edge-fixup</code></td>
+<td>Warp the radiance filter at cube edges to reduce seams.</td>
 <td><code>true</code>/<code>false</code></td>
 <td><code>false</code></td>
 </tr>
 </tbody>
 </table>
+<h3 id="image-based-lighting-probes">Image-based lighting probes</h3>
+<p><strong>Use 256 px per face as a starting point for <code>pbr.hps</code>.</strong> Keep this size consistent when comparing materials or switching probes. Changing it can change the width of reflections even when the HDR image and material roughness stay the same. The setting controls each cube face, independently of the source image dimensions and the texture's <code>max-size</code>.</p>
+<p><strong>Rough surfaces can reflect black with large probes.</strong> The current probe compiler writes at most nine radiance levels. The original <code>pbr.hps</code> can request a level beyond the last one stored. The calibrated <code>openpbr.hps</code> bounds this lookup for the standard compiler settings. Larger faces can still change the reflection.</p>
+<table>
+<thead>
+<tr>
+<th>256 px per face</th>
+<th>512 px per face</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="All twelve metals reflect the HDR environment" src="../images/docs/3.3.2/pbr-probe-256.png"></td>
+<td><img alt="The last three metals reflect black against the black background" src="../images/docs/3.3.2/pbr-probe-512.png"></td>
+</tr>
+</tbody>
+</table>
+<p>Both captures use <code>pbr.hps</code> in Forward on Metal with the same HDR and no direct light. The bottom row has roughness 0.8, 0.9, 0.95 and 1 from left to right. At 512 px the last three spheres blend into the black background. The same issue occurred at 1024 px.</p>
+<p>In <strong>Harfang Studio</strong>, select the source HDR in the resource browser. Under <strong>Probe (IBL)</strong>, enable <strong>Generate Probe</strong>, set <strong>Max Size</strong> to <strong>256</strong> and click <strong>Apply</strong>. Let the asset compiler rebuild the probe. Generating a new HDR from the scene or the viewport camera writes <strong>1024</strong> to the probe metadata, including when overwriting a previous capture. Check the setting again after each capture.</p>
+<p>For a command-line build, place the following settings in the source file's <code>.meta</code> alongside the HDR, for example <code>courtyard.hdr.meta</code>. Merge them into the profile used for the build. Recompile with <a href="assetcompiler.html">Compiling to Assets</a> and check the same rough material under the same lighting.</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"profiles"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"generate-probe"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"max-probe-size"</span><span class="p">:</span><span class="w"> </span><span class="mi">256</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
 <h3 id="geometry">Geometry</h3>
 <table>
 <thead>

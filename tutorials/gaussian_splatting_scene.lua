@@ -33,8 +33,7 @@ local function main()
 	parent:SetTransform(scene:CreateTransform())
 	local function add_plant(name, position)
 		local node = scene:CreateNode(name)
-		-- The source is -Y up. Lua transform angles are radians (scene JSON uses degrees).
-		node:SetTransform(scene:CreateTransform(position, hg.Vec3(math.pi, 0, 0)))
+		node:SetTransform(scene:CreateTransform(position))
 		node:GetTransform():SetParent(parent)
 		node:SetGaussianSplat(scene:CreateGaussianSplat(model))
 		return node

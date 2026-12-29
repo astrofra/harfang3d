@@ -234,6 +234,31 @@ class GaussianAssetTests(unittest.TestCase):
         self.assertFalse(self.hgs.exists())
         self.assertTrue((self.compiled / 'plant.splat').exists())
 
+    def test_binary_axes_profile_inheritance_and_cache(self):
+        source = self.source / 'plant.SPLAT'
+        source.write_bytes(native.splat_bytes())
+        self.meta = source.with_suffix('.SPLAT.meta')
+        self.hgs = self.compiled / 'plant.hgs'
+        profiles = {'default': {'type': 'gaussian-splat', 'storage': 'float32', 'splat-axes': 'rub'},
+                    'preview': {'splat-axes': 'rdf'}}
+        self.meta.write_text(json.dumps({'profiles': profiles}))
+        # Switch profiles without touching the source or its metadata.
+        for profile, sign in [('default', 1), ('preview', -1), ('inherited', 1)]:
+            self.invoke('-profile', profile)
+            data = native.read_hgs(self.hgs)
+            native.require_sequence(data['base'][4][:3], (1, sign, 8 * sign), profile)
+            stamp = self.hgs.stat().st_mtime_ns
+            self.invoke('-profile', profile)
+            self.assertEqual(self.hgs.stat().st_mtime_ns, stamp)
+        for axes in ('xyz', '', True, 1):
+            self.metadata(**{'splat-axes': axes})
+            self.assertIn('InvalidGaussianSplatMetadata', self.invoke(success=False))
+        # The PLY and SPZ decoders have independent coordinate conventions.
+        self.meta = self.ply.with_suffix('.ply.meta')
+        source.with_suffix('.SPLAT.meta').unlink()
+        self.metadata(**{'splat-axes': 'rub'})
+        self.assertIn('InvalidGaussianSplatMetadata', self.invoke(success=False))
+
     def test_conversion_matches_native_tool_and_incremental_rebuild(self):
         nested = self.source / 'nested folder'
         nested.mkdir()

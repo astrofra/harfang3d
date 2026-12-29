@@ -20,6 +20,7 @@
 #include "engine/assets_rw_interface.h"
 #include "engine/forward_pipeline.h"
 #include "engine/lua_script_parameters.h"
+#include "engine/meta.h"
 #include "engine/scene_forward_pipeline.h"
 #include "engine/scene_lua_vm.h"
 #if HG_ENABLE_BULLET3_SCENE_PHYSICS || HG_ENABLE_TAU_SCENE_PHYSICS
@@ -1177,7 +1178,42 @@ static void test_GaussianSceneResource() {
 	TEST_CHECK(GetGaussianSplatCount(borrowed) == 2);
 }
 
+static void test_AAADisplaySettings() {
+	const auto path = test::CreateTempFilepath();
+	ForwardPipelineAAAConfig config;
+	TEST_CHECK(config.tone_mapping_operator == FPAAATM_Reinhard);
+	config.tone_mapping_operator = FPAAATM_Linear;
+	config.exposure = 1.25f;
+	config.gamma = 2.f;
+	TEST_ASSERT(SaveForwardPipelineAAAConfigToFile(path.c_str(), config));
+
+	ForwardPipelineAAAConfig loaded;
+	TEST_ASSERT(LoadForwardPipelineAAAConfigFromFile(path.c_str(), loaded));
+	TEST_CHECK(loaded.tone_mapping_operator == FPAAATM_Linear);
+	TEST_CHECK(loaded.exposure == config.exposure && loaded.gamma == config.gamma);
+
+	auto js = LoadJsonFromFile(path.c_str());
+	TEST_CHECK(js["tone_mapping_operator"] == "linear");
+	js.erase("tone_mapping_operator");
+	TEST_ASSERT(SaveJsonToFile(js, path.c_str()));
+	TEST_ASSERT(LoadForwardPipelineAAAConfigFromFile(path.c_str(), loaded));
+	TEST_CHECK(loaded.tone_mapping_operator == FPAAATM_Reinhard);
+
+	js["tone_mapping_operator"] = "unknown";
+	TEST_ASSERT(SaveJsonToFile(js, path.c_str()));
+	TEST_CHECK(!LoadForwardPipelineAAAConfigFromFile(path.c_str(), loaded));
+	js["tone_mapping_operator"] = "reinhard";
+	js["gamma"] = 0;
+	TEST_ASSERT(SaveJsonToFile(js, path.c_str()));
+	TEST_CHECK(!LoadForwardPipelineAAAConfigFromFile(path.c_str(), loaded));
+	TEST_CHECK(loaded.gamma == config.gamma);
+	config.exposure = std::numeric_limits<float>::infinity();
+	TEST_CHECK(!SaveForwardPipelineAAAConfigToFile(path.c_str(), config));
+	Unlink(path.c_str());
+}
+
 void test_scene() {
+	test_AAADisplaySettings();
 	test_GaussianMalformedScene();
 	test_GaussianSceneResource();
 	test_GaussianSceneComponent();

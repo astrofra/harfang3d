@@ -1,6 +1,14 @@
 # Forward pipeline pass context for material shaders
 
-Proposed on 2026-12-28 for HARFANG 3.5.0 at `590f2f5`. The measurements below use the existing Metal renderer. The uniform and shader changes are a proposal.
+Baseline recorded on 2026-12-28 for HARFANG 3.5.0 at `590f2f5`. The pass context and stock shader changes have since been implemented and [checked on Metal](#implementation-check). The original measurements and code links in the failure analysis refer to the baseline revision.
+
+## Implementation check
+
+The original mixed scene now produces pre-TAA RGB values of **0.25, 0.25 and 0.125** with and without tone mapping. The [copy output](img/forward-pass-aaa-copy-fixed.png) reads 64, 64 and 32. The [composited output](img/forward-pass-aaa-composited-fixed.png) reads 123, 123 and 94. The classic PNG matched the original byte for byte.
+
+The [Blender comparison under direct light](ROADMAP_OPENPBR_SHADER.md#matched-direct-light) provides an independent check on the partially opaque tutorial mirror. AAA, Cycles and EEVEE agree on the median RGB of the central patch. Classic forward still blends gamma-encoded values and produces a darker result. Any change to that behavior needs a separate compatibility decision.
+
+With `HG_BUILD_TESTS=ON`, build [`test_forward_color`](../harfang/tests/forward_color.cpp) and run it with the asset root containing the compiled `core/` folder. This graphical test submits classic, AAA and classic views on the same pipeline in one frame. It checks PBR and default, alpha and additive blending, a non-black destination, an HDR source above 1 and all four shadow combinations. The Metal run failed with the original shader binaries and passed after rebuilding the core package. Skinned draws, custom shader diagnostics and other backends still require qualification.
 
 ## Decision
 
@@ -12,16 +20,16 @@ This change can ship independently of [OpenPBR](ROADMAP_OPENPBR_SHADER.md#render
 
 ## Where the information is lost
 
-[Scene collection](../harfang/engine/scene.cpp#L353-L366) routes a mesh to the transparent list when `GetMaterialBlendMode(*mat) != BM_Opaque`. A material with `BM_Alpha` and opacity 1 still takes this route. The renderer knows the list, but [program selection](../harfang/engine/scene_forward_pipeline.cpp#L520-L541) only uses the pipeline stage and shadow slots.
+[Scene collection](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene.cpp#L353-L366) routes a mesh to the transparent list when `GetMaterialBlendMode(*mat) != BM_Opaque`. A material with `BM_Alpha` and opacity 1 still takes this route. The renderer knows the list, but [program selection](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene_forward_pipeline.cpp#L520-L541) only uses the pipeline stage and shadow slots.
 
-| Scene submission | Mesh list | Existing stage and configuration | Required RGB output | Proposed `uForwardPass.xy` |
+| Scene submission | Mesh list | Existing stage and configuration | Required RGB output | Implemented `uForwardPass.xy` |
 | --- | --- | --- | --- | --- |
-| [Classic](../harfang/engine/scene_forward_pipeline.cpp#L960-L997) | Opaque | `FPS_Basic` 1–4 | Legacy display encoding | `(1, 1)` |
-| [Classic](../harfang/engine/scene_forward_pipeline.cpp#L1008-L1029) | Transparent | `FPS_Basic` 1–4 | Legacy display encoding | `(2, 1)` |
-| [AAA](../harfang/engine/scene_forward_pipeline.cpp#L766-L792) | Opaque | `FPS_Advanced` 5–8 | Scene-linear HDR | `(1, 2)` |
-| [AAA](../harfang/engine/scene_forward_pipeline.cpp#L815-L838) | Transparent | `FPS_Basic` 1–4 | Scene-linear HDR | `(2, 2)` |
+| [Classic](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene_forward_pipeline.cpp#L960-L997) | Opaque | `FPS_Basic` 1–4 | Legacy display encoding | `(1, 1)` |
+| [Classic](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene_forward_pipeline.cpp#L1008-L1029) | Transparent | `FPS_Basic` 1–4 | Legacy display encoding | `(2, 1)` |
+| [AAA](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene_forward_pipeline.cpp#L766-L792) | Opaque | `FPS_Advanced` 5–8 | Scene-linear HDR | `(1, 2)` |
+| [AAA](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene_forward_pipeline.cpp#L815-L838) | Transparent | `FPS_Basic` 1–4 | Scene-linear HDR | `(2, 2)` |
 
-Today [PBR](../core-package/core/shader/pbr_fs.sc#L281-L295) and [default](../core-package/core/shader/default_fs.sc#L227-L241) apply `pow(rgb, 1/2.2)` whenever the color variant lacks `FORWARD_PIPELINE_AAA`. Three rows share that basic variant. In the last row, the GPU blends encoded source RGB with linear destination RGB in [`aaa.frame_hdr_fb`](../harfang/engine/scene_forward_pipeline.cpp#L242-L246). TAA and bloom already receive the wrong values. [Final compositing](../core-package/core/shader/compositing_fs.sc#L100-L120) then applies its own display transform. Switching to the [copy path](../core-package/core/shader/copy_fs.sc) leaves the blend error in place.
+In the baseline, [PBR](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/core-package/core/shader/pbr_fs.sc#L281-L295) and [default](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/core-package/core/shader/default_fs.sc#L227-L241) apply `pow(rgb, 1/2.2)` whenever the color variant lacks `FORWARD_PIPELINE_AAA`. Three rows share that basic variant. In the last row, the GPU blends encoded source RGB with linear destination RGB in [`aaa.frame_hdr_fb`](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene_forward_pipeline.cpp#L242-L246). TAA and bloom already receive the wrong values. [Final compositing](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/core-package/core/shader/compositing_fs.sc#L100-L120) then applies its own display transform. Switching to the [copy path](../core-package/core/shader/copy_fs.sc) leaves the blend error in place.
 
 ## Measured failure and reference
 
@@ -59,9 +67,9 @@ The second check uses a fresh [`default.hps`](../core-package/core/shader/defaul
 
 1. Compile [core](../core-package/core) and [materials](../tutorials/resources/materials) under one asset root with `assetc -api MTL -platform osx`. Load [`materials.scn`](../tutorials/resources/materials/materials.scn) through the C++ SDK. Keep `Camera`, `bricks`, `wood_planks` and `rocks`. Disable every other node, including the light and plane. Clear to black with alpha 1.
 2. Set the camera position to `(0, 0, -2.25)`. Keep its lens. In the order above, place the spheres at x = −1, 0, 1 with y = z = 0, zero rotation and the original scale of 0.9. Use the horizontal FOV option of `SubmitSceneToPipeline`.
-3. Create fresh `core/shader/pbr.hps` materials without textures. Set `uBaseOpacityColor = (0, 0, 0, alpha)`, `uOcclusionRoughnessMetalnessColor = (0, 0.5, 0, 1)` and `uSelfColor = (E, E, E, 1)`. [Zero occlusion removes lighting before emission is added](../core-package/core/shader/pbr_fs.sc#L265-L271). For the mixed run use `E = 0.25` everywhere and the blend modes and opacities above. For the reference use `BM_Opaque` and alpha 1 everywhere. Update each material's program variant.
+3. Create fresh `core/shader/pbr.hps` materials without textures. Set `uBaseOpacityColor = (0, 0, 0, alpha)`, `uOcclusionRoughnessMetalnessColor = (0, 0.5, 0, 1)` and `uSelfColor = (E, E, E, 1)`. [Zero occlusion removes lighting before emission is added](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/core-package/core/shader/pbr_fs.sc#L265-L271). For the mixed run use `E = 0.25` everywhere and the blend modes and opacities above. For the reference use `BM_Opaque` and alpha 1 everywhere. Update each material's program variant.
 4. Render 16 frames at fixed scene time into 720 × 240 RGBA8 with D24, no MSAA and no hardware sRGB conversion. In AAA use half-resolution SSGI and SSR, sample count 2, TAA weight 1, exposure 1 and gamma 2.2. Set sharpening, motion blur, bloom intensity and depth-of-field focus length to zero. Run with `use_tonemapping` both off and on.
-5. At frame 15 copy `aaa.frame_hdr` to an RGBA16F readback texture after `SFPP_Transparent` and before [TAA](../harfang/engine/scene_forward_pipeline.cpp#L840-L847). On Metal the probe scheduled a bgfx blit at the start of the next view. Also read the final RGBA8 target after submission. Wait for both readbacks. Sample `(160, 120)`, `(360, 120)` and `(560, 120)`. The PNGs contain final RGB only.
+5. At frame 15 copy `aaa.frame_hdr` to an RGBA16F readback texture after `SFPP_Transparent` and before [TAA](https://github.com/astrofra/harfang3d/blob/590f2f560deb1729077d03785249c57f4bb15e7e/harfang/engine/scene_forward_pipeline.cpp#L840-L847). On Metal the probe scheduled a bgfx blit at the start of the next view. Also read the final RGBA8 target after submission. Wait for both readbacks. Sample `(160, 120)`, `(360, 120)` and `(560, 120)`. The PNGs contain final RGB only.
 
 Two independent runs on Apple M3 Pro, macOS 14.1, Metal produced identical PNGs and, where captured, identical RGBA16F buffers for each case. Both AAA presentation modes produced the same PBR HDR samples. The mixed AAA runs loaded configurations 0, 5 and 1. Classic loaded 1. Other backends remain untested.
 
@@ -87,14 +95,14 @@ gl_FragColor = vec4(ForwardEncodeRGB(color), opacity);
 
 Apply the helper once after lighting, emission and fog. Preserve input texture decoding, opacity, discard tests, blend factors, premultiplication conventions and depth state. Attribute configuration 0 and shadow configuration 9 keep their existing `FORWARD_PIPELINE_AAA_PREPASS` and `DEPTH_ONLY` branches, with a neutral context and no color conversion.
 
-The renderer chooses the encoding from the submission path. A caller-supplied floating-point target in classic mode retains the classic convention. AAA always requests linear mesh output, including when the final step copies to the destination. A future classic linear-output option would need an explicit API decision.
+The renderer chooses the encoding from the submission path. A caller-supplied floating-point target in classic mode retains the classic convention. AAA always requests linear mesh output, including when the final step copies to the destination. Both [proposed display profiles](SPECS_FORWARD_AAA_COLOR_CALIBRATION.md#recommended-default) operate after blending and leave this requirement unchanged. A future classic linear-output option would need an explicit API decision.
 
 ## Implementation boundaries
 
-1. **Allocate once per pipeline.** In [`forward_pipeline.cpp`](../harfang/engine/forward_pipeline.cpp#L446-L480), append `UV_ForwardPass` before `UV_Count` and a matching `MakeUniformSetValue("uForwardPass", Vec4::Zero)` after `uProbeData`. Keep the size assertion and the existing [destruction path](../harfang/engine/render_pipeline.cpp#L2617-L2628). Use an internal setter with named role and encoding values. Leave public enums and serialized assets unchanged.
-2. **Scope the value to each color block.** In [`SubmitClassicScene`](../harfang/engine/scene_forward_pipeline.cpp#L960-L1030) and [`SubmitAAAScene`](../harfang/engine/scene_forward_pipeline.cpp#L766-L843), set the table entry before drawing either mesh list. Cover both `DrawModelDisplayLists` and `DrawSkinnedModelDisplayLists`. Restore neutral on scope exit, including empty lists and early returns. The optional Gaussian insertion, shadow generators, attribute pass and post-processing stay outside these scopes. Keep shadow preparation const.
+1. **Allocate once per pipeline.** In [`forward_pipeline.cpp`](../harfang/engine/forward_pipeline.cpp#L454-L488), append `UV_ForwardPass` before `UV_Count` and a matching `MakeUniformSetValue("uForwardPass", Vec4::Zero)` after `uProbeData`. Keep the size assertion and the existing [destruction path](../harfang/engine/render_pipeline.cpp#L2617-L2628). Use an internal setter with named role and encoding values. Leave public enums and serialized assets unchanged.
+2. **Scope the value to each color block.** In [`SubmitClassicScene`](../harfang/engine/scene_forward_pipeline.cpp#L1002-L1073) and [`SubmitAAAScene`](../harfang/engine/scene_forward_pipeline.cpp#L809-L885), set the table entry before drawing either mesh list. Cover both `DrawModelDisplayLists` and `DrawSkinnedModelDisplayLists`. Restore neutral on scope exit, including empty lists and early returns. The optional Gaussian insertion, shadow generators, attribute pass and post-processing stay outside these scopes. Keep shadow preparation const.
 3. **Bind on every draw.** Update the existing value in `pipeline.uniform_values` in place. [Material binding](../harfang/engine/render_pipeline.cpp#L2040-L2082) precedes [pipeline uniform submission](../harfang/engine/render_pipeline.cpp#L1906-L1923). Preserve this order. A single bgfx uniform write at view setup cannot guarantee that every draw receives it. Avoid per-mesh allocation and process-wide mutable state.
-4. **Update the two stock fragment shaders.** Replace only their final RGB conversion. Retain the [configuration definitions](../harfang/engine/forward_pipeline.cpp#L394-L416) and all feature flags. Keep screen-space lighting behind its existing compile-time guards. The [AAA attribute pass](../harfang/engine/scene_forward_pipeline.cpp#L650-L670) only covers opaque meshes. Selecting `FPS_Advanced` for a transparent surface could apply reflections and indirect lighting computed for the surface behind it.
+4. **Update the two stock fragment shaders.** Replace only their final RGB conversion. Retain the [configuration definitions](../harfang/engine/forward_pipeline.cpp#L403-L425) and all feature flags. Keep screen-space lighting behind its existing compile-time guards. The [AAA attribute pass](../harfang/engine/scene_forward_pipeline.cpp#L690-L712) only covers opaque meshes. Selecting `FPS_Advanced` for a transparent surface could apply reflections and indirect lighting computed for the surface behind it.
 5. **Ship matching assets.** Edit the canonical core package, synchronize [the tutorial copy](../tutorials/resources/core) with `cmake -DMODE=UPDATE -P tools/sync_core_package.cmake`, then run `cmake -P tools/sync_core_package.cmake` and rebuild affected assets. Audit independent shader copies under `physics-qa/assets` and `tutorials/resources/shaders` separately.
 
 Pass identity belongs to submission. Inferring it from opacity, shadow flags, view numbers or `uAAAParams` breaks when materials, views or pipelines are reused. A material toggle would require callers to update or duplicate shared materials. Adding four AAA transparent shadow configurations would raise PBR from 320 to 448 compiled pairs per backend for a choice that is constant across the draw.
@@ -113,7 +121,7 @@ Call out the visual change for projects that tuned transparent emission or tint 
 
 ## Acceptance tests
 
-The following checks are proposed for implementation. The captures above establish the failing baseline.
+Use these checks for release qualification. The captures above retain the failing baseline alongside the implementation results.
 
 | Check | Release criterion |
 | --- | --- |
@@ -124,4 +132,4 @@ The following checks are proposed for implementation. The captures above establi
 | Stock and custom shaders | Run the PBR fixture, the [default shader check](#two-additional-checks) and a custom shader using the same helpers. Check the [existing textured scene](ROADMAP_OPENPBR_SHADER.md#textured-materials-and-transparency) for indirect changes through bloom, reflections and temporal history. |
 | Build and cost | Compile all ten configurations per supported backend. Keep PBR at 32 feature variants × 10 configurations = 320 vertex/fragment pairs per backend. Add no sampler, render target, view or draw. Measure CPU submission and GPU time on an unchanged scene and a transparency-heavy scene. Report the cost of the additional `vec4` binding and any backend limits. |
 
-Qualify each backend separately. Attach mixed-scene captures and raw HDR samples from the updated renderer before marking the defect fixed.
+Qualify each backend separately and retain its mixed-scene captures and raw HDR samples.

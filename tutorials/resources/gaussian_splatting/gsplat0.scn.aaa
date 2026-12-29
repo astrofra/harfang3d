@@ -1,0 +1,36 @@
+{
+	"bloom_bias": 0.5,
+	"bloom_intensity": 0.10000000149011612,
+	"bloom_threshold": 5.0,
+	"compositing_params0": [
+		0.0,
+		0.0,
+		0.0,
+		0.0
+	],
+	"compositing_params1": [
+		0.0,
+		0.0,
+		0.0,
+		0.0
+	],
+	"compositing_params2": [
+		0.0,
+		0.0,
+		0.0,
+		0.0
+	],
+	"compositing_params3": [
+		0.0,
+		0.0,
+		0.0,
+		0.0
+	],
+	"exposure": 1.0,
+	"gamma": 2.200000047683716,
+	"max_distance": 100.0,
+	"motion_blur": 1.0,
+	"sample_count": 2,
+	"taa_weight": 0.10000000149011612,
+	"z_thickness": 0.10000000149011612
+}

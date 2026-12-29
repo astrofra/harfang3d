@@ -285,13 +285,7 @@ void main() {
 	gl_FragData[0] = vec4(N_view.xyz, vProjPos.z);
 	gl_FragData[1] = vec4(velocity.xy, occ_rough_metal.y, 0.);
 #else // FORWARD_PIPELINE_AAA_PREPASS
-	// incorrectly apply gamma correction at fragment shader level in the non-AAA pipeline
-#if FORWARD_PIPELINE_AAA != 1
-	float gamma = 2.2;
-	color = pow(color, vec3_splat(1. / gamma));
-#endif // FORWARD_PIPELINE_AAA != 1
-
-	gl_FragColor = vec4(color, opacity);
+	gl_FragColor = vec4(ForwardEncodeRGB(color), opacity);
 #endif // FORWARD_PIPELINE_AAA_PREPASS
 #else
 	gl_FragColor = vec4_splat(0.0); // note: fix required to stop glsl-optimizer from removing the whole function body
