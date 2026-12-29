@@ -128,6 +128,7 @@ ForwardPipelineAAA
 ForwardPipelineAAAConfig
 ForwardPipelineAAAConfig_Constructor
 ForwardPipelineAAADebugBuffer
+ForwardPipelineAAAToneMappingOperator
 ForwardPipelineAAA_Flip
 ForwardPipelineFog_Constructor
 ForwardPipelineLightList
@@ -191,6 +192,7 @@ GeometryBuilder_AddVertex
 GeometryBuilder_Clear
 GeometryBuilder_Constructor
 GeometryBuilder_Make
+GetBuildSHA
 GetComputeBufferCount
 GetComputeCaps
 GetComputeFrameStats
@@ -213,6 +215,8 @@ GetMaterialSkinning
 GetMaterialSpecularUsesUV1
 GetNodePairContacts
 GetNodesInContact
+GetRendererName
+GetRendererType
 GetSceneAnimInfo
 GetSceneForwardPipelineFog
 GetScenePhysicsBackendName

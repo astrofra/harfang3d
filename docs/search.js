@@ -2226,6 +2226,12 @@ window.HG_SEARCH_INDEX = [
     "text": "Return the area of the volume."
   },
   {
+    "title": "GetBuildSHA",
+    "href": "api/cpython/functions.html#getbuildsha",
+    "kind": "function",
+    "text": ""
+  },
+  {
     "title": "GetCenter",
     "href": "api/cpython/functions.html#getcenter",
     "kind": "function",
@@ -2560,6 +2566,18 @@ window.HG_SEARCH_INDEX = [
     "href": "api/cpython/functions.html#getr",
     "kind": "function",
     "text": "See GetRotation."
+  },
+  {
+    "title": "GetRendererName",
+    "href": "api/cpython/functions.html#getrenderername",
+    "kind": "function",
+    "text": ""
+  },
+  {
+    "title": "GetRendererType",
+    "href": "api/cpython/functions.html#getrenderertype",
+    "kind": "function",
+    "text": ""
   },
   {
     "title": "GetRMatrix",
@@ -6444,6 +6462,12 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "ForwardPipelineAAAToneMappingOperator",
+    "href": "api/cpython/constants.html#forwardpipelineaaatonemappingoperator",
+    "kind": "enumeration",
+    "text": ""
+  },
+  {
     "title": "ForwardPipelineLightType",
     "href": "api/cpython/constants.html#forwardpipelinelighttype",
     "kind": "enumeration",
@@ -8826,6 +8850,12 @@ window.HG_SEARCH_INDEX = [
     "text": "Return the area of the volume."
   },
   {
+    "title": "GetBuildSHA",
+    "href": "api/lua/functions.html#getbuildsha",
+    "kind": "function",
+    "text": ""
+  },
+  {
     "title": "GetCenter",
     "href": "api/lua/functions.html#getcenter",
     "kind": "function",
@@ -9160,6 +9190,18 @@ window.HG_SEARCH_INDEX = [
     "href": "api/lua/functions.html#getr",
     "kind": "function",
     "text": "See GetRotation."
+  },
+  {
+    "title": "GetRendererName",
+    "href": "api/lua/functions.html#getrenderername",
+    "kind": "function",
+    "text": ""
+  },
+  {
+    "title": "GetRendererType",
+    "href": "api/lua/functions.html#getrenderertype",
+    "kind": "function",
+    "text": ""
   },
   {
     "title": "GetRMatrix",
@@ -13044,6 +13086,12 @@ window.HG_SEARCH_INDEX = [
     "text": ""
   },
   {
+    "title": "ForwardPipelineAAAToneMappingOperator",
+    "href": "api/lua/constants.html#forwardpipelineaaatonemappingoperator",
+    "kind": "enumeration",
+    "text": ""
+  },
+  {
     "title": "ForwardPipelineLightType",
     "href": "api/lua/constants.html#forwardpipelinelighttype",
     "kind": "enumeration",
@@ -15426,6 +15474,12 @@ window.HG_SEARCH_INDEX = [
     "text": "Return the area of the volume."
   },
   {
+    "title": "GetBuildSHA",
+    "href": "api/squirrel/functions.html#getbuildsha",
+    "kind": "function",
+    "text": ""
+  },
+  {
     "title": "GetCenter",
     "href": "api/squirrel/functions.html#getcenter",
     "kind": "function",
@@ -15760,6 +15814,18 @@ window.HG_SEARCH_INDEX = [
     "href": "api/squirrel/functions.html#getr",
     "kind": "function",
     "text": "See GetRotation."
+  },
+  {
+    "title": "GetRendererName",
+    "href": "api/squirrel/functions.html#getrenderername",
+    "kind": "function",
+    "text": ""
+  },
+  {
+    "title": "GetRendererType",
+    "href": "api/squirrel/functions.html#getrenderertype",
+    "kind": "function",
+    "text": ""
   },
   {
     "title": "GetRMatrix",
@@ -19640,6 +19706,12 @@ window.HG_SEARCH_INDEX = [
   {
     "title": "ForwardPipelineAAADebugBuffer",
     "href": "api/squirrel/constants.html#forwardpipelineaaadebugbuffer",
+    "kind": "enumeration",
+    "text": ""
+  },
+  {
+    "title": "ForwardPipelineAAAToneMappingOperator",
+    "href": "api/squirrel/constants.html#forwardpipelineaaatonemappingoperator",
     "kind": "enumeration",
     "text": ""
   },

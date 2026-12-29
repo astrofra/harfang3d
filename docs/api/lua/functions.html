@@ -9,7 +9,7 @@
 <body class="static-doc" data-root="../../">
 <div class="doc-layout">
 <aside class="doc-sidebar">
-<a class="doc-brand" href="../../index.html">Harfang<span class="doc-version">3.3.2</span></a>
+<a class="doc-brand" href="../../index.html">Harfang<span class="doc-version">4.0.0</span></a>
 <input id="doc-search" class="doc-search" type="search" placeholder="Search documentation">
 <div id="doc-search-results" class="doc-search-results"></div>
 <div class="doc-nav-title">Manual</div>
@@ -1111,6 +1111,11 @@ This function returns the backend current frame.</p>
 <div class="api-proto"><code>number</code> GetArea(<a href="classes.html#minmax">MinMax</a> minmax)</div>
 <div class="api-doc"><p>Return the area of the volume.</p></div>
 </section>
+<section class="api-entry" id="getbuildsha">
+<h2>GetBuildSHA <span class="api-kind">Function</span></h2>
+<div class="api-proto"><code>string</code> GetBuildSHA()</div>
+<div class="api-doc"></div>
+</section>
 <section class="api-entry" id="getcenter">
 <h2>GetCenter <span class="api-kind">Function</span></h2>
 <div class="api-proto"><a href="classes.html#vec3">Vec3</a> GetCenter(<a href="classes.html#minmax">MinMax</a> minmax)</div>
@@ -1404,6 +1409,16 @@ to the GLFW readers. <code>default</code> prefers a connected native controller.
 <div class="api-proto"><a href="classes.html#vec3">Vec3</a> GetR(<a href="classes.html#mat4">Mat4</a> m)</div>
 <div class="api-proto"><a href="classes.html#vec3">Vec3</a> GetR(<a href="classes.html#mat4">Mat4</a> m, <a href="constants.html#rotationorder">RotationOrder</a> rotation_order)</div>
 <div class="api-doc"><p>See <a href="#getrotation">GetRotation</a>.</p></div>
+</section>
+<section class="api-entry" id="getrenderername">
+<h2>GetRendererName <span class="api-kind">Function</span></h2>
+<div class="api-proto"><code>string</code> GetRendererName(<a href="constants.html#renderertype">RendererType</a> type)</div>
+<div class="api-doc"></div>
+</section>
+<section class="api-entry" id="getrenderertype">
+<h2>GetRendererType <span class="api-kind">Function</span></h2>
+<div class="api-proto"><a href="constants.html#renderertype">RendererType</a> GetRendererType()</div>
+<div class="api-doc"></div>
 </section>
 <section class="api-entry" id="getrmatrix">
 <h2>GetRMatrix <span class="api-kind">Function</span></h2>
@@ -5220,7 +5235,7 @@ positive Y points down, and triggers range from -1 (released) to +1 (fully press
 <div class="api-proto"><code>number</code> ZoomFactorToFov(<code>number</code> zoom_factor)</div>
 <div class="api-doc"><p>Convert from a zoom factor value in meters to a fov value in radian.</p></div>
 </section>
-<div class="doc-footer">Harfang 3.3.2 static documentation.</div>
+<div class="doc-footer">Harfang 4.0.0 static documentation.</div>
 </main>
 </div>
 <script src="../../search.js"></script>
