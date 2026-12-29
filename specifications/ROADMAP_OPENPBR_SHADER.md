@@ -2,7 +2,9 @@
 
 Started on 2026-12-28 for HARFANG 3.5.0, with a [legacy PBR baseline](#visual-baseline-for-the-existing-pbr-shader) reviewed at `590f2f5`. The [first opaque implementation](#mixed-scene-integration) runs in both paths on Metal. A [Blender comparison](#blender-reference) covers the tutorial grid under direct light. The [HDR probe calibration](#hdr-probe-calibration) measures scene-linear reflections at five bake sizes. Full qualification, USD import checks and performance measurements remain open.
 
-**[Compare the tutorial spheres](#tutorial-sphere-grid)** · [PBR vs OpenPBR](OPENPBR_SPHERE_GRID.html) · [HARFANG vs Cycles](OPENPBR_SPHERE_GRID.html#cycles) · [Before and after](OPENPBR_SPHERE_GRID.html#ibl) · [Probe sizes](OPENPBR_SPHERE_GRID.html#resolution) · [Lua tutorial](../tutorials/scene_openpbr.lua)
+**[Compare the tutorial spheres](#tutorial-sphere-grid)** · [PBR vs OpenPBR](OPENPBR_SPHERE_GRID.html) · [HARFANG vs Cycles](OPENPBR_SPHERE_GRID.html#cycles) · [GGX multiple scattering](OPENPBR_SPHERE_GRID.html#energy) · [Probe calibration](OPENPBR_SPHERE_GRID.html#ibl) · [Probe sizes](OPENPBR_SPHERE_GRID.html#resolution) · [Lua tutorial](../tutorials/scene_openpbr.lua)
+
+**2026-12-29** · [Compensating for multiple reflections between microfacets](#ggx-multiple-scattering) raised the roughest metal from 49.5% to 88.0% of the Cycles mean luminance under the street HDR. The [textured grid](OPENPBR_SPHERE_GRID.html#energy-grid) and [white furnace](OPENPBR_SPHERE_GRID.html#furnace) show the change in both render paths.
 
 ## Recommendation
 
@@ -34,9 +36,9 @@ These are 520 × 260 crops starting at pixel (340, 580). The table gives median 
 
 | Material and center | PBR forward | OpenPBR forward | PBR AAA | OpenPBR AAA |
 | --- | --- | --- | --- | --- |
-| Concrete (470, 710) | 188, 171, 150 | 145, 135, 124 | 186, 170, 149 | 144, 133, 122 |
+| Concrete (470, 710) | 188, 171, 150 | 146, 135, 124 | 186, 170, 149 | 144, 133, 122 |
 | Wood (730, 710) | 197, 138, 89 | 154, 110, 73 | 195, 137, 88 | 152, 108, 72 |
-| Scratched metal (210, 190) | 85, 81, 77 | 97, 94, 93 | 85, 81, 77 | 97, 94, 94 |
+| Scratched metal (210, 190) | 85, 81, 77 | 99, 96, 95 | 85, 81, 77 | 99, 96, 96 |
 
 The spotlight has a black specular color. The direct diffuse normalization of `1/π` in OpenPBR therefore matters most on the dielectrics. Indirect lighting, occlusion and normal mapping also differ. In AAA the red sphere reflects in the rusted metal directly above it in both shaders. The mirror sphere in the middle row uses alpha blending at opacity 0.468 in both scenes. This checks partial coverage without modelling glass transmission.
 
@@ -120,7 +122,7 @@ The capture step compiles temporary scene overrides for the direct light, missin
 
 ## HDR probe calibration
 
-**Start with the scratched metal at the upper left.** Drag across the highlight in the [before and after view](OPENPBR_SPHERE_GRID.html#ibl), then compare the result [against Cycles](OPENPBR_SPHERE_GRID.html#cycles). Both HARFANG paths use [`openpbr.hps`](../core-package/core/shader/openpbr.hps). The tighter direct-light comparison still reproduces all six original HARFANG images byte for byte, including the two negative controls in each path.
+**Start with the scratched metal at the upper left.** Drag across the highlight to isolate the [lookup and filtering changes](OPENPBR_SPHERE_GRID.html#ibl), then the [multiple scattering correction](OPENPBR_SPHERE_GRID.html#energy-grid). Compare the final result [against Cycles](OPENPBR_SPHERE_GRID.html#cycles). Both HARFANG paths use [`openpbr.hps`](../core-package/core/shader/openpbr.hps). The tighter direct-light comparison still reproduces all six original HARFANG images byte for byte, including the two negative controls in each path.
 
 Two effects were visible in the same reflection.
 
@@ -131,31 +133,62 @@ Two effects were visible in the same reflection.
 
 The [measurement script](../harfang/tests/openpbr_grid_compare.py) reports mean absolute RGB differences in 8-bit codes inside disks of radius 96 px around the twelve centers used above. The aggregate excludes the blended mirror. These images provide a visual cross-check under approximate lighting. The fit uses a separate linear HDR scene.
 
-| Region | [Forward before](img/grid-openpbr-before-forward.png) | [Forward after](img/grid-openpbr-forward.png) | [AAA before](img/grid-openpbr-before-aaa.png) | [AAA after](img/grid-openpbr-aaa.png) |
-| --- | ---: | ---: | ---: | ---: |
-| Scratched metal | 19.112 | 8.755 | 18.623 | 8.468 |
-| Painted wood, blue | 4.886 | 3.735 | 5.316 | 4.735 |
-| Wood | 6.063 | 3.578 | 4.166 | 2.556 |
-| Brick | 18.932 | 20.269 | 19.493 | 20.821 |
-| **Eleven opaque spheres** | **10.574** | **6.918** | **9.998** | **6.745** |
+| Region | [Forward original](img/grid-openpbr-before-forward.png) | [Single](img/grid-openpbr-single-forward.png) | [Compensated](img/grid-openpbr-forward.png) | [AAA original](img/grid-openpbr-before-aaa.png) | [Single](img/grid-openpbr-single-aaa.png) | [Compensated](img/grid-openpbr-aaa.png) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Scratched metal | 19.112 | 8.755 | 8.254 | 18.623 | 8.468 | 7.008 |
+| Rusted metal | 12.435 | 8.813 | 7.579 | 10.902 | 8.731 | 6.459 |
+| Painted wood, blue | 4.886 | 3.735 | 3.670 | 5.316 | 4.735 | 4.639 |
+| Wood | 6.063 | 3.578 | 3.645 | 4.166 | 2.556 | 2.485 |
+| Brick | 18.932 | 20.269 | 20.191 | 19.493 | 20.821 | 20.720 |
+| **Eleven opaque spheres** | **10.574** | **6.918** | **6.752** | **9.998** | **6.745** | **6.330** |
 
-Before refers to `7bea25b`. With only the table correction at `f11a828`, the aggregate reached 8.587 in Forward and 8.593 in AAA. **The brick regressed** in both paths. Check its diffuse lighting and occlusion separately. The mirror and the tinted reflections also depend on which objects are visible to SSR.
+Original refers to `7bea25b`. With only the table correction at `f11a828`, the aggregate reached 8.587 in Forward and 8.593 in AAA. Single includes the calibrated mip curve at `a8910de`. The last step adds indirect GGX multiple scattering. The largest gains are on the rusted and scratched metals. Wood regresses slightly in Forward and the brick still scores worse than the original in both paths. Check its diffuse lighting and occlusion separately. The mirror and tinted reflections also depend on which objects are visible to SSR.
 
 ### Isolating roughness
 
-| Forward before | [Forward calibrated](OPENPBR_SPHERE_GRID.html#probe) | Cycles |
+| [Forward · single scatter](OPENPBR_SPHERE_GRID.html#energy) | [Forward · compensated](OPENPBR_SPHERE_GRID.html#probe) | Cycles |
 | --- | --- | --- |
-| [![Early reflections stay sharp and the last two spheres go flat](img/grid-ibl-before.png)](img/grid-ibl-before.png) | [![Highlights broaden progressively across the metal grid](img/grid-ibl-forward.png)](img/grid-ibl-forward.png) | [![The same metal grid with path-traced reflections](img/grid-ibl-cycles.png)](img/grid-ibl-cycles.png) |
+| [![Calibrated single scattering leaves the roughest metals dark](img/grid-ibl-single.png)](img/grid-ibl-single.png) | [![Multiple scattering brightens the bottom row while preserving the mirror](img/grid-ibl-forward.png)](img/grid-ibl-forward.png) | [![The same metal grid with path-traced reflections](img/grid-ibl-cycles.png)](img/grid-ibl-cycles.png) |
 
 Read left to right. The rows use roughness values `0, .05, .1, .15`, then `.2, .25, .3, .4`, then `.5, .6, .8, 1`. All spheres are neutral metals with linear base color 0.6. There are no material textures, direct lights, floor, ambient term or screen-space reflections. Cycles sees the original HDR at strength 1 with the other spheres hidden from secondary rays. The [Blender generator](../harfang/tests/openpbr_ibl_blender.py) uses the native OpenPBR node, one bounce, 256 samples per pixel and no denoising. The images use gamma 2.2 for display.
 
 The [Lua test](../harfang/tests/openpbr_ibl.lua) renders the production Forward shader to RGBA32F. It inverts the display power before measuring luminance, preserving values over 1. Cycles supplies linear RGB through a 32-bit EXR and a lossless PFM copy. Each 600 × 450 frame contributes 7,845 pixels per disk, inside a 50 px radius. Lua isolates each stored mip in a one-level cube, measures it once, then interpolates adjacent levels in linear light. This lets the search score many curves without compiling another shader. A separate GPU capture uses the complete cube.
 
+The [original chart](img/grid-ibl-before.png) predates both corrections. To keep the mip fit independent of multiple scattering, Lua binds black irradiance while retaining the HDR radiance cube. These pure metals have no diffuse base, so only the first reflection remains. The single-scatter PNG and [mip measurements](OPENPBR_IBL_MEASUREMENTS.csv) reproduce the calibrated baseline byte for byte. Restoring the matching irradiance cube gives the production result.
+
 For the shape score, scale each disk to the mean luminance of its Cycles disk and divide the luminance error norm by the Cycles norm. Fit the RMS of these scores. Also report the **unscaled linear RMSE** to expose energy loss. The 256 px training run refines bias and slope in steps of 0.1, 0.01 and 0.001. The 64 and 128 px bakes set the small-face correction, and 512 px sets the large-face correction, in steps of 0.1. Seed 19 moved bias and slope by 0.001 and left both size terms unchanged.
+
+### GGX multiple scattering
+
+**[Inspect the bottom-right sphere](OPENPBR_SPHERE_GRID.html#energy)** at roughness 1. In a rough surface, light reflected by one microfacet can strike another before escaping. The single-scatter model loses those paths. Sampling the same radiance mip more often cannot restore their energy. The correction leaves silhouette coverage, probe filtering, exposure, direct lights and legacy PBR unchanged.
+
+| Roughness | Cycles mean | Single mean | Compensated mean | Linear RMSE, single → compensated |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.360536 | 0.361569 | 0.361570 | 0.113848 → 0.113848 |
+| 0.8 | 0.321499 | 0.208045 | 0.298058 | 0.137271 → 0.063825 |
+| 1 | 0.257311 | 0.127442 | 0.226561 | 0.142064 → 0.041502 |
+
+These are scene-linear luminances on the Forward street grid at 256 px per face. At roughness 1 the RMSE falls by 70.8%, with a remaining mean deficit of about 12%. The mirror stays at 100.3% of Cycles. The [120 measurements](OPENPBR_IBL_ENERGY.csv) cover ten sets across five face sizes and two HDRs. Aggregate RMSE decreases on every set. On the interleaved validation grid it falls from 0.10319 to 0.08195 at 256 px and from 0.08102 to 0.05432 at 1024 px. On the separate blue sky it falls from 0.04132 to 0.02921. Using seed 19 for Cycles changes the rough-metal ratio by less than 0.01 percentage point.
+
+The [shader](../core-package/core/shader/openpbr.sh) adapts [Fdez-Agüera, equation 14](https://jcgt.org/published/0008/01/03/paper.pdf) to the existing split-sum lookup. With LUT coefficients `A, B` and cosine-averaged Fresnel reflectance `Favg`, the fraction available for another reflection is approximately `p = (1 − A − B) × Favg`. The additional reflectance is `first × p / (1 − p)`, evaluated per channel with numerical bounds. The metal average includes the F82 tint correction before clipping. For dielectrics the full untinted reflection attenuates the diffuse base so the two lobes share one energy budget.
+
+The [fragment shader](../core-package/core/shader/openpbr_fs.sc) keeps the first reflection directional and uses the existing cosine-weighted irradiance for the broader return. In AAA the first term includes SSR, the second uses the same irradiance as diffuse shading, and the specular scale applies to both. Ambient stays diffuse-only. Indirect occlusion applies once to the sum. This adds arithmetic without extra texture reads, shader variants, material parameters or renderer passes.
+
+#### Uniform environment check
+
+| [Before · Forward](img/grid-furnace-single-forward.png) | [Compensated · Forward](img/grid-furnace-forward.png) | [Compensated · AAA](img/grid-furnace-aaa.png) |
+| --- | --- | --- |
+| ![Rough white metals darken in the single-scatter model](img/grid-furnace-single-forward.png) | ![All twelve white materials return the same level in Forward](img/grid-furnace-forward.png) | ![AAA preserves the interior level with some residual screen-space variation near the edges](img/grid-furnace-aaa.png) |
+
+The [white furnace comparison](OPENPBR_SPHERE_GRID.html#furnace) uses constant radiance and irradiance of 0.5 to leave headroom. The rows contain white metals, dielectrics and a 50% mixture. Both roughness inputs run through 0, 0.3, 0.8 and 1. Divide the linear RGB result by 0.5 and compare with 1 at each center and 36 pixels to either side. The maximum absolute error over these 36 positions falls from 0.690582 to 0.000001 in Forward and from 0.690674 to 0.015137 in AAA. AAA uses frame 63 with fresh history. Some screen-space variation remains near the silhouettes, outside the sampled positions.
+
+A separate draw checks metals with zero specular weight or zero indirect occlusion. All sampled channels stay black in both paths. Keeping these controls separate prevents them from reflecting in the white materials in AAA.
+
+The [F82 tint comparison](OPENPBR_SPHERE_GRID.html#tint) rotates the specular RGB values `(1, 0.5, 0)` across three rows of white metals. The mirror centers stay neutral. At roughness 1 the top-right sphere returns normalized RGB `(1.000, 0.865, 0.762)` in [Forward](img/grid-tint-forward.png) and `(0.998, 0.863, 0.760)` in [AAA](img/grid-tint-aaa.png). This checks channel ordering and the untinted channel. The absolute tint response, grazing angles and the direct-light model still need independent reference tests.
 
 ### Dependence on probe resolution
 
-**The same HDR produces different reflections when baked at different sizes.** [Compare 64 and 1024 px](OPENPBR_SPHERE_GRID.html#resolution) with a fixed camera, geometry and material grid. The [asset compiler](../tools/assetc/assetc.cpp#L1452) uses cmft with gloss scale 20 and bias 0. Its [default nine levels](https://github.com/ejulien/cmft/blob/3b89802247a85e35cd3e15aab14aadd9ac2dd403/src/cmft_cli/cmft_cli.h#L530) are limited by the face size. The [filter](https://github.com/ejulien/cmft/blob/3b89802247a85e35cd3e15aab14aadd9ac2dd403/src/cmft/cubemapfilter.cpp#L1811) distributes specular power across those levels and [limits the filter angle](https://github.com/ejulien/cmft/blob/3b89802247a85e35cd3e15aab14aadd9ac2dd403/src/cmft/cubemapfilter.cpp#L2095) according to the current texel footprint. A 512 px probe ends at 2 × 2, while a 256 px probe ends at 1 × 1.
+**The same HDR produces different reflections when baked at different sizes.** [Compare 64 and 1024 px](OPENPBR_SPHERE_GRID.html#resolution) with a fixed camera, geometry and material grid. All images and scores in this section isolate single scattering. The [asset compiler](../tools/assetc/assetc.cpp#L1452) uses cmft with gloss scale 20 and bias 0. Its [default nine levels](https://github.com/ejulien/cmft/blob/3b89802247a85e35cd3e15aab14aadd9ac2dd403/src/cmft_cli/cmft_cli.h#L530) are limited by the face size. The [filter](https://github.com/ejulien/cmft/blob/3b89802247a85e35cd3e15aab14aadd9ac2dd403/src/cmft/cubemapfilter.cpp#L1811) distributes specular power across those levels and [limits the filter angle](https://github.com/ejulien/cmft/blob/3b89802247a85e35cd3e15aab14aadd9ac2dd403/src/cmft/cubemapfilter.cpp#L2095) according to the current texel footprint. A 512 px probe ends at 2 × 2, while a 256 px probe ends at 1 × 1.
 
 | 512 px · original OpenPBR | 512 px · calibrated OpenPBR |
 | --- | --- |
@@ -187,7 +220,7 @@ The [per-sphere measurements](OPENPBR_IBL_MEASUREMENTS.csv) cover 12 additional 
 | [Street · 1024](img/grid-ibl-1024.png) | 9 | 0.40629 → 0.11907 | 0.20390 → 0.08102 | 0.06421 → 0.05730 |
 | Blue sky · 128 | 8 | 0.21169 → 0.13498 | 0.05485 → 0.04132 | Separate HDR |
 
-Individual roughnesses can still regress. At 0.75 on the 256 px street probe the shape error increases from 0.245 to 0.267. The roughest metals remain too dark in the chart. The split-sum approximation, single-scatter GGX and the probe filter still need independent energy and grazing-angle tests.
+Individual roughnesses can still regress. At 0.75 on the 256 px street probe the shape error increases from 0.245 to 0.267. [Multiple scattering](#ggx-multiple-scattering) recovers much of the missing energy on rough metals. The width and direction of the first reflection still depend on the probe filter.
 
 **Follow-up for the rendering pipeline.** Have assetc record the actual level count, filtering convention and roughness of each level. Preserve this information through texture loading and expose the usable range to both shaders. Evaluate a GGX prefilter with an explicit target roughness per level and a versioned fallback for existing cubes. Retain the five-size test, including the upper endpoint and legacy PBR. This iteration changes only the OpenPBR shader and its tests and documentation.
 
@@ -204,7 +237,13 @@ assetc "$out/probes" "$out/probes_compiled" -api MTL -platform osx
 lua harfang/tests/openpbr_ibl.lua tutorials/resources_compiled "$out" "$out/results" --check
 ```
 
-Lua writes `openpbr-ibl.csv`, temporary one-level cubes and the captured PNGs. Omit `--check` to fit a candidate, then update `OpenPBRProbeLod`, recompile and verify. The check requires a mirror mean within 10% of Cycles, lower aggregate shape and linear error on each set, no increase in cross-size RMSE and less than 2% relative RMS between the fitted prediction and the full GPU capture. Empty disks fail even in fit mode. These are local regression checks on Metal. Full OpenPBR qualification remains open.
+Lua writes `openpbr-ibl.csv`, `openpbr-energy.csv`, temporary one-level cubes and the captured PNGs. Omit `--check` to fit a candidate, then update `OpenPBRProbeLod`, recompile and verify. Empty disks fail even in fit mode. With `--check`, the following conditions apply.
+
+- The single-scatter fit must reduce aggregate shape and linear error on each set, avoid increasing cross-size RMSE and stay within 2% relative RMS of the full-cube GPU capture.
+- Compensation must reduce aggregate linear RMSE on each set. On the 256 px street chart the mirror and roughest metal must come within 10% and 20% of the respective Cycles means.
+- Both render paths must pass the uniform environment and black controls within 0.02 per normalized channel. The tint test requires a neutral mirror, a unit untinted channel and ordered channels separated by more than 0.02 at roughness 0.8 and 1. Running the same test with the previous shader at `a8910de` fails as expected.
+
+These are local regression checks on Metal. Full OpenPBR qualification remains open.
 
 ## Delivery sequence
 
@@ -248,9 +287,9 @@ The run used an Apple M3 Pro and the runtime at `f844db0` with the calibrated sh
 | White emission at 25 cd/m², center RGB | 136, 136, 136 | 136, 136, 136 |
 | Tinted dielectric at normal incidence, center RGB | 126, 121, 115 | 126, 121, 115 |
 | Base, ORM and emission maps at normal incidence, center RGB | 144, 99, 201 | 144, 99, 201 |
-| Samples darkened by directional shadows alone | 8,379 | 8,713 |
-| Samples darkened by spot shadows alone | 8,888 | 9,186 |
-| Samples darkened with both shadow maps | 11,300 | 11,830 |
+| Samples darkened by directional shadows alone | 8,376 | 8,701 |
+| Samples darkened by spot shadows alone | 8,891 | 9,172 |
+| Samples darkened with both shadow maps | 11,296 | 11,824 |
 
 The direct checks disable indirect light on a flat card at roughness 1. Diffuse intensity π and specular intensity 4π cancel the respective normal-incidence denominators. For IOR 1.5 the expected linear result is `0.96 × 0.18 + 0.04 × tint`. The textured control replaces the constant inputs, uses specular weight 0.25 and adds mapped emission. Each control allows one RGB code of error. Changing only the default base RGB to 0.15 in an isolated HPS copy made the defaults check fail by 135 codes in classic forward.
 
@@ -283,9 +322,9 @@ The [41-input manifest](OPENPBR_SURFACE_INPUTS.csv) records the [1.1.2 node](htt
 
 Use linear sRGB primaries for this fixture. Convert other color spaces offline. The base texture supplies sRGB color and linear alpha, while ORM, normal and emissive textures carry linear data. The fourth component of `uOpenPBRBase` scales indirect lighting only. One scene-linear unit corresponds to 100 cd/m² of white emission by convention. To reproduce a legacy linear `uSelfColor.rgb` without a texture, place its RGB in `uOpenPBREmission.rgb` and set `.w` to 100.
 
-The [shared lighting functions](../core-package/core/shader/openpbr.sh) implement [energy-preserving Oren–Nayar](https://arxiv.org/abs/2410.18026), isotropic GGX with height-correlated Smith visibility, weighted dielectric Fresnel and F82-tint for metals. The current model approximates dielectric layering with a single Fresnel attenuation. It uses single-scatter GGX, a minimum microfacet width of 0.0025 and the [calibrated probe lookup](#hdr-probe-calibration) with a view-angle correction for metal tint. White-furnace tests, grazing response and independent OpenPBR reference images are still required before a conformance claim.
+The [shared lighting functions](../core-package/core/shader/openpbr.sh) implement [energy-preserving Oren–Nayar](https://arxiv.org/abs/2410.18026), isotropic GGX with height-correlated Smith visibility, weighted dielectric Fresnel and F82-tint for metals. The minimum microfacet width is 0.0025. Direct specular lighting uses single scattering. Indirect lighting uses the [calibrated probe lookup](#hdr-probe-calibration), a view-angle approximation for metal tint and [GGX multiple scattering](#ggx-multiple-scattering). Dielectric layering remains approximate. Wider white-furnace coverage, grazing response and independent OpenPBR reference images are still required before a conformance claim.
 
-All 320 vertex/fragment pairs compiled for each of Metal, GL, GLES and Vulkan with the local macOS toolchain. Only Metal was rendered. On Metal the 640 OpenPBR binaries totaled 6,454,016 bytes after probe calibration, compared with 6,016,336 bytes for PBR in the same build. These figures measure package size. GPU timings remain open.
+All 320 vertex/fragment pairs compiled for each of Metal, GL, GLES and Vulkan with the local macOS toolchain. Only Metal was rendered. On Metal the 640 OpenPBR binaries totaled 6,669,312 bytes with multiple scattering, up from 6,454,016 bytes with probe calibration alone. PBR totaled 6,016,336 bytes in the same build. These figures measure package size. GPU timings remain open.
 
 ## Visual baseline for the existing PBR shader
 

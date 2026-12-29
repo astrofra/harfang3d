@@ -69,10 +69,10 @@ def compare_tutorial(grid):
     y, x = np.ogrid[-96:96, -96:96]
     disk = x*x + y*y < 96**2
     print("Spot + HDR, mean absolute RGB error against Cycles in 8-bit codes")
-    print("Region\tForward before\tForward after\tAAA before\tAAA after")
+    print("Region\tForward original\tForward single\tForward compensated\tAAA original\tAAA single\tAAA compensated")
     errors = []
     for mode in ("forward", "aaa"):
-        for prefix in ("before-", ""):
+        for prefix in ("before-", "single-", ""):
             diff = np.abs(grid(f"openpbr-{prefix}{mode}") - reference)
             errors.append([diff[y-96:y+96, x-96:x+96][disk].mean() for _, x, y in REGIONS])
     by_region = np.asarray(errors).T

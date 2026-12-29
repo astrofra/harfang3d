@@ -148,9 +148,11 @@ void main() {
 	vec2 uv = gl_FragCoord.xy / uResolution.xy;
 	vec3 irradiance = texture2D(uSSIrradianceMap, uv).rgb;
 	vec4 ssr = texture2D(uSSRadianceMap, uv);
-	radiance = mix(radiance, ssr.rgb, ssr.a) * uAAAParams[2].x;
+	radiance = mix(radiance, ssr.rgb, ssr.a);
+	float specularScale = uAAAParams[2].x;
 #else
 	vec3 irradiance = textureCube(uIrradianceMap, ReprojectProbe(vWorldPos, N)).rgb;
+	float specularScale = 1.0;
 #endif
 	// A wrapping sampler must not blend grazing data into normal incidence or the two roughness endpoints.
 #if BGFX_SHADER_LANGUAGE_GLSL && BGFX_SHADER_LANGUAGE_GLSL < 130
@@ -160,7 +162,7 @@ void main() {
 #endif
 	// core/pbr/brdf.dds stores roughness from 1 to 0 down the rows (also recorded in B).
 	vec2 brdf = texture2D(uBrdfMap, clamp(vec2(NoV, 1.0 - m.roughness), halfTexel, 1.0 - halfTexel)).xy;
-	color += orm.r * OpenPBRIndirect(m, d, NoV, irradiance + uAmbientColor.rgb, radiance, brdf);
+	color += orm.r * OpenPBRIndirect(m, d, NoV, irradiance, uAmbientColor.rgb, radiance, brdf, specularScale);
 
 	// Scene convention for this program: white at 100 cd/m² contributes one linear unit.
 	vec3 emission = uOpenPBREmission.rgb * (max(uOpenPBREmission.w, 0.0) * 0.01);

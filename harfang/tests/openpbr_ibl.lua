@@ -46,7 +46,20 @@ local function levels(res, root, probe, expected)
     return mips
 end
 
-local function scene_for(res, sphere, program, roughness)
+-- Reuse the header of the 1x1 RGBA16F mip extracted from the tutorial probe.
+local function constant_cube(res, name, half)
+    local header = read(out .. "/probe-level-8.dds"):sub(1, 128)
+    assert(string.unpack("<I4", header, 17) == 1, "Expected a 1x1 cube")
+    local path = out .. "/" .. name .. ".dds"
+    local file = assert(io.open(path, "wb"))
+    file:write(header, string.rep(string.pack("<I2I2I2I2", half, half, half, 0x3c00), 6))
+    file:close()
+    local texture, info = hg.LoadTextureFromFile(path, 0)
+    assert(info.cubeMap and info.numMips == 1 and info.width == 1)
+    return res:AddTexture(path, texture)
+end
+
+local function scene_for(res, sphere, program, roughness, configure)
     local scene = hg.Scene()
     scene.environment.ambient = hg.Color.Black
     scene.canvas.color = hg.Color.Black
@@ -56,6 +69,7 @@ local function scene_for(res, sphere, program, roughness)
         hg.SetMaterialValue(m, "uOpenPBRBaseColor", hg.Vec4(.6, .6, .6, 1))
         hg.SetMaterialValue(m, "uOpenPBRBase", hg.Vec4(1, 0, 1, 1))
         hg.SetMaterialValue(m, "uOpenPBRSpecular", hg.Vec4(1, r, 1.5, 0))
+        if configure then configure(m, i, r) end
         hg.UpdateMaterialPipelineProgramVariant(m, res)
         local pos = hg.Vec3((i - 1) % 4 - 1.5, 1 - (i - 1) // 4, 0)
         hg.CreateObject(scene, hg.TransformationMat4(pos, hg.Vec3.Zero, hg.Vec3(.9, .9, .9)), sphere, {m})
@@ -93,25 +107,31 @@ local function reference(name)
     end
 end
 
+local function center(index)
+    local pitch = 0.5 * height / math.tan(math.rad(15)) / 6.5
+    return math.floor(width / 2 + ((index-1) % 4 - 1.5) * pitch), math.floor(height / 2 + ((index-1) // 4 - 1) * pitch)
+end
+
 -- Cache the dot products needed to score a trilinear sample a + t*(b-a)
 -- against Cycles. Each iteration then costs O(1) per sphere, without a GPU stall.
-local function measure(index, roughness, ref, actual, pics, side, anchor)
+local function measure(index, roughness, ref, single, compensated, pics, side, anchor)
     local s = {roughness = roughness, side = side, last = #pics, count = 0, sum = 0, sq = 0}
     local oldLod = math.min(s.last, roughness * 10)
     local oldDelta, gpuDelta = 0, 0
     for l = 0, #pics do
         s[l] = {sum = 0, sq = 0, cross = 0, next = 0, gpu = 0}
     end
-    local pitch = 0.5 * height / math.tan(math.rad(15)) / 6.5
-    local cx = math.floor(width / 2 + ((index-1) % 4 - 1.5) * pitch)
-    local cy = math.floor(height / 2 + ((index-1) // 4 - 1) * pitch)
+    local cx, cy = center(index)
     local gpuSum, gpuSq, gpuCross = 0, 0, 0
+    local total, residual = 0, 0
     -- Stay clear of silhouette coverage and different rasterisation filters.
     for dy = -50, 50 do
         for dx = -50, 50 do
             if dx*dx + dy*dy <= 2500 then
                 local x, y = cx + dx, cy + dy
-                local target, gpu = ref(x, y), forward(actual, x, y)
+                local target, gpu = ref(x, y), forward(single, x, y)
+                local value = forward(compensated, x, y)
+                total, residual = total + value, residual + (value - target)^2
                 s.count = s.count + 1
                 s.sum, s.sq = s.sum + target, s.sq + target * target
                 gpuSum, gpuSq, gpuCross = gpuSum + gpu, gpuSq + gpu * gpu, gpuCross + gpu * target
@@ -135,9 +155,10 @@ local function measure(index, roughness, ref, actual, pics, side, anchor)
         end
     end
     assert(s.sum > 0, "Empty Cycles reference")
-    assert(gpuSum > 0, ("Empty GPU disk at %dpx, roughness %.3f, last stored mip %d")
+    assert(gpuSum > 0 and total > 0, ("Empty GPU disk at %dpx, roughness %.3f, last stored mip %d")
         :format(side, roughness, s.last))
     s.gpuSum, s.gpuSq, s.gpuCross = gpuSum, gpuSq, gpuCross
+    s.compensatedSum, s.compensatedRMSE = total, math.sqrt(residual / s.count)
     if anchor then s.oldDelta, s.gpuDelta = math.sqrt(oldDelta/s.count), math.sqrt(gpuDelta/s.count) end
     return s
 end
@@ -240,6 +261,93 @@ local function report(csv, name, samples, bias, slope, small, large)
     return totals[3] < totals[1] and totals[6] < totals[4] and totals[7] < .02 and totals[9] <= totals[8]
 end
 
+local function report_energy(csv, name, samples)
+    local before, after = 0, 0
+    for _, s in ipairs(samples) do
+        local _, single = errors(s, s.gpuSum, s.gpuSq, s.gpuCross)
+        before, after = before + single^2, after + s.compensatedRMSE^2
+        csv:write(("%s,%.3f,%d,%.6f,%.6f,%.6f,%.6f,%.6f\n"):format(name, s.roughness, s.side,
+            s.sum/s.count, s.gpuSum/s.count, s.compensatedSum/s.count, single, s.compensatedRMSE))
+    end
+    print(("energy %s, linear RMSE %.5f -> %.5f"):format(name, math.sqrt(before/#samples), math.sqrt(after/#samples)))
+    return after < before
+end
+
+local function furnace(res, sphere, program, brdf, capture)
+    -- An achromatic half-unit environment leaves headroom for excess energy in AAA.
+    local grey = constant_cube(res, "furnace", 0x3800)
+    local values = {0, .3, .8, 1, 0, .3, .8, 1, 0, .3, .8, 1}
+    local white = scene_for(res, sphere, program, values, function(m, i, r)
+        local metalness = i <= 4 and 1 or i <= 8 and 0 or .5
+        hg.SetMaterialValue(m, "uOpenPBRBaseColor", hg.Vec4(1, 1, 1, 1))
+        hg.SetMaterialValue(m, "uOpenPBRBase", hg.Vec4(1, r, metalness, 1))
+    end)
+    -- Separate the black controls so they cannot darken the white furnace through SSR or SSGI.
+    local off = scene_for(res, sphere, program, values, function(m, i, r)
+        if i <= 6 then
+            hg.SetMaterialValue(m, "uOpenPBRSpecular", hg.Vec4(0, r, 1.5, 0))
+        else
+            hg.SetMaterialValue(m, "uOpenPBRBase", hg.Vec4(1, 0, 1, 0))
+        end
+    end)
+    local passed = true
+    local function verify(scene, label, expected)
+        scene:SetProbe(grey, grey, brdf)
+        for _, path in ipairs({"forward", "aaa"}) do
+            local pic, peak = capture(scene, path == "aaa"), 0
+            save(pic, label .. "-" .. path)
+            for i = 1, #values do
+                local x, y = center(i)
+                for _, dx in ipairs({-36, 0, 36}) do
+                    local p = pic:GetPixelRGBA(x + dx, y)
+                    for _, v in ipairs({p.r, p.g, p.b}) do
+                        local delta = math.abs(v^2.2 * 2 - expected)
+                        assert(delta == delta, "Non-finite furnace response")
+                        peak = math.max(peak, delta)
+                    end
+                end
+            end
+            print(("%s %s, maximum normalized error %.6f"):format(label, path, peak))
+            passed = passed and peak <= .02
+        end
+    end
+    verify(white, "furnace", 1)
+    verify(off, "off", 0)
+
+    -- F82 tint changes the average Fresnel of later bounces. At normal incidence
+    -- the polished white metal stays neutral, even with a saturated edge tint.
+    local tints = {hg.Vec4(1, .5, 0, 1), hg.Vec4(0, 1, .5, 1), hg.Vec4(.5, 0, 1, 1)}
+    local tinted = scene_for(res, sphere, program, values, function(m, i)
+        hg.SetMaterialValue(m, "uOpenPBRBaseColor", hg.Vec4(1, 1, 1, 1))
+        hg.SetMaterialValue(m, "uOpenPBRSpecularColor", tints[1 + (i-1)//4])
+    end)
+    tinted:SetProbe(grey, grey, brdf)
+    for _, path in ipairs({"forward", "aaa"}) do
+        local pic = capture(tinted, path == "aaa")
+        save(pic, "tint-" .. path)
+        for row = 0, 2 do
+            for col = 1, 4 do
+                local x, y = center(4*row + col)
+                local p = pic:GetPixelRGBA(x, y)
+                local rgb = {2*p.r^2.2, 2*p.g^2.2, 2*p.b^2.2}
+                -- Rotate RGB back to the same tint order for all three rows.
+                local high, mid, low = rgb[row+1], rgb[(row+1)%3+1], rgb[(row+2)%3+1]
+                local ok = math.abs(high - 1) <= .02
+                if col == 1 then
+                    ok = ok and math.abs(mid - 1) <= .02 and math.abs(low - 1) <= .02
+                elseif col >= 3 then
+                    ok = ok and high - mid > .02 and mid - low > .02 and low > 0
+                end
+                if col == 4 or not ok then
+                    print(("tint %s, row %d column %d RGB %.6f %.6f %.6f"):format(path, row+1, col, table.unpack(rgb)))
+                end
+                passed = passed and ok
+            end
+        end
+    end
+    return passed
+end
+
 local function run(win)
     hg.RenderReset(width, height, 0)
     hg.Frame()
@@ -253,20 +361,42 @@ local function run(win)
     local fb = hg.CreateFrameBuffer(width, height, hg.TF_RGBA32F, hg.TF_D24, 0, "ibl")
     local target = res:AddTexture("ibl", hg.GetColorTexture(fb))
     local readback = hg.CreateTexture(width, height, "readback", hg.TF_ReadBack | hg.TF_BlitDestination, hg.TF_RGBA32F)
-    local function capture(scene)
+    local function capture(scene, advanced)
         local pic = hg.Picture(width, height, hg.PF_RGBA32F)
-        scene:Update(0)
-        local view = hg.SubmitSceneToPipeline(0, scene, rect, true, pipeline, res, fb.handle)
+        local view, aaa, config
+        if advanced then
+            config = hg.ForwardPipelineAAAConfig()
+            config.exposure, config.gamma, config.tone_mapping_operator = 1, 2.2, hg.FPAAATM_Linear
+            config.bloom_intensity, config.motion_blur, config.sharpen = 0, 0, 0
+            config.temporal_aa_weight, config.sample_count = .1, 2
+            aaa = hg.CreateForwardPipelineAAAFromAssets("core", config, hg.BR_Half, hg.BR_Half)
+            assert(hg.IsValid(aaa), "Incomplete AAA assets")
+            for frame = 0, 63 do
+                scene:Update(0)
+                view = hg.SubmitSceneToPipeline(0, scene, rect, true, pipeline, res, aaa, config, frame, fb.handle)
+                if frame < 63 then
+                    hg.Frame()
+                    hg.UpdateWindow(win)
+                end
+            end
+        else
+            scene:Update(0)
+            view = hg.SubmitSceneToPipeline(0, scene, rect, true, pipeline, res, fb.handle)
+        end
         local ready = hg.CaptureTexture(view, res, target, readback, pic)
         for _ = 1, 32 do
             local frame = hg.Frame()
             hg.UpdateWindow(win)
-            if frame >= ready then return pic end
+            if frame >= ready then
+                if aaa then hg.DestroyForwardPipelineAAA(aaa) end
+                return pic
+            end
         end
         error("Probe readback timeout")
     end
     local function texture(name) return hg.LoadTextureFromAssets("core/pbr/" .. name, 0, res) end
     local brdf = texture("brdf.dds")
+    local black
     local sets, order = {}, {}
     local anchor = {old = {}, gpu = {}}
     -- Establish the 256px reference first. Reserve the second HDR and 1024px
@@ -278,6 +408,7 @@ local function run(win)
         local root = (sky or probe == "probe") and assets or baked
         local irradiance, radiance = texture(probe .. ".hdr.irradiance"), texture(probe .. ".hdr.radiance")
         local mips = levels(res, root, probe, side)
+        black = black or constant_cube(res, "black", 0)
         for _, suffix in ipairs((sky or side == 1024) and {"test"} or {"train", "test"}) do
             local name, roughness = probe .. "-" .. suffix, {}
             local source = (sky and "blue_sky" or "probe") .. "-" .. suffix
@@ -291,18 +422,24 @@ local function run(win)
             scene:SetProbe(irradiance, radiance, brdf)
             local actual = capture(scene)
             save(actual, name .. "-forward")
+            -- A pure metal has no diffuse lobe. Black irradiance isolates the first
+            -- bounce for the original mip fit without a second shader variant.
+            scene:SetProbe(black, radiance, brdf)
+            local single = capture(scene)
+            save(single, name .. "-single")
             local pics = {}
             for level = 0, #mips do
-                scene:SetProbe(irradiance, mips[level], brdf)
+                scene:SetProbe(black, mips[level], brdf)
                 pics[level] = capture(scene)
             end
             local samples, ref = {}, reference(source)
             for i, r in ipairs(roughness) do
-                samples[i] = measure(i, r, ref, actual, pics, side, source == "probe-test" and anchor)
+                samples[i] = measure(i, r, ref, single, actual, pics, side, source == "probe-test" and anchor)
             end
             sets[name], order[#order + 1] = samples, name
         end
     end
+    local furnace_ok = furnace(res, sphere, program, brdf, capture)
     hg.DestroyFrameBuffer(fb)
     hg.DestroyTexture(readback)
     hg.DestroyForwardPipeline(pipeline)
@@ -313,18 +450,25 @@ local function run(win)
     local large = fit_size({sets["probe512-train"]}, bias, slope)
     print(("fit size coefficients %.1f (small), %.1f (large)"):format(small, large))
     local mirror = sets["probe-train"][1]
-    local gain = mirror.gpuSum / mirror.sum
+    local gain = mirror.compensatedSum / mirror.sum
+    local rough = sets["probe-train"][12]
+    local roughGain = rough.compensatedSum / rough.sum
     print(("Mirror mean luminance relative to Cycles %.5f"):format(gain))
+    print(("Rough metal mean luminance relative to Cycles %.5f -> %.5f"):format(rough.gpuSum/rough.sum, roughGain))
     -- A reversed roughness axis in core/pbr/brdf.dds gives about 0.35 here.
-    local passed = mirror.roughness == 0 and math.abs(1 - gain) < .1
+    local passed = furnace_ok and mirror.roughness == 0 and math.abs(1 - gain) < .1
+        and rough.roughness == 1 and math.abs(1 - roughGain) < .2
     local csv <close> = assert(io.open(out .. "/openpbr-ibl.csv", "w"))
+    local energy <close> = assert(io.open(out .. "/openpbr-energy.csv", "w"))
+    energy:write("set,roughness,face_size,cycles_mean,single_mean,compensated_mean,single_linear_rmse,compensated_linear_rmse\n")
     csv:write("set,roughness,face_size,last_mip,old_lod_clamped,best_lod,fitted_lod,old_shape,fitted_shape,gpu_shape,",
               "old_linear_rmse,fitted_linear_rmse,gpu_linear_rmse,gpu_vs_fit_relative_rms,",
               "old_vs_256_rmse,gpu_vs_256_rmse\n")
     for _, name in ipairs(order) do
         passed = report(csv, name, sets[name], bias, slope, small, large) and passed
+        passed = report_energy(energy, name, sets[name]) and passed
     end
-    if check then assert(passed, "OpenPBR probe regression or stale compiled shader, see openpbr-ibl.csv") end
+    if check then assert(passed, "OpenPBR regression or stale shader, see furnace checks, openpbr-ibl.csv and openpbr-energy.csv") end
 end
 
 hg.WindowSystemInit()

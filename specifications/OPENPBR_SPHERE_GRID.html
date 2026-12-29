@@ -19,7 +19,14 @@
   figure { --split: 61%; position: relative; overflow: hidden; aspect-ratio: 4/3; margin: 18px 0 14px; border-radius: 8px; background: #202936; }
   img, input { position: absolute; width: 100%; height: 100%; inset: 0; margin: 0; }
   img { pointer-events: none; }
-  #before { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  #layer { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  /* Isolate the last sphere at (494, 354) in both 600 × 450 HDR captures. */
+  figure.detail { background: black; }
+  figure.detail img {
+    --cx: calc(494 / 600 * 100%); --cy: calc(354 / 450 * 100%);
+    width: 300%; height: 300%; left: calc(50% - 3 * var(--cx)); top: calc(50% - 3 * var(--cy));
+    clip-path: circle(12.5% at var(--cx) var(--cy));
+  }
   .label { position: absolute; top: 2%; padding: 4px 10px; font-size: 12px; font-weight: 650; letter-spacing: .03em;
            border-radius: 5px; background: #101318cf; }
   #left { left: 1.7%; }
@@ -54,19 +61,29 @@
         <option value="eevee">EEVEE · Direct light</option>
       </optgroup>
       <optgroup label="OpenPBR · Probe calibration">
-        <option value="ibl">Before and after · Spot + HDR</option>
+        <option value="ibl">LUT and mip levels · Spot + HDR</option>
         <option value="probe">Cycles · HDR only</option>
         <option value="resolution">Probe size · HDR only</option>
+      </optgroup>
+      <optgroup label="OpenPBR · Multiple scattering">
+        <option value="energy">GGX · HDR only</option>
+        <option value="energy-grid">GGX · Spot + HDR</option>
+        <option value="furnace">GGX · White furnace</option>
+        <option value="tint">GGX · Metal edge tint</option>
       </optgroup>
     </select>
     <div role="group" aria-label="HARFANG render path">
       <button data-mode="forward" aria-pressed="true">Forward</button>
       <button data-mode="aaa" aria-pressed="false">AAA</button>
     </div>
+    <div role="group" aria-label="HDR framing" hidden>
+      <button data-zoom="grid" aria-pressed="true">Grid</button>
+      <button data-zoom="detail" aria-pressed="false">Roughness 1</button>
+    </div>
   </header>
   <figure>
     <img id="after" src="img/grid-openpbr-forward.png" alt="OpenPBR render of the twelve tutorial spheres">
-    <img id="before" src="img/grid-pbr-forward.png" alt="Original PBR render of the same spheres">
+    <div id="layer"><img id="before" src="img/grid-pbr-forward.png" alt="Original PBR render of the same spheres"></div>
     <span class="label" id="left">PBR</span><span class="label" id="right">OpenPBR</span>
     <div id="divider" aria-hidden="true">
       <svg width="38" height="38" viewBox="0 0 38 38">
@@ -88,6 +105,7 @@
 <script>
   const slider = document.querySelector('input')
   const modes = document.querySelectorAll('[data-mode]')
+  const zooms = document.querySelectorAll('[data-zoom]')
   const views = document.querySelectorAll('[data-split]')
   const comparison = document.querySelector('select')
   const options = {
@@ -95,9 +113,17 @@
     cycles: ['HARFANG', 'Cycles', 'openpbr-{mode}', 'cycles-tutorial', 'openpbr.hps · Spot + HDR · Approximate lighting · Cycles denoised'],
     direct: ['HARFANG', 'Cycles', 'openpbr-direct-{mode}', 'cycles-direct', 'openpbr.hps · White sun · No indirect light · Cycles 128 samples'],
     eevee: ['HARFANG', 'EEVEE', 'openpbr-direct-{mode}', 'eevee-direct', 'openpbr.hps · White sun · No indirect light · EEVEE 64 samples'],
-    ibl: ['Before', 'Calibrated', 'openpbr-before-{mode}', 'openpbr-{mode}', 'openpbr.hps · Spot + HDR · BRDF lookup and probe filtering'],
-    probe: ['HARFANG', 'Cycles', 'ibl-forward', 'ibl-cycles', 'openpbr.hps · Forward · HDR only · Roughness by row · 0, .05, .1, .15 / .2, .25, .3, .4 / .5, .6, .8, 1'],
-    resolution: ['64 px', '1024 px', 'ibl-64', 'ibl-1024', 'openpbr.hps · Forward · Same HDR, different cube face sizes · Roughness .025 to .9']
+    ibl: ['Before', 'Calibrated', 'openpbr-before-{mode}', 'openpbr-single-{mode}', 'openpbr.hps · Single scatter · BRDF lookup and probe filtering'],
+    probe: ['HARFANG', 'Cycles', 'ibl-forward', 'ibl-cycles', 'openpbr.hps · Forward · Compensated GGX · Roughness by row · 0, .05, .1, .15 / .2, .25, .3, .4 / .5, .6, .8, 1'],
+    resolution: ['64 px', '1024 px', 'ibl-64', 'ibl-1024', 'openpbr.hps · Forward · Single scatter · Same HDR, different face sizes · Roughness .025 to .9'],
+    energy: ['Single scatter', 'Compensated', 'ibl-single', 'ibl-forward', 'openpbr.hps · Forward · At roughness 1, mean linear luminance rises from 49.5% to 88.0% of Cycles'],
+    'energy-grid': ['Single scatter', 'Compensated', 'openpbr-single-{mode}', 'openpbr-{mode}', 'openpbr.hps · Spot + HDR · Same probe, mip levels and exposure'],
+    furnace: ['Single scatter', 'Compensated', 'furnace-single-{mode}', 'furnace-{mode}', 'openpbr.hps · White metal, dielectric and 50% metal · Roughness 0, .3, .8, 1 · Uniform light'],
+    tint: ['Single scatter', 'Compensated', 'tint-single-{mode}', 'tint-{mode}', 'openpbr.hps · White metal · F82 tint varies by row · Roughness 0, .3, .8, 1 · Uniform light']
+  }
+  function zoom(detail) {
+    document.querySelector('figure').classList.toggle('detail', detail)
+    for (const button of zooms) button.setAttribute('aria-pressed', (button.dataset.zoom === 'detail') === detail)
   }
   function split(value) {
     slider.value = value
@@ -119,6 +145,7 @@
     const [left, right, source, reference, note] = options[comparison.value]
     const fixed = !source.includes('{mode}')
     modes[0].parentElement.hidden = fixed
+    zooms[0].parentElement.hidden = !['energy', 'probe'].includes(comparison.value)
     const path = name => 'img/grid-' + name.replace('{mode}', mode) + '.png'
     document.querySelector('#before').src = path(source)
     document.querySelector('#after').src = path(reference)
@@ -136,11 +163,15 @@
     show()
   }
   for (const button of views) button.onclick = () => split(button.dataset.split)
+  for (const button of zooms) button.onclick = () => zoom(button.dataset.zoom === 'detail')
   slider.oninput = () => split(slider.value)
   comparison.onchange = () => { location.hash = comparison.value }
   function selectComparison() {
     const key = location.hash.slice(1)
     comparison.value = Object.hasOwn(options, key) ? key : 'original'
+    zoom(key === 'energy')
+    views[1].dataset.split = key === 'energy' || key === 'probe' ? '50' : '61'
+    slider.value = views[1].dataset.split
     show()
   }
   window.addEventListener('hashchange', selectComparison)

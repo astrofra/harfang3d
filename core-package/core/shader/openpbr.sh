@@ -63,13 +63,17 @@ float DielectricFresnel(float cosine, float eta) {
 	return 0.5 * (rs * rs + rp * rp);
 }
 
+vec3 MetalF82Tint(OpenPBRSurface m, vec3 f0) {
+	vec3 f82 = f0 + (1.0 - f0) * pow(6.0 / 7.0, 5.0);
+	return (1.0 - m.specularColor) * f82;
+}
+
 // F82-tint. The correction peaks at cos(theta) = 1/7 and vanishes at both endpoints.
 vec3 MetalFresnel(OpenPBRSurface m, float cosine) {
 	vec3 f0 = m.baseWeight * m.baseColor;
-	vec3 f82 = f0 + (1.0 - f0) * pow(6.0 / 7.0, 5.0);
 	float q = 1.0 - cosine;
 	float q5 = q * q * q * q * q;
-	vec3 correction = (1.0 - m.specularColor) * f82 * (17.6513846 * cosine * q5 * q);
+	vec3 correction = MetalF82Tint(m, f0) * (17.6513846 * cosine * q5 * q);
 	return min(m.specularWeight, 1.0) * max(f0 + (1.0 - f0) * q5 - correction, vec3_splat(0.0));
 }
 
@@ -98,16 +102,36 @@ vec3 OpenPBRDirect(OpenPBRSurface m, OpenPBRDiffuse d, vec3 N, vec3 V, float NoV
 	return NoL * (diffuseLight * diffuse + specularLight * reflection * OpenPBRGGX(m.roughness, NoH, NoL, NoV));
 }
 
-// Approximate the probe integral with HARFANG's existing GGX split-sum lookup.
-vec3 OpenPBRIndirect(OpenPBRSurface m, OpenPBRDiffuse d, float NoV, vec3 irradiance, vec3 radiance, vec2 brdf) {
+// Additional GGX bounces, Fdez-Aguera (2019), eq. 14. The split-sum LUT
+// already gives the single-scatter escape probability A+B for a white mirror.
+// https://jcgt.org/published/0008/01/03/
+vec3 OpenPBRGGXMultiple(vec3 first, vec3 averageFresnel, float missing) {
+	vec3 recycled = missing * clamp(averageFresnel, vec3_splat(0.0), vec3_splat(1.0));
+	return first * recycled / max(1.0 - recycled, vec3_splat(1e-5));
+}
+
+vec3 OpenPBRIndirect(OpenPBRSurface m, OpenPBRDiffuse d, float NoV, vec3 irradiance, vec3 ambient, vec3 radiance, vec2 brdf, float specularScale) {
+	float missing = clamp(1.0 - brdf.x - brdf.y, 0.0, 1.0);
 	float F0 = DielectricFresnel(1.0, m.ior);
 	float F = m.ior == 1.0 ? 0.0 : clamp(F0 * brdf.x + brdf.y, 0.0, 1.0);
+	float dielectricMS = OpenPBRGGXMultiple(vec3_splat(F), vec3_splat(F0 + (1.0 - F0) / 21.0), missing).x;
+	// Attenuate the substrate by the full untinted reflection, including later bounces.
 	vec3 diffuse = m.baseWeight * (m.baseColor * d.outgoing + d.multiple * (1.0 - d.outgoing));
-	vec3 metal = m.baseWeight * m.baseColor * brdf.x + brdf.y;
+	diffuse *= max(1.0 - F - dielectricMS, 0.0) * (1.0 - m.metalness);
+
 	// Keep the prefiltered white-tint response and approximate the edge correction at the view angle.
 	vec3 f0 = m.baseWeight * m.baseColor;
+	vec3 metal = f0 * brdf.x + brdf.y;
 	float weight = min(m.specularWeight, 1.0);
 	vec3 schlick = f0 + (1.0 - f0) * pow(1.0 - NoV, 5.0);
 	vec3 tinted = max(weight * metal + brdf.x * (MetalFresnel(m, NoV) - weight * schlick), vec3_splat(0.0));
-	return irradiance * diffuse * ((1.0 - F) * (1.0 - m.metalness)) + radiance * mix(F * m.specularColor, tinted, m.metalness);
+	// Cosine average of Schlick plus F82-tint before clipping. The average
+	// of c*(1-c)^6 is 2*integral(c^2*(1-c)^6, 0..1) = 1/126.
+	vec3 average = f0 + (1.0 - f0) / 21.0 - MetalF82Tint(m, f0) * (17.6513846 / 126.0);
+	vec3 metalMS = OpenPBRGGXMultiple(tinted, weight * average, missing);
+
+	// The broad return uses cosine-weighted irradiance. Ambient remains diffuse-only.
+	vec3 first = mix(F * m.specularColor, tinted, m.metalness);
+	vec3 multiple = mix(dielectricMS * m.specularColor, metalMS, m.metalness);
+	return (irradiance + ambient) * diffuse + specularScale * (radiance * first + irradiance * multiple);
 }
