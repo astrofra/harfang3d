@@ -42,6 +42,21 @@ Alternatively, you can open the tutorial folder using [Visual Studio Code](https
 
 **If you want to know more about HARFANG**, please visit the [official website](https://www.harfang3d.com).
 
+## Leap Motion hands (Lua 5.4)
+
+[input_leap_motion.lua](input_leap_motion.lua) draws the wrist and finger joints with spheres and connects them with cylinders. An overhead spotlight casts their shadows on the curved backdrop from the AAA engine scene.
+
+Install the Ultraleap tracking service and [lua-leap-motion](https://github.com/astrofra/lua-leap-motion), then compile the tutorial resources. Run `lua input_leap_motion.lua` from this folder with both `harfang` and `leap` on Lua's module search path. For a macOS build with both projects installed alongside the repository, use the following command.
+
+```sh
+LUA_CPATH="../../install/lua/hg_lua/?.so;../../install/lua-leap-motion/?.so;;" \
+  ../../install/lua/hg_lua/lua input_leap_motion.lua
+```
+
+Place the controller face up and hold both hands 20–30 cm above it. Pinch or close a fist to see the readings change. Move one hand out of view and bring it back. Its colour advances to the next shade while the other hand keeps its colour. **Esc** exits.
+
+![Two tracked hands and their shadows on the studio floor](screenshots/input_leap_motion.png)
+
 ## Compare PBR and OpenPBR
 
 After compiling the tutorial resources with a matching HARFANG build, run [`lua scene_openpbr.lua`](scene_openpbr.lua). It opens the [OpenPBR sphere grid](resources/materials/materials_openpbr.scn). Press **Space** to switch to the [original PBR scene](resources/materials/materials.scn) and back. Press **A** to switch between classic forward and AAA with the linear display curve. **Esc** exits.
