@@ -1,4 +1,5 @@
 #include "bake.h"
+#include "surface.h"
 #include "engine/geometry.h"
 #include "engine/picture.h"
 #include "sdf/bake_ao.h"
@@ -119,6 +120,9 @@ void Bake(const std::filesystem::path &input, const std::filesystem::path &outpu
 		throw std::runtime_error("Invalid output geometry");
 
 	sdf::AoBakeSettings ao;
+	sdf::AoRaster raster;
+	if (settings.surface)
+		ao.raster = &raster;
 	ao.width = ao.height = settings.size;
 	ao.min_ao_samples = std::min(settings.samples, 12);
 	ao.max_ao_samples = settings.samples;
@@ -128,12 +132,15 @@ void Bake(const std::filesystem::path &input, const std::filesystem::path &outpu
 	sdf::Rgb8Image image;
 	sdf::AoBakeResult result;
 	std::string error;
-	if (!sdf::bake_ambient_occlusion_texture(mesh, sdf::build_ray_scene(mesh), ao, &image, &result, &error))
+	const auto scene = sdf::build_ray_scene(mesh);
+	if (!sdf::bake_ambient_occlusion_texture(mesh, scene, ao, &image, &result, &error))
 		throw std::runtime_error(error);
 	if (!result.baked_texels)
 		throw std::runtime_error("No covered texels");
+	if (settings.surface)
+		BakeSurface(mesh, scene, raster, settings, image);
 	const hg::Picture picture(image.pixels.data(), image.width, image.height, hg::PF_RGB24);
 	if (!hg::SavePNG(picture, png.string().c_str()) || !hg::SaveGeometryToFile(output.string().c_str(), geo))
 		throw std::runtime_error("Failed to write PNG or geometry");
-	std::cout << result.baked_texels << " texels, " << result.ao_ray_count << " rays\n";
+	std::cout << result.baked_texels << " texels, " << result.ao_ray_count << " AO rays\n";
 }

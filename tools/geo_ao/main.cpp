@@ -1,6 +1,7 @@
 #include "bake.h"
 #include "json.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -15,8 +16,11 @@ constexpr auto usage = R"(geo_ao INPUT.geo --output OUTPUT.geo [options]
   --texture FILE.png    Linear AO and AssetC metadata (default OUTPUT.ao.png)
   --size N              Power of two from 64 to 4096 (default 512)
   --padding N           Chart separation in texels (default 4)
-  --samples N           Maximum rays per texel (default 64)
-  --distance D          Positive ray length in model units (default 10)
+  --samples N           Maximum AO rays per texel (default 64)
+  --distance D          AO ray length in model units (default 10)
+  --surface             Pack AO, signed curvature and thickness into RGB
+  --curvature-radius D  Local radius for bending (default 0.2 * distance)
+  --thickness-distance D  Thickness encoded as white (default distance)
   --replace-uv1         Allow replacing existing UV1 coordinates
   --asset-root DIR      Base for relative model and texture asset names
   --scene FILE.scn      Update matching OpenPBR objects in this JSON scene
@@ -42,11 +46,22 @@ int Number(const std::string &s) {
 	return n;
 }
 
+float Distance(const std::string &value) {
+	size_t end;
+	const float d = std::stof(value, &end);
+	Require(end == value.size() && d > 0 && std::isfinite(d), "Expected a positive finite distance");
+	return d;
+}
+
 Options Parse(int argc, char **argv) {
 	Options opt;
 	opt.input = argv[1];
 	for (int i = 2; i < argc; ++i) {
 		const std::string flag = argv[i];
+		if (flag == "--surface") {
+			opt.settings.surface = true;
+			continue;
+		}
 		if (flag == "--replace-uv1") {
 			opt.settings.replace_uv1 = true;
 			continue;
@@ -67,17 +82,23 @@ Options Parse(int argc, char **argv) {
 			opt.settings.samples = Number(value);
 		else if (flag == "--padding")
 			opt.settings.padding = Number(value);
-		else if (flag == "--distance") {
-			size_t end;
-			opt.settings.distance = std::stof(value, &end);
-			Require(end == value.size(), "Invalid distance");
-		} else
+		else if (flag == "--distance")
+			opt.settings.distance = Distance(value);
+		else if (flag == "--curvature-radius")
+			opt.settings.curvature_radius = Distance(value);
+		else if (flag == "--thickness-distance")
+			opt.settings.thickness_distance = Distance(value);
+		else
 			throw std::runtime_error("Unknown flag " + flag);
 	}
-	const auto &s = opt.settings;
+	auto &s = opt.settings;
 	Require(s.size >= 64 && s.size <= 4096 && (s.size & (s.size - 1)) == 0, "Invalid atlas size");
 	Require(s.samples > 0 && s.samples <= 65536 && s.padding >= 1 && s.padding < s.size / 4, "Invalid samples or padding");
-	Require(s.distance > 0 && std::isfinite(s.distance), "Invalid distance");
+	Require(s.surface || (!s.curvature_radius && !s.thickness_distance), "Surface settings require --surface");
+	if (!s.curvature_radius)
+		s.curvature_radius = s.distance * 0.2f;
+	if (!s.thickness_distance)
+		s.thickness_distance = s.distance;
 	Require(fs::is_regular_file(opt.input) && opt.input.extension() == ".geo", "Missing input geometry");
 	Require(opt.output.extension() == ".geo", "Specify --output OUTPUT.geo");
 	if (opt.texture.empty())
@@ -124,6 +145,18 @@ Json UpdateScene(const fs::path &path, const Options &opt) {
 			}
 			(*ambient)["path"] = texture;
 			(*ambient)["stage"] = 6;
+			// Preserve artist settings on a rebake. A BC4 map has no G/B data.
+			if (opt.settings.surface || mat.contains("values")) {
+				auto &values = mat["values"];
+				if (values.is_null())
+					values = Json::array();
+				Require(values.is_array(), "Unexpected material values");
+				auto it = std::find_if(values.begin(), values.end(), [](const Json &v) { return v.value("name", "") == "uOpenPBRSurface"; });
+				if (opt.settings.surface && it == values.end())
+					values.push_back({{"name", "uOpenPBRSurface"}, {"type", "vec4"}, {"value", {0.35, 0.22, 0.0, 0.0}}});
+				else if (!opt.settings.surface && it != values.end())
+					values.erase(it);
+			}
 			changed = true;
 			++bindings;
 		}
@@ -173,7 +206,8 @@ int main(int argc, char **argv) {
 		Outputs outputs;
 		const auto png = outputs.Stage(opt.texture);
 		const auto geo = outputs.Stage(opt.output);
-		outputs.Write(opt.texture.string() + ".meta", {{"profiles", {{"default", {{"compression", "BC4"}, {"srgb", 0}, {"generate-mips", true}}}}}});
+		const char *compression = opt.settings.surface ? "BC7" : "BC4";
+		outputs.Write(opt.texture.string() + ".meta", {{"profiles", {{"default", {{"compression", compression}, {"srgb", 0}, {"generate-mips", true}}}}}});
 		for (const auto &path : opt.scenes)
 			outputs.Write(path, UpdateScene(path, opt));
 		Bake(opt.input, geo, png, opt.settings);

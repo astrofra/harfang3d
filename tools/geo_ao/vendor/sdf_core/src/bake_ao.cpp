@@ -248,6 +248,8 @@ bool bake_ambient_occlusion_texture(
   std::vector<std::uint8_t> valid(texel_count, 0u);
   std::vector<int> chart_ids(texel_count, -1);
   std::vector<int> source_texels(texel_count, -1);
+  if (settings.raster)
+    settings.raster->triangle_indices.assign(texel_count, -1);
   std::size_t ao_ray_count = 0;
   detail::ProgressScope ao_progress(
     progress_callback,
@@ -324,6 +326,8 @@ bool bake_ambient_occlusion_texture(
         valid[texel_index] = 1u;
         chart_ids[texel_index] = triangle.uv_chart_id;
         source_texels[texel_index] = static_cast<int>(texel_index);
+        if (settings.raster)
+          settings.raster->triangle_indices[texel_index] = static_cast<int>(triangle_index);
       }
     }
   }
@@ -520,6 +524,11 @@ bool bake_ambient_occlusion_texture(
     covered_texels += value != 0 ? 1u : 0u;
   }
 
+  if (settings.raster)
+  {
+    settings.raster->positions.swap(surface_positions);
+    settings.raster->source_texels.swap(source_texels);
+  }
   image->width = settings.width;
   image->height = settings.height;
   image->pixels.assign(texel_count * 3, 0u);

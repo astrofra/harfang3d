@@ -15,6 +15,7 @@ SAMPLER2D(uOcclusionRoughnessMetalnessMap, 1);
 SAMPLER2D(uNormalMap, 2);
 #if USE_AMBIENT_MAP
 SAMPLER2D(uAmbientMap, 6);
+uniform vec4 uOpenPBRSurface; // curvature contrast, thin surface scattering
 #endif
 SAMPLER2D(uSelfMap, 4);
 
@@ -166,7 +167,8 @@ void main() {
 	// core/pbr/brdf.dds stores roughness from 1 to 0 down the rows (also recorded in B).
 	vec2 brdf = texture2D(uBrdfMap, clamp(vec2(NoV, 1.0 - m.roughness), halfTexel, 1.0 - halfTexel)).xy;
 #if USE_AMBIENT_MAP
-	orm.r *= texture2D(uAmbientMap, vTexCoord1).r;
+	vec3 surfaceAtlas = texture2D(uAmbientMap, vTexCoord1).rgb;
+	orm.r *= surfaceAtlas.r;
 #endif
 	color += orm.r * OpenPBRIndirect(m, d, NoV, irradiance, uAmbientColor.rgb, radiance, brdf, specularScale);
 
@@ -176,6 +178,9 @@ void main() {
 	emission *= texture2D(uSelfMap, vTexCoord0).rgb;
 #endif
 	float fog = clamp((depth - uFogState.x) * uFogState.y, 0.0, 1.0);
+#if USE_AMBIENT_MAP
+	color = OpenPBRBakedSurface(m, color, surfaceAtlas, uOpenPBRSurface.xy, dot(N, -uLightDir[0].xyz), uLightDiffuse[0].rgb, visibility);
+#endif
 	color = mix(color + emission, uFogColor.rgb, fog);
 	gl_FragColor = vec4(ForwardEncodeRGB(max(color, vec3_splat(0.0))), clamp(base.a, 0.0, 1.0));
 #endif // color pass

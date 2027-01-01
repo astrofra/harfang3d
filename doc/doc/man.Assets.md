@@ -47,6 +47,8 @@ geo_ao assets/rock.geo --output assets/baked.geo --size 512 --distance 2 --asset
 
 The new geometry stores the atlas on UV1. The tool writes `baked.ao.png` and linear BC4 metadata beside it. With no scene argument, assign the PNG to the OpenPBR ambient texture on stage 6 yourself. Use `--replace-uv1` only when the old UV1 can be discarded. The distance is measured in model units and only the input mesh occludes itself. See [man.PipelineShader] for the shading behavior.
 
+Add `--surface` to bake signed curvature in green and thickness in blue alongside AO. AssetC uses linear BC7 for this RGB texture. Set `--curvature-radius` to the size of the edge detail to capture and `--thickness-distance` to the depth represented by white, both in local units. Use consistently oriented, closed meshes for thickness. Rays without an exit are treated as fully thick. The tool updates the OpenPBR material controls when given a scene.
+
 ## Fine-tuning Resource Compilation
 
 Most production formats need to be extended with additional information to control the compilation process. The asset compiler will look for an optional parameter file associated with each resource it compiles.

@@ -23,7 +23,7 @@ namespace hg {
 
 void UpdateForwardPipeline(ForwardPipeline &pipeline, const ForwardPipelineShadowData &shadow_data, const Color &ambient, const ForwardPipelineLights &lights,
 	const ForwardPipelineFog &fog, const hg::iVec2 &fb_size);
-void UpdateForwardPipelineNoise(ForwardPipeline &pipeline, Texture noise);
+const UniformSetTexture &UpdateForwardPipelineNoise(ForwardPipeline &pipeline, Texture noise);
 void UpdateForwardPipelineProbe(
 	ForwardPipeline &pipeline, Texture irradiance, Texture radiance, Texture brdf, ProbeType type, const Mat4 &world, float parallax);
 void UpdateForwardPipelineAO(ForwardPipeline &pipeline, Texture ao);
@@ -713,7 +713,7 @@ static void SubmitAAAScene(bgfx::ViewId &view_id, const Scene &scene, const Rect
 	// animated blue noise texture
 	const Texture &noise = aaa.noise[frame % aaa.noise.size()];
 
-	UpdateForwardPipelineNoise(pipeline, noise);
+	const auto &noise_binding = UpdateForwardPipelineNoise(pipeline, noise);
 
 	// Gaussian-only scenes have no material draw to upload the shared AAA
 	// uniforms. Seed resolution/history parameters before the screen-space passes.
@@ -920,6 +920,8 @@ static void SubmitAAAScene(bgfx::ViewId &view_id, const Scene &scene, const Rect
 		else if (aaa_config.debug_buffer == FPAAADB_SSR)
 			bgfx::setTexture(0, aaa.u_color, ssr_output.handle, uint32_t(attribute_texture_flags));
 		bgfx::setTexture(1, aaa.u_depth, aaa.depth.handle, uint32_t(aaa.depth.flags));
+		// Expose this frame's blue noise to optional final compositing effects.
+		bgfx::setTexture(noise_binding.stage, noise_binding.uniform, noise.handle, uint32_t(noise.flags));
 
 		bgfx::VertexLayout decl;
 		decl.begin().add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float).add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float).end();

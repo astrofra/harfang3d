@@ -12,6 +12,14 @@
 namespace sdf
 {
 
+// Optional mesh bake output for additional channels in the same UV atlas.
+struct AoRaster
+{
+  std::vector<Vec3> positions;
+  std::vector<int> triangle_indices;
+  std::vector<int> source_texels;
+};
+
 struct AoBakeSettings
 {
   int width = 0;
@@ -25,6 +33,7 @@ struct AoBakeSettings
   float ao_max_distance = 25.0f;
   bool flip_v = true;
   std::uint32_t seed = 1337;
+  AoRaster *raster = nullptr;
 };
 
 struct AoBakeResult

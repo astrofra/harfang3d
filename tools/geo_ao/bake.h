@@ -7,6 +7,9 @@ struct BakeSettings {
 	int padding = 4;
 	int samples = 64;
 	float distance = 10.f;
+	bool surface = false;
+	float curvature_radius = 0.f;
+	float thickness_distance = 0.f;
 	bool replace_uv1 = false;
 };
 

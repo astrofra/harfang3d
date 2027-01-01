@@ -135,3 +135,18 @@ vec3 OpenPBRIndirect(OpenPBRSurface m, OpenPBRDiffuse d, float NoV, vec3 irradia
 	vec3 multiple = mix(dielectricMS * m.specularColor, metalMS, m.metalness);
 	return (irradiance + ambient) * diffuse + specularScale * (radiance * first + irradiance * multiple);
 }
+
+#if USE_AMBIENT_MAP
+// Optional stylized response to the geo_ao surface atlas. The signed
+// curvature is neutral at byte 128. Thin non-metals wrap the directional
+// light around exposed edges, including the side facing away from the sun.
+vec3 OpenPBRBakedSurface(OpenPBRSurface m, vec3 color, vec3 atlas, vec2 strength, float NoL, vec3 sun, float visibility) {
+	float curvature = clamp((atlas.g - 128.0 / 255.0) * 2.0, -1.0, 1.0);
+	float thin = 1.0 - smoothstep(0.0, 1.0, atlas.b);
+	float wrap = clamp(0.55 - 0.5 * NoL, 0.0, 1.0);
+	float transmission = thin * wrap * (0.25 + 0.75 * max(curvature, 0.0));
+	vec3 scatter = m.baseWeight * m.baseColor * (1.0 - m.metalness) * sun;
+	scatter *= transmission * atlas.r * mix(0.35, 1.0, visibility);
+	return color * (1.0 + strength.x * curvature) + strength.y * scatter;
+}
+#endif
