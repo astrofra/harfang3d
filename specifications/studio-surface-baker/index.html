@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scout.geo · Geometry Viewer — HARFANG Studio</title>
+<link rel="icon" href="studio_icon.png"><link rel="stylesheet" href="studio.css"></head>
+<body>
+<header><img src="studio_icon.png" width="19" height="19" alt="HARFANG"><nav id="menu"></nav>
+<span class="title">Scout.geo &nbsp;–&nbsp; Workshop &nbsp;–&nbsp; HARFANG® Studio (DX11)</span><span class="space"></span>
+<span class="proto">UX PROTOTYPE</span><button id="tasks" title="Background tasks" data-i="clock">Background tasks</button><button id="help" data-i="help" title="Prototype guide"></button></header>
+<main>
+<aside id="left">
+<section class="project"><div class="tabs"><span class="dock"></span><strong>Project</strong><span class="space"></span><button data-i="download" id="download" title="Download the sample Scout.geo"></button></div>
+<div class="tree">
+<div class="folder"><i data-i="down"></i><i data-i="folder"></i>assets</div>
+<div class="folder inset"><i data-i="down"></i><i data-i="folder"></i>robots</div>
+<button id="scout" class="selected" title="Frame Scout.geo"><i data-i="cube"></i>Scout.geo<span class="space"></span><small>4.97 MB</small></button>
+<button id="mapfile" title="Inspect the texture on UV1"><i data-i="image"></i>Scout.ao.png<span class="space"></span><small>1K</small></button>
+</div></section>
+<section class="display">
+<div class="tabs"><span class="dock"></span><strong>Preview</strong><span class="space"></span><button data-i="reset" id="restore" title="Restore preview defaults"></button></div>
+<div class="panel">
+<h3>Shading</h3>
+<div id="shading" class="choices"></div>
+<h3>Material slots <button id="slotsHelp" data-i="info" title="How preview materials work"></button></h3>
+<div id="slots"></div>
+<h3>Overlays</h3>
+<div class="r"><label for="normals">Normals</label><select id="normals"><option>Off</option><option>Vertex</option><option>Face</option><option>Normal colors</option></select></div>
+<div class="r" id="normalTools" hidden><label for="length">Length</label><input type="range" min="2" max="28" value="10" id="length"></div>
+<div class="checks"><label><input type="checkbox" id="wire">Wireframe</label><label><input id="floor" type="checkbox" checked>Grid</label></div>
+</div></section>
+<section class="atlas"><div class="tabs"><span class="dock"></span><strong>UV Inspector</strong><span class="space"></span><button id="expandUV" title="Toggle split view" data-i="expand"></button></div>
+<div class="uvTools"><select id="channel" aria-label="View UV channel"></select><select id="uvLayer" aria-label="Atlas layer"><option>Islands</option><option>Wireframe</option><option>Checker</option><option>Occlusion</option><option>Curvature</option><option>Thickness</option></select></div>
+<div class="uvSmall" id="uvSmall"><canvas id="atlas"></canvas></div>
+<div class="uvLegend"><span id="charts"></span><span id="coverage"></span></div></section>
+</aside>
+<article>
+<div class="tabs"><span class="dock"></span><strong><i data-i="cube"></i>Scout.geo</strong><span class="sub">Geometry Viewer</span><span class="space"></span><button id="full" title="Toggle viewport focus (Tab)" data-i="expand"></button></div>
+<div class="toolbar">
+<select id="projection" aria-label="Projection"><option>Perspective</option><option>Orthographic</option></select>
+<div id="views" class="segment"><button data-i="cube" class="on">3D</button><button data-i="split">3D + UV</button><button data-i="uv">UV</button></div>
+<span class="space"></span>
+<button id="rotate" data-i="rotate" title="Turntable"></button><button id="frame" data-i="focus" title="Frame all (F)"></button><button id="compare" data-i="compare" title="Compare with unbaked model">Compare</button>
+</div>
+<div class="stage">
+<div id="model"><canvas id="screen"></canvas>
+<div id="info"><span id="mode"></span><span>28,598 vertices</span><span>49,648 triangles</span></div>
+<canvas id="axes" width="160" height="160" title="Orbit orientation"></canvas>
+<div class="compareline" hidden><span>Original</span><span>Baked</span><div>‹ ›</div></div>
+<div class="key"><i data-i="mouse"></i> Orbit <b>·</b> Shift + drag to pan <b>·</b> Scroll to zoom</div>
+<div id="loading">Loading geometry…</div>
+</div>
+<div id="largeUV" hidden><div class="uvTools"><select aria-label="UV channel" id="bigChannel"></select><select id="bigLayer" aria-label="UV layer"></select><button id="fitUV" data-i="focus" title="Fit UVs"></button></div><div class="sheet"><canvas id="bigUV"></canvas></div><div class="key">Drag to pan <b>·</b> Scroll to zoom</div></div>
+</div>
+<section class="shelf">
+<div class="tabs"><span class="dock"></span><div id="shelfNav"><button class="on">Maps</button><button>Background tasks <span id="count"></span></button><button>Log</button></div><span class="space"></span><span id="sourceLabel">Reference bake &nbsp; · &nbsp; UV1 &nbsp; · &nbsp; 1024²</span></div>
+<div id="maps"></div><div id="queue" hidden></div><div id="log" hidden></div>
+</section>
+</article>
+<aside id="right">
+<div class="tabs"><span class="dock"></span><strong>Surface Baker</strong><span class="space"></span><button id="cmd" title="View CLI command" data-i="code">CLI</button><button id="reset" title="Restore bake defaults" data-i="reset"></button></div>
+<div class="params">
+<div class="panel">
+<h3>Operation</h3>
+<div id="operation" class="segment"><button>UV only</button><button>UV + Bake</button><button class="on">Bake only</button></div>
+</div>
+<details open id="unwrapping"><summary>UV mapping</summary><div class="panel">
+<div class="r write"><label for="method">Method</label><select id="method"><option>Unwrap · xatlas</option><option>Copy channel</option></select></div>
+<div class="r" id="copyrow" hidden><label for="copy">Source</label><select id="copy"></select></div>
+<div class="r"><label id="targetLabel" for="target">Use existing</label><select id="target"></select></div>
+<label id="protect" hidden><input id="replace" type="checkbox">Replace existing UVs</label>
+<div class="r" id="paddingrow"><label for="padding">Padding</label><div class="number"><input type="number" id="padding" min="1" max="128" value="3"><span>px</span></div></div>
+<div class="r" id="resolution"><label for="size">Resolution</label><select id="size"></select></div>
+<div class="hint" id="uvStatus"></div>
+</div></details>
+<details open class="baking"><summary>Bake settings</summary><div class="panel">
+<div class="r"><label for="pack">Output</label><select id="pack"><option>Ambient occlusion</option><option selected>Packed surface</option></select></div>
+<div class="channels" id="rgb"><span><em>R</em> AO</span><span><em>G</em> Curvature</span><span><em>B</em> Thickness</span></div>
+<div class="r"><label for="samples">Samples</label><input id="samples" type="number" min="1" max="65536" value="48"></div>
+<div class="r"><label for="distance">AO distance</label><div class="number"><input type="number" step=".05" min=".001" id="distance" value="1.65"><span>units</span></div></div>
+<div class="r packed"><label for="radius">Curvature radius</label><div class="number"><input type="number" step=".01" min=".001" id="radius" value="0.21"><span>units</span></div></div>
+<div class="r packed"><label for="thickness">Max thickness</label><div class="number"><input type="number" step=".1" min=".001" id="thickness" value="0.8"><span>units</span></div></div>
+<div class="r"><label for="dilation">Dilation</label><div class="number"><input type="number" min="0" max="64" id="dilation" value="5"><span>px</span></div></div>
+<label id="skiprow"><input type="checkbox" id="skip">Skip invalid UV triangles</label>
+</div></details>
+<details open><summary>Output files</summary><div class="panel files">
+<label class="write">Geometry<input id="geo" value="Scout_baked.geo"></label>
+<label class="baking">Texture<input id="texture" value="Scout_baked.ao.png"></label>
+<div class="hint" id="format"></div>
+</div></details>
+<details id="sceneSettings"><summary>Scene binding <small id="bindState">Off</small></summary><div class="panel">
+<label><input id="bind" type="checkbox">Update a scene</label>
+<div id="sceneFields" hidden>
+<label>Scene path<input id="scene" value="assets/workshop.scn"></label>
+<div class="r"><label for="shader">Shader</label><select id="shader"><option>Keep original</option><option>OpenPBR</option><option>Custom…</option></select></div>
+<label hidden id="pathLabel">Shader asset<input id="shaderPath" value="shaders/scout.hps"></label>
+<div class="baking"><div class="r"><label for="sampler">Sampler</label><input id="sampler" value="uAmbientMap"></div>
+<div class="r"><label for="slot">Stage</label><input id="slot" type="number" min="0" max="7" placeholder="Auto"></div>
+<label><input id="replaceTex" type="checkbox">Replace texture binding</label></div></div></div></details>
+</div>
+<div class="action"><div id="validation"></div><button id="bake" data-i="play">Bake maps</button></div>
+</aside>
+</main>
+<footer><span id="status">Ready</span><span class="space"></span><span id="footShader">Preview materials only</span><span class="divide"></span><span id="taskState"></span></footer>
+<dialog id="dialog"><div class="tabs"><strong id="dialogTitle"></strong><span class="space"></span><button data-i="close" id="close" title="Close"></button></div><div id="content"></div></dialog>
+<div id="dropdown" hidden></div><div id="notice" hidden></div>
+<script src="scout.js"></script><script src="viewport.js"></script><script src="studio.js"></script>
+</body></html>
