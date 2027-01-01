@@ -88,9 +88,9 @@ Obviously, a shader declaring all possible features will generate a considerable
 
 OpenPBR uses `OptionalAmbientMap` to add one binary choice. Bind a linear AO texture to `uAmbientMap` at stage 6 to enable `USE_AMBIENT_MAP`. This variant always reads the red channel using UV1. OpenPBR does not declare the separate `AmbientUV1` feature, so it avoids generating an unused UV0 variant.
 
-The color pass multiplies the baked value by the existing occlusion from `uOpenPBRBase.w` and the optional ORM red channel on UV0. This affects indirect diffuse and specular lighting. Direct light, emission, roughness and metalness are unchanged. Without an ambient map, the shader skips the UV1 lookup. Use `geo_ao` to generate both the atlas and the texture (see [man.Assets]).
+The color pass multiplies the baked value by the existing occlusion from `uOpenPBRBase.w` and the optional ORM red channel on UV0. This affects indirect diffuse and specular lighting. Direct light, emission, roughness and metalness are unchanged. Without an ambient map, the shader skips the UV1 lookup. Use `surface_baker` to generate both the atlas and the texture (see [man.Assets]).
 
-With a `geo_ao --surface` texture, the same sample supplies a signed curvature mask in green (flat at byte 128) and normalized thickness in blue (dark for thin areas). The Baked surface controls in `uOpenPBRSurface.xy` adjust curvature contrast and approximate directional light scattering in thin non-metals. Both default to zero. Leave them at zero for single-channel maps. This uses the existing ambient variant and texture slot.
+With a `surface_baker --surface` texture, the same sample supplies a signed curvature mask in green (flat at byte 128) and normalized thickness in blue (dark for thin areas). The Baked surface controls in `uOpenPBRSurface.xy` adjust curvature contrast and approximate directional light scattering in thin non-metals. Both default to zero. Leave them at zero for single-channel maps. This uses the existing ambient variant and texture slot.
 
 The final AAA compositing pass also binds the current 64 × 64 blue noise texture to `uNoiseMap` on stage 13. This sampler is declared in `forward_pipeline.sh`. The 64-frame sequence advances with the frame number passed to scene submission. Sample a texel per output pixel for display-space grain, after tone mapping and gamma correction.
 

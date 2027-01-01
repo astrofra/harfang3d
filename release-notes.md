@@ -2,11 +2,11 @@
 
 The final AAA composite now binds the current blue noise frame on `uNoiseMap` at stage 13. Custom compositing shaders can use it for grain or dithering without loading another image. The stock composite keeps its previous appearance.
 
-The [geo_ao baker](tools/geo_ao/README.md) accepts `--surface` to pack AO, signed curvature and thickness into a linear BC7 texture on UV1. OpenPBR adds optional curvature contrast and approximate thin surface scattering. Update the project's OpenPBR files and compile with AssetC to use the new controls. Existing AO-only bakes and the ORM path keep their defaults.
+The [surface baker](tools/surface_baker/README.md) accepts `--surface` to pack AO, signed curvature and thickness into a linear BC7 texture on UV1. OpenPBR adds optional curvature contrast and approximate thin surface scattering. Update the project's OpenPBR files and compile with AssetC to use the new controls. Existing AO-only bakes and the ORM path keep their defaults.
 
 # [4.1.0] - 2027-01-01
 
-The optional [geo_ao tool](tools/geo_ao/README.md) unwraps UV1 on source geometry, bakes static self-occlusion and connects the linear texture to OpenPBR materials in JSON scenes. Build with `HG_BUILD_GEO_AO=ON`. The offline dependencies ship with the source.
+The optional [surface baker](tools/surface_baker/README.md) unwraps UV1 on source geometry, bakes static self-occlusion and connects the linear texture to OpenPBR materials in JSON scenes. See the [build instructions](tools/surface_baker/README.md#build-and-test) to enable it. The offline dependencies ship with the source.
 
 OpenPBR now supports an optional `uAmbientMap` on stage 6. The shader multiplies its red channel on UV1 by the existing indirect occlusion on UV0. Materials without this texture keep their previous behavior. Update the project's OpenPBR shader files and recompile with AssetC.
 

@@ -251,6 +251,7 @@ bool bake_ambient_occlusion_texture(
   if (settings.raster)
     settings.raster->triangle_indices.assign(texel_count, -1);
   std::size_t ao_ray_count = 0;
+  std::size_t overlap_count = 0;
   detail::ProgressScope ao_progress(
     progress_callback,
     "Trace AO texels",
@@ -313,6 +314,11 @@ bool bake_ambient_occlusion_texture(
 
         const std::size_t texel_index = static_cast<std::size_t>(x + y * settings.width);
         const float coverage_score = minimum3(w0, w1, w2);
+        // Count competing interiors, excluding shared edges and vertices.
+        if (coverage_score > kCoverageEpsilon && coverage_scores[texel_index] > kCoverageEpsilon)
+        {
+          ++overlap_count;
+        }
         if (valid[texel_index] != 0 && coverage_score <= coverage_scores[texel_index])
         {
           continue;
@@ -545,6 +551,7 @@ bool bake_ambient_occlusion_texture(
   {
     result->baked_texels = baked_texels;
     result->covered_texels = covered_texels;
+    result->overlap_count = overlap_count;
     result->dilated_texels = covered_texels >= baked_texels ? (covered_texels - baked_texels) : 0;
     result->ao_ray_count = ao_ray_count;
     result->average_ao_samples_per_baked_texel =

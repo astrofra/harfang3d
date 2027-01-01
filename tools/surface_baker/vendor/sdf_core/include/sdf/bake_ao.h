@@ -41,6 +41,7 @@ struct AoBakeResult
   std::size_t baked_texels = 0;
   std::size_t dilated_texels = 0;
   std::size_t covered_texels = 0;
+  std::size_t overlap_count = 0;
   std::size_t ao_ray_count = 0;
   float average_ao_samples_per_baked_texel = 0.0f;
   int denoise_passes = 0;

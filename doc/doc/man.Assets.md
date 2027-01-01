@@ -37,15 +37,25 @@ One resource file may compile to multiple asset files.
 
 For more information, see [man.AssetCompiler].
 
-## Baking static occlusion
+## Baking ambient occlusion, curvature and thickness
 
-Run the optional `geo_ao` utility before compiling resources. For example, this command generates a new model and connects its texture to matching OpenPBR objects in a JSON scene.
+Run the optional `surface_baker` utility on editable geometry before compiling resources. Use `--list-uv` to see which of the eight UV channels are populated. Choose a channel with `--uv-channel` (0 to 7, default 1).
 
 ```text
-geo_ao assets/rock.geo --output assets/baked.geo --size 512 --distance 2 --asset-root assets --scene assets/cave.scn
+surface_baker assets/rock.geo --list-uv
+surface_baker assets/rock.geo --uv-channel 3 --uv-only --output assets/atlas.geo
+surface_baker assets/atlas.geo --uv-channel 3 --bake-only --texture assets/rock.png
 ```
 
-The new geometry stores the atlas on UV1. The tool writes `baked.ao.png` and linear BC4 metadata beside it. With no scene argument, assign the PNG to the OpenPBR ambient texture on stage 6 yourself. Use `--replace-uv1` only when the old UV1 can be discarded. The distance is measured in model units and only the input mesh occludes itself. See [man.PipelineShader] for the shading behavior.
+The second command generates UV3 without baking. The third bakes onto the existing UV3 atlas and leaves the geometry untouched. A bake needs a non-overlapping atlas in the unit square. Use `--copy-uv-from 3 --uv-channel 1` with `--output` to reuse UV3 on UV1. Add `--uv-only` to copy without baking. Overwriting a populated channel requires `--replace-uv`.
+
+Scene updates preserve each material's original shader by default. To switch all materials referencing the input or output geometry, pass a relative program asset path with `--shader`. The following command generates UV1, bakes ambient occlusion and switches matching objects to OpenPBR in a JSON scene.
+
+```text
+surface_baker assets/rock.geo --output assets/baked.geo --size 512 --distance 2 --asset-root assets --scene assets/cave.scn --shader core/shader/openpbr.hps
+```
+
+The tool writes `baked.ao.png` and linear BC4 metadata beside the new geometry. OpenPBR reads UV1 through `uAmbientMap` on stage 6. For a custom shader, choose a matching UV channel, `--sampler` and `--stage` (0 to 7). Use `--replace-texture` to change an existing texture binding. Stock PBR and default materials keep their original bindings unless you request a sampler or stage. The distance is measured in model units and only the input mesh occludes itself. See [man.PipelineShader] for the shading behavior.
 
 Add `--surface` to bake signed curvature in green and thickness in blue alongside AO. AssetC uses linear BC7 for this RGB texture. Set `--curvature-radius` to the size of the edge detail to capture and `--thickness-distance` to the depth represented by white, both in local units. Use consistently oriented, closed meshes for thickness. Rays without an exit are treated as fully thick. The tool updates the OpenPBR material controls when given a scene.
 

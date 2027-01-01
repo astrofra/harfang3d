@@ -1,5 +1,5 @@
-if(HG_BUILD_GEO_AO)
-	add_subdirectory(geo_ao)
+if(HG_BUILD_SURFACE_BAKER)
+	add_subdirectory(surface_baker)
 endif()
 
 if(HG_BUILD_LEGACY_ARCHIVE)

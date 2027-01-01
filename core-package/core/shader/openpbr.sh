@@ -137,7 +137,7 @@ vec3 OpenPBRIndirect(OpenPBRSurface m, OpenPBRDiffuse d, float NoV, vec3 irradia
 }
 
 #if USE_AMBIENT_MAP
-// Optional stylized response to the geo_ao surface atlas. The signed
+// Optional stylized response to the atlas from surface_baker. The signed
 // curvature is neutral at byte 128. Thin non-metals wrap the directional
 // light around exposed edges, including the side facing away from the sun.
 vec3 OpenPBRBakedSurface(OpenPBRSurface m, vec3 color, vec3 atlas, vec2 strength, float NoL, vec3 sun, float visibility) {
