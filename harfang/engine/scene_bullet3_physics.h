@@ -13,6 +13,7 @@ class btDiscreteDynamicsWorld;
 class btCollisionShape;
 class btDynamicsWorld;
 class btGeneric6DofConstraint;
+class btPoint2PointConstraint;
 
 namespace hg {
 
@@ -130,6 +131,11 @@ public:
 	}
 	void Remove6DofConstraint(btGeneric6DofConstraint* constraint);
 
+	// Body-local pivots. A zero handle denotes failure. Handles belong to this world.
+	uint32_t AddPointConstraint(const Node &nodeA, const Node &nodeB, const Vec3 &pivotA, const Vec3 &pivotB);
+	bool SetPointConstraintEnabled(uint32_t handle, bool enabled);
+	bool RemovePointConstraint(uint32_t handle);
+
 	//
 	btCollisionShape *LoadCollisionTree(const Reader &ir, const ReadProvider &ip, const char *name, int shape_id = 0);
 
@@ -152,6 +158,10 @@ public:
 
  private:
 	std::unique_ptr<btDiscreteDynamicsWorld> world;
+	uint32_t next_point_handle = 1;
+	std::map<uint32_t, std::unique_ptr<btPoint2PointConstraint>> point_constraints;
+	std::vector<std::unique_ptr<btGeneric6DofConstraint>> dof_constraints;
+	void RemoveBodyConstraints(const btRigidBody *body);
 
 	std::map<NodeRef, Bullet3Node> nodes;
 	std::map<std::string, btCollisionShape *> collision_trees;

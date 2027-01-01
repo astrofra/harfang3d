@@ -1,3 +1,21 @@
+# [4.1.1] - 2027-01-01
+
+The final AAA composite now binds the current blue noise frame on `uNoiseMap` at stage 13. Custom compositing shaders can use it for grain or dithering without loading another image. The stock composite keeps its previous appearance.
+
+The [geo_ao baker](tools/geo_ao/README.md) accepts `--surface` to pack AO, signed curvature and thickness into a linear BC7 texture on UV1. OpenPBR adds optional curvature contrast and approximate thin surface scattering. Update the project's OpenPBR files and compile with AssetC to use the new controls. Existing AO-only bakes and the ORM path keep their defaults.
+
+# [4.1.0] - 2027-01-01
+
+The optional [geo_ao tool](tools/geo_ao/README.md) unwraps UV1 on source geometry, bakes static self-occlusion and connects the linear texture to OpenPBR materials in JSON scenes. Build with `HG_BUILD_GEO_AO=ON`. The offline dependencies ship with the source.
+
+OpenPBR now supports an optional `uAmbientMap` on stage 6. The shader multiplies its red channel on UV1 by the existing indirect occlusion on UV0. Materials without this texture keep their previous behavior. Update the project's OpenPBR shader files and recompile with AssetC.
+
+# [4.0.1] - 2027-01-01
+
+The Bullet backend now supports detachable point-to-point joints between rigid bodies. Use `SceneBullet3Physics.AddPointConstraint` with two body-local pivots and keep its integer handle to disable, enable or remove the joint. The world releases attached joints before removing or rebuilding a body.
+
+Fixed `Remove6DofConstraint` registering the same constraint twice. The Bullet world owns both kinds of joint. Existing 6DoF pointers become invalid on removal. See the [physics manual](doc/doc/man.Physics.md) and [Lua regression test](physics-qa/point_constraints.lua).
+
 # [4.0.0] - 2026-12-29
 
 HARFANG 4.0.0 adds an opt-in OpenPBR material shader, corrects transparent mesh blending in Forward AAA and introduces a linear display curve for matching classic Forward. Binary `.splat` files now follow the same coordinate convention as Gaussian PLY.

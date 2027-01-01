@@ -175,7 +175,11 @@ void UpdateForwardPipelineProbe(
 	pipeline.uniform_values[UV_ProbeData].value = {float(type), parallax, -1, -1};
 }
 
-void UpdateForwardPipelineNoise(ForwardPipeline &pipeline, Texture noise) { pipeline.uniform_textures[UT_NoiseMap].texture = noise; }
+const UniformSetTexture &UpdateForwardPipelineNoise(ForwardPipeline &pipeline, Texture noise) {
+	auto &binding = pipeline.uniform_textures[UT_NoiseMap];
+	binding.texture = noise;
+	return binding;
+}
 void UpdateForwardPipelineAO(ForwardPipeline &pipeline, Texture ao) { /*pipeline.uniform_textures[UT_AmbientOcclusion].texture = ao;*/ }
 
 void UpdateForwardPipelinePass(ForwardPipeline &pipeline, float role, float encoding) {

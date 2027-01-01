@@ -1882,6 +1882,9 @@ def bind_bullet3_physics(gen):
 
 	gen.bind_method(bullet, 'Add6DofConstraint', 'btGeneric6DofConstraint*', ['const hg::Node &nodeA', 'const hg::Node &nodeB', 'const hg::Mat4 &anchorALocal', 'const hg::Mat4 &anchorBInLocalSpaceA'])
 	gen.bind_method(bullet, 'Remove6DofConstraint', 'void', ['btGeneric6DofConstraint* constraint6Dof'])
+	gen.bind_method(bullet, 'AddPointConstraint', 'uint32_t', ['const hg::Node &nodeA', 'const hg::Node &nodeB', 'const hg::Vec3 &pivotA', 'const hg::Vec3 &pivotB'])
+	gen.bind_method(bullet, 'SetPointConstraintEnabled', 'bool', ['uint32_t handle', 'bool enabled'])
+	gen.bind_method(bullet, 'RemovePointConstraint', 'bool', ['uint32_t handle'])
 	gen.bind_method(bullet, 'NodeCollideWorld', 'hg::NodePairContacts', ['const hg::Node &node', 'const hg::Mat4 &world', '?int max_contact'])
 	lib.stl.bind_function_T(gen, 'std::function<void(hg::SceneBullet3Physics&, hg::time_ns)>', 'SceneBullet3PhysicsPreTickCallback')
 	gen.bind_method(bullet, 'SetPreTickCallback', 'void', ['const std::function<void(hg::SceneBullet3Physics&, hg::time_ns)>& cbk'])

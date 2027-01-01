@@ -1,5 +1,5 @@
-$input a_position, a_normal, a_texcoord0, a_tangent, a_bitangent, a_indices, a_weight
-$output vWorldPos, vNormal, vTexCoord0, vTangent, vBinormal, vLinearShadowCoord0, vLinearShadowCoord1, vLinearShadowCoord2, vLinearShadowCoord3, vSpotShadowCoord, vProjPos, vPrevProjPos
+$input a_position, a_normal, a_texcoord0, a_texcoord1, a_tangent, a_bitangent, a_indices, a_weight
+$output vWorldPos, vNormal, vTexCoord0, vTexCoord1, vTangent, vBinormal, vLinearShadowCoord0, vLinearShadowCoord1, vLinearShadowCoord2, vLinearShadowCoord3, vSpotShadowCoord, vProjPos, vPrevProjPos
 
 // HARFANG(R). Released under GPL/LGPL/Commercial Licence, see licence.txt for details.
 #include <forward_pipeline.sh>
@@ -31,6 +31,9 @@ void main() {
 #endif
 #if USE_BASE_COLOR_OPACITY_MAP || USE_OCCLUSION_ROUGHNESS_METALNESS_MAP || USE_NORMAL_MAP || USE_SELF_MAP
 	vTexCoord0 = a_texcoord0;
+#endif
+#if USE_AMBIENT_MAP
+	vTexCoord1 = a_texcoord1;
 #endif
 
 #if SLOT0_SHADOWS || SLOT1_SHADOWS

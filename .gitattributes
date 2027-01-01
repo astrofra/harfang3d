@@ -1,4 +1,6 @@
 extern/libxmp-lite/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+# Keep the offline baker's upstream snapshots intact.
+tools/geo_ao/vendor/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
 # Preserve the original whitespace in the vendored Assimp snapshot.
 tools/assimp_converter/assimp/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
 # Draco uses seven equals signs for Markdown heading underlines.

@@ -1,0 +1,1 @@
+Join two distinct rigid bodies at body-local offsets `pivotA` and `pivotB`. The joint preserves free rotation. Returns a nonzero handle scoped to this Bullet world or zero if attachment failed. See [man.Physics].

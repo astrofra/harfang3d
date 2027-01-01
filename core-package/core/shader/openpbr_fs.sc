@@ -1,4 +1,4 @@
-$input vWorldPos, vNormal, vTexCoord0, vTangent, vBinormal, vLinearShadowCoord0, vLinearShadowCoord1, vLinearShadowCoord2, vLinearShadowCoord3, vSpotShadowCoord, vProjPos, vPrevProjPos
+$input vWorldPos, vNormal, vTexCoord0, vTexCoord1, vTangent, vBinormal, vLinearShadowCoord0, vLinearShadowCoord1, vLinearShadowCoord2, vLinearShadowCoord3, vSpotShadowCoord, vProjPos, vPrevProjPos
 
 // HARFANG(R). Released under GPL/LGPL/Commercial Licence, see licence.txt for details.
 #include <forward_pipeline.sh>
@@ -13,6 +13,10 @@ uniform vec4 uOpenPBREmission; // linear emission color, luminance in cd/m²
 SAMPLER2D(uBaseOpacityMap, 0);
 SAMPLER2D(uOcclusionRoughnessMetalnessMap, 1);
 SAMPLER2D(uNormalMap, 2);
+#if USE_AMBIENT_MAP
+SAMPLER2D(uAmbientMap, 6);
+uniform vec4 uOpenPBRSurface; // curvature contrast, thin surface scattering
+#endif
 SAMPLER2D(uSelfMap, 4);
 
 // Fit to assetc's cmft probes with harfang/tests/openpbr_ibl.lua. Only the
@@ -162,6 +166,10 @@ void main() {
 #endif
 	// core/pbr/brdf.dds stores roughness from 1 to 0 down the rows (also recorded in B).
 	vec2 brdf = texture2D(uBrdfMap, clamp(vec2(NoV, 1.0 - m.roughness), halfTexel, 1.0 - halfTexel)).xy;
+#if USE_AMBIENT_MAP
+	vec3 surfaceAtlas = texture2D(uAmbientMap, vTexCoord1).rgb;
+	orm.r *= surfaceAtlas.r;
+#endif
 	color += orm.r * OpenPBRIndirect(m, d, NoV, irradiance, uAmbientColor.rgb, radiance, brdf, specularScale);
 
 	// Scene convention for this program: white at 100 cd/m² contributes one linear unit.
@@ -170,6 +178,9 @@ void main() {
 	emission *= texture2D(uSelfMap, vTexCoord0).rgb;
 #endif
 	float fog = clamp((depth - uFogState.x) * uFogState.y, 0.0, 1.0);
+#if USE_AMBIENT_MAP
+	color = OpenPBRBakedSurface(m, color, surfaceAtlas, uOpenPBRSurface.xy, dot(N, -uLightDir[0].xyz), uLightDiffuse[0].rgb, visibility);
+#endif
 	color = mix(color + emission, uFogColor.rgb, fog);
 	gl_FragColor = vec4(ForwardEncodeRGB(max(color, vec3_splat(0.0))), clamp(base.a, 0.0, 1.0));
 #endif // color pass

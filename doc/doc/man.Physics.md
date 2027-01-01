@@ -52,3 +52,22 @@ Call the physics system garbage collect method (eg. [SceneBullet3Physics_Garbage
 When a node is assigned a dynamic rigid body its transformation matrix is overriden by the physics system. Its transform component however, is not. Transform methods such as [Transform_SetPos] or [Transform_SetRot] will have no effect unless you explicitely synchronize the node to the physics system after using them.
 
 [Transform_GetWorld] will return the transformation matrix as set by the physics system.
+
+## Detachable point constraints in Bullet
+
+Starting with 4.0.1, [SceneBullet3Physics_AddPointConstraint] joins two local points while allowing relative rotation. Use it after creating physics bodies. At least one body must be dynamic. To avoid a sudden correction, place the two pivots at the same world point before attachment.
+
+In this Lua example the centre of a dynamic passenger is two metres above the centre of a kinematic platform. Both nodes are upright.
+
+```lua
+local joint = physics:AddPointConstraint(passenger, platform, hg.Vec3(0, -1, 0), hg.Vec3(0, 1, 0))
+if joint ~= 0 then
+    physics:SetPointConstraintEnabled(joint, false)
+    physics:SetPointConstraintEnabled(joint, true)
+    physics:RemovePointConstraint(joint)
+end
+```
+
+Add, change or remove joints between simulation steps. Disabling a joint preserves both anchors for reuse. Removing it invalidates its handle. Calling [SceneBullet3Physics_NodeDestroyPhysics], rebuilding either body, collecting a deleted node or clearing the world also invalidates the corresponding handles. Store them only in the world that created them. Removal and enable calls return false for an unknown handle. Use the concrete Bullet backend for these operations.
+
+Unlike a point joint, [SceneBullet3Physics_Add6DofConstraint] returns a borrowed pointer. Discard it immediately after removal or destruction of an attached body.
