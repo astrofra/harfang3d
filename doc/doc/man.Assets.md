@@ -37,6 +37,16 @@ One resource file may compile to multiple asset files.
 
 For more information, see [man.AssetCompiler].
 
+## Baking static occlusion
+
+Run the optional `geo_ao` utility before compiling resources. For example, this command generates a new model and connects its texture to matching OpenPBR objects in a JSON scene.
+
+```text
+geo_ao assets/rock.geo --output assets/baked.geo --size 512 --distance 2 --asset-root assets --scene assets/cave.scn
+```
+
+The new geometry stores the atlas on UV1. The tool writes `baked.ao.png` and linear BC4 metadata beside it. With no scene argument, assign the PNG to the OpenPBR ambient texture on stage 6 yourself. Use `--replace-uv1` only when the old UV1 can be discarded. The distance is measured in model units and only the input mesh occludes itself. See [man.PipelineShader] for the shading behavior.
+
 ## Fine-tuning Resource Compilation
 
 Most production formats need to be extended with additional information to control the compilation process. The asset compiler will look for an optional parameter file associated with each resource it compiles.

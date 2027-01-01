@@ -1,3 +1,9 @@
+# [4.1.0] - 2027-01-01
+
+The optional [geo_ao tool](tools/geo_ao/README.md) unwraps UV1 on source geometry, bakes static self-occlusion and connects the linear texture to OpenPBR materials in JSON scenes. Build with `HG_BUILD_GEO_AO=ON`. The offline dependencies ship with the source.
+
+OpenPBR now supports an optional `uAmbientMap` on stage 6. The shader multiplies its red channel on UV1 by the existing indirect occlusion on UV0. Materials without this texture keep their previous behavior. Update the project's OpenPBR shader files and recompile with AssetC.
+
 # [4.0.1] - 2027-01-01
 
 The Bullet backend now supports detachable point-to-point joints between rigid bodies. Use `SceneBullet3Physics.AddPointConstraint` with two body-local pivots and keep its integer handle to disable, enable or remove the joint. The world releases attached joints before removing or rebuilding a body.

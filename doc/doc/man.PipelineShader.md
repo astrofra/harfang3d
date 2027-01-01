@@ -84,6 +84,12 @@ Obviously, a shader declaring all possible features will generate a considerable
 
 *Note:* For backward compatibility reasons `AMBIENT_UV_CHANNEL=1` is always defined when compiling a pipeline shader without the AmbientUV1 feature.
 
+### OpenPBR ambient occlusion
+
+OpenPBR uses `OptionalAmbientMap` to add one binary choice. Bind a linear AO texture to `uAmbientMap` at stage 6 to enable `USE_AMBIENT_MAP`. This variant always reads the red channel using UV1. OpenPBR does not declare the separate `AmbientUV1` feature, so it avoids generating an unused UV0 variant.
+
+The color pass multiplies the baked value by the existing occlusion from `uOpenPBRBase.w` and the optional ORM red channel on UV0. This affects indirect diffuse and specular lighting. Direct light, emission, roughness and metalness are unchanged. Without an ambient map, the shader skips the UV1 lookup. Use `geo_ao` to generate both the atlas and the texture (see [man.Assets]).
+
 ### User Uniforms
 
 Along features you can specify custom uniforms in the pipeline shader definition file. Three uniform types are supported: `Vec4`, `Color` and `Sampler`.

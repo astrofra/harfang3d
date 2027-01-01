@@ -1,3 +1,7 @@
+if(HG_BUILD_GEO_AO)
+	add_subdirectory(geo_ao)
+endif()
+
 if(HG_BUILD_LEGACY_ARCHIVE)
 	add_subdirectory(legacy_archive)
 endif()
