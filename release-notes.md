@@ -1,3 +1,9 @@
+# [4.0.1] - 2027-01-01
+
+The Bullet backend now supports detachable point-to-point joints between rigid bodies. Use `SceneBullet3Physics.AddPointConstraint` with two body-local pivots and keep its integer handle to disable, enable or remove the joint. The world releases attached joints before removing or rebuilding a body.
+
+Fixed `Remove6DofConstraint` registering the same constraint twice. The Bullet world owns both kinds of joint. Existing 6DoF pointers become invalid on removal. See the [physics manual](doc/doc/man.Physics.md) and [Lua regression test](physics-qa/point_constraints.lua).
+
 # [4.0.0] - 2026-12-29
 
 HARFANG 4.0.0 adds an opt-in OpenPBR material shader, corrects transparent mesh blending in Forward AAA and introduces a linear display curve for matching classic Forward. Binary `.splat` files now follow the same coordinate convention as Gaussian PLY.

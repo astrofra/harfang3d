@@ -242,13 +242,7 @@ void SceneBullet3Physics::NodeCreatePhysics(const Node &node, const Reader &ir, 
 	if (!rb)
 		return; // no rigid body component
 
-	auto &_node = nodes[node.ref];
-
-	if (_node.body) {
-		world->removeRigidBody(_node.body);
-		__DeleteRigidBody(_node.body);
-		_node.body = nullptr;
-	}
+	NodeDestroyPhysics(node);
 
 	if (!node.GetCollisionCount())
 		return; // no collision shape, nothing to simulate
@@ -315,6 +309,7 @@ void SceneBullet3Physics::NodeCreatePhysics(const Node &node, const Reader &ir, 
 		rb_info.m_linearDamping = rb.GetLinearDamping();
 		rb_info.m_angularDamping = rb.GetAngularDamping();
 
+		auto &_node = nodes[node.ref];
 		_node.body = new btRigidBody(rb_info);
 
 		_node.body->setCollisionShape(root_shape);
@@ -352,6 +347,7 @@ void SceneBullet3Physics::NodeDestroyPhysics(const Node &node) {
 	auto i = nodes.find(node.ref);
 
 	if (i != std::end(nodes)) {
+		RemoveBodyConstraints(i->second.body);
 		world->removeRigidBody(i->second.body);
 		__DeleteRigidBody(i->second.body);
 		nodes.erase(i);
@@ -360,7 +356,8 @@ void SceneBullet3Physics::NodeDestroyPhysics(const Node &node) {
 
 //
 void SceneBullet3Physics::ClearNodes() {
-	for (auto i : nodes) // EJ maximize code cache hit by first removing all then deleting all
+	RemoveBodyConstraints(nullptr);
+	for (auto i : nodes)
 		world->removeRigidBody(i.second.body);
 
 	for (auto i : nodes)
@@ -383,6 +380,7 @@ size_t SceneBullet3Physics::GarbageCollect(const Scene &scene) {
 	size_t erased = 0;
 	for (auto i = std::begin(nodes); i != std::end(nodes);)
 		if (!scene.IsValidNodeRef(i->first)) {
+			RemoveBodyConstraints(i->second.body);
 			world->removeRigidBody(i->second.body);
 			__DeleteRigidBody(i->second.body);
 			i = nodes.erase(i);
@@ -662,15 +660,83 @@ btGeneric6DofConstraint* SceneBullet3Physics::Add6DofConstraint(
 	const NodeRef &nodeARef, const NodeRef &nodeBRef, const Mat4 &anchorALocal, const Mat4 &anchorBInLocalSpaceA) {
 	if (auto bodyA = GetNodeBody(nodeARef, __func__))
 		if (auto bodyB = GetNodeBody(nodeBRef, __func__)) {
-			auto constraint6Dof = new btGeneric6DofConstraint(*bodyA, *bodyB, to_btTransform(anchorALocal), to_btTransform(anchorBInLocalSpaceA), true);
-			world->addConstraint(constraint6Dof);
-			return constraint6Dof;
+			if (bodyA == bodyB)
+				return nullptr;
+			dof_constraints.emplace_back(new btGeneric6DofConstraint(*bodyA, *bodyB, to_btTransform(anchorALocal), to_btTransform(anchorBInLocalSpaceA), true));
+			world->addConstraint(dof_constraints.back().get());
+			return dof_constraints.back().get();
 		}
 	return nullptr;
 }
 
-void SceneBullet3Physics::Remove6DofConstraint(btGeneric6DofConstraint* constraint6Dof){
-	world->addConstraint(constraint6Dof);
+void SceneBullet3Physics::Remove6DofConstraint(btGeneric6DofConstraint *constraint) {
+	for (auto i = dof_constraints.begin(); i != dof_constraints.end(); ++i)
+		if (i->get() == constraint) {
+			world->removeConstraint(constraint);
+			dof_constraints.erase(i);
+			return;
+		}
+}
+
+uint32_t SceneBullet3Physics::AddPointConstraint(const Node &nodeA, const Node &nodeB, const Vec3 &pivotA, const Vec3 &pivotB) {
+	if (!nodeA || !nodeB || !(nodeA.scene_ref == nodeB.scene_ref) || nodeA.ref == nodeB.ref || !next_point_handle)
+		return 0;
+	auto a = GetNodeBody(nodeA.ref, nullptr);
+	auto b = GetNodeBody(nodeB.ref, nullptr);
+	if (!a || !b || (a->isStaticOrKinematicObject() && b->isStaticOrKinematicObject()))
+		return 0;
+	const auto handle = next_point_handle++;
+	auto &joint = point_constraints[handle];
+	joint.reset(new btPoint2PointConstraint(*a, *b, to_btVector3(pivotA), to_btVector3(pivotB)));
+	world->addConstraint(joint.get());
+	a->activate();
+	b->activate();
+	return handle;
+}
+
+bool SceneBullet3Physics::SetPointConstraintEnabled(uint32_t handle, bool enabled) {
+	const auto i = point_constraints.find(handle);
+	if (i == point_constraints.end())
+		return false;
+	auto &joint = *i->second;
+	joint.setEnabled(enabled);
+	joint.getRigidBodyA().activate();
+	joint.getRigidBodyB().activate();
+	return true;
+}
+
+bool SceneBullet3Physics::RemovePointConstraint(uint32_t handle) {
+	const auto i = point_constraints.find(handle);
+	if (i == point_constraints.end())
+		return false;
+	world->removeConstraint(i->second.get());
+	i->second->getRigidBodyA().activate();
+	i->second->getRigidBodyB().activate();
+	point_constraints.erase(i);
+	return true;
+}
+
+void SceneBullet3Physics::RemoveBodyConstraints(const btRigidBody *body) {
+	// Bullet holds non-owning references to both bodies until the joint is removed.
+	const auto matches = [body](const btTypedConstraint &c) {
+		return !body || &c.getRigidBodyA() == body || &c.getRigidBodyB() == body;
+	};
+	for (auto i = point_constraints.begin(); i != point_constraints.end();) {
+		if (matches(*i->second)) {
+			world->removeConstraint(i->second.get());
+			i = point_constraints.erase(i);
+		} else {
+			++i;
+		}
+	}
+	for (auto i = dof_constraints.begin(); i != dof_constraints.end();) {
+		if (matches(**i)) {
+			world->removeConstraint(i->get());
+			i = dof_constraints.erase(i);
+		} else {
+			++i;
+		}
+	}
 }
 
 //

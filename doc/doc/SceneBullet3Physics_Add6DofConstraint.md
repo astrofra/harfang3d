@@ -1,0 +1,1 @@
+Create a Bullet six-degree-of-freedom constraint using one local frame per rigid body. Returns a borrowed pointer owned by the physics world. Discard it when either body is destroyed or rebuilt, or after [SceneBullet3Physics_Remove6DofConstraint].
